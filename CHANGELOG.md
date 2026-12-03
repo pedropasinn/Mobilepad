@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 – unreleased
+## 0.1.0 – 2026-12-03
 
 First version of Mobilepad: an Android phone as a game controller for PC (Windows, Linux, macOS),
 Android devices and Nintendo Switch, over Wi‑Fi, USB or Bluetooth.
