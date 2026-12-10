@@ -14,6 +14,13 @@ public sealed class CompanionServer : IDisposable
     private readonly TcpListener _listener;
     private readonly ConcurrentDictionary<PhoneSession, byte> _sessions = new();
     private readonly CancellationTokenSource _cts = new();
+    private readonly PadParking _parking = new(TimeSpan.FromSeconds(ReconnectHoldSeconds));
+
+    /// <summary>How long the pad of a phone that dropped without a goodbye waits for it to come back.</summary>
+    public const int ReconnectHoldSeconds = 15;
+
+    /// <summary>Pads kept for phones that dropped and may come back (neutral, still plugged in).</summary>
+    public int ParkedPads => _parking.Count;
 
     public int Port { get; }
     public event Action? SessionsChanged;
@@ -25,6 +32,7 @@ public sealed class CompanionServer : IDisposable
     {
         _platform = platform;
         _listener = Bind(preferredPort) ?? Bind(0)!;
+        _parking.Changed += () => SessionsChanged?.Invoke();
         Port = ((IPEndPoint)_listener.LocalEndpoint).Port;
         _ = AcceptLoopAsync();
         _ = LayoutRequestLoopAsync();
@@ -131,12 +139,33 @@ public sealed class CompanionServer : IDisposable
         $"伴侶程式已在這台電腦上執行（連接埠 {port}）。在 App 中使用「搜尋」，或輸入下方的位址。",
         $"コンパニオンはこのコンピューターですでに実行中です（ポート {port}）。アプリで「検索」を使うか、下のアドレスを入力してください。");
 
+    /// <summary>
+    /// Dual-stack when the system has IPv6, IPv4 only when it does not (IPv6 disabled in the kernel,
+    /// some containers): before, that case left no listener and the companion failed at start.
+    /// </summary>
     private static TcpListener? Bind(int port)
     {
+        if (Socket.OSSupportsIPv6)
+        {
+            try
+            {
+                var listener = new TcpListener(IPAddress.IPv6Any, port);
+                listener.Server.DualMode = true;
+                listener.Start();
+                return listener;
+            }
+            catch (SocketException e) when (e.SocketErrorCode == SocketError.AddressAlreadyInUse)
+            {
+                return null;
+            }
+            catch (SocketException)
+            {
+                // IPv6 announced but not usable: IPv4 below.
+            }
+        }
         try
         {
-            var listener = new TcpListener(IPAddress.IPv6Any, port);
-            listener.Server.DualMode = true;
+            var listener = new TcpListener(IPAddress.Any, port);
             listener.Start();
             return listener;
         }
@@ -154,8 +183,21 @@ public sealed class CompanionServer : IDisposable
             try { client = await _listener.AcceptTcpClientAsync(_cts.Token); }
             catch (Exception e) when (e is OperationCanceledException or ObjectDisposedException or SocketException) { return; }
 
-            var session = new PhoneSession(client, _platform);
+            var session = new PhoneSession(client, _platform, _parking);
             _sessions[session] = 0;
+            // The same phone again while its old connection still looks open: that one is dead
+            // (half-open after a Wi‑Fi drop) and must not keep its pad pressed. Closing it parks
+            // the pad, which the new connection then takes over.
+            session.Identified += s =>
+            {
+                foreach (var other in _sessions.Keys)
+                {
+                    if (other == s || !other.IsIdentified || other.DeviceId != s.DeviceId || s.DeviceId == 0) continue;
+                    Log.Write(L.T($"Sostituita la connessione precedente di {other.Describe()}", $"Replaced the previous connection of {other.Describe()}",
+                        $"已替换 {other.Describe()} 的旧连接", $"已取代 {other.Describe()} 的舊連線", $"{other.Describe()} の前の接続を置き換えました"));
+                    other.Dispose();
+                }
+            };
             session.Changed += _ => SessionsChanged?.Invoke();
             // A phone that connects just after a script asked for a layout still gets it.
             session.Ready += s => { if (DateTime.UtcNow - _layoutAt < TimeSpan.FromSeconds(60)) s.SendLayout(_layout); };
@@ -196,5 +238,6 @@ public sealed class CompanionServer : IDisposable
         _cts.Cancel();
         _listener.Stop();
         foreach (var session in _sessions.Keys) session.Dispose();
+        _parking.Dispose();
     }
 }

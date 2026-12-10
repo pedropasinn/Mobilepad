@@ -1,0 +1,247 @@
+using System.Buffers.Binary;
+using System.Collections.Concurrent;
+using System.Net;
+using System.Net.Sockets;
+using Mobilepad.Companion;
+using Xunit;
+
+namespace Mobilepad.Companion.Tests;
+
+/// <summary>
+/// Link robustness of the receiver (docs/ESTADO-CONEXAO.md): the real CompanionServer on a free
+/// port with a recording fake platform, and a fake phone over loopback (the USB path).
+/// </summary>
+public class LinkTests
+{
+    [Theory]
+    [InlineData(-1, 5, false)]     // nothing applied yet
+    [InlineData(10, 10, false)]    // same sequence: applied (absolute state, harmless)
+    [InlineData(10, 11, false)]    // newer
+    [InlineData(10, 9, true)]      // one behind: reordered datagram
+    [InlineData(10, 0, true)]
+    [InlineData(2, 65533, true)]   // behind across the wrap (sequences are mod 65535)
+    [InlineData(65534, 0, false)]  // forward across the wrap
+    [InlineData(5000, 1000, false)]// far behind: the phone's counter jumped, follow it
+    public void StaleStates(int last, int seq, bool stale) => Assert.Equal(stale, Protocol.IsStale(last, (ushort)seq));
+
+    [Fact]
+    public void SilentLinkSetsPadToNeutralAndReleasesKeys()
+    {
+        using var rig = new Rig();
+        using var phone = rig.Phone(0x1111);
+        phone.State(0x1000, rt: 255);
+        phone.Keys(0x04);
+        Assert.True(rig.WaitFor(() => rig.Pads[0].Last.Buttons == 0x1000, 2000));
+        int releasesBefore = rig.Keyboard.Releases;
+        // The phone goes quiet with the TCP connection still open (Wi‑Fi lost without a FIN).
+        Assert.True(rig.WaitFor(() => rig.Pads[0].Last == default, PhoneSession.StallMs + 1500), "pad still pressed");
+        Assert.True(rig.Keyboard.Releases > releasesBefore, "keys not released");
+        Assert.True(rig.Server.Sessions.Single().Stalled);
+        // The next state resumes normally.
+        phone.State(0x2000);
+        Assert.True(rig.WaitFor(() => rig.Pads[0].Last.Buttons == 0x2000, 2000));
+        Assert.False(rig.Server.Sessions.Single().Stalled);
+    }
+
+    [Fact]
+    public void HeldButtonWithKeepAliveIsNeverReleased()
+    {
+        using var rig = new Rig();
+        using var phone = rig.Phone(0x2222);
+        var until = Environment.TickCount64 + 2500;
+        while (Environment.TickCount64 < until) { phone.State(0x1000); Thread.Sleep(200); }
+        Assert.DoesNotContain(rig.Pads[0].History.Skip(1), s => s.Buttons != 0x1000);
+    }
+
+    [Fact]
+    public void HeartbeatIsAnsweredAndGivesARoundTrip()
+    {
+        using var rig = new Rig();
+        using var phone = rig.Phone(0x3333, echo: true);
+        phone.State(0);
+        Assert.True(rig.WaitFor(() => rig.Server.Sessions.SingleOrDefault()?.RttMs is not null, 3000), "no round trip");
+        Assert.True(phone.Heartbeats > 0);
+    }
+
+    [Fact]
+    public void DropWithoutGoodbyeKeepsThePadForTheSamePhone()
+    {
+        using var rig = new Rig();
+        var first = rig.Phone(0x4444);
+        first.State(0x1000, rt: 255);
+        Assert.True(rig.WaitFor(() => rig.Pads[0].Last.Buttons == 0x1000, 2000));
+        first.Abort();
+        Assert.True(rig.WaitFor(() => rig.Server.ParkedPads == 1, 2000), "pad not kept");
+        Assert.Equal(default, rig.Pads[0].Last);
+        Assert.False(rig.Pads[0].Disposed);
+
+        using var again = rig.Phone(0x4444);
+        again.State(0x2000);
+        Assert.True(rig.WaitFor(() => rig.Pads[0].Last.Buttons == 0x2000, 2000));
+        Assert.Single(rig.Pads); // same pad: same player slot in the game
+        Assert.True(rig.Server.Sessions.Single().Resumed);
+        Assert.Equal(0, rig.Server.ParkedPads);
+    }
+
+    [Fact]
+    public void GoodbyeUnplugsThePadAtOnce()
+    {
+        using var rig = new Rig();
+        var phone = rig.Phone(0x5555);
+        phone.State(0x1000);
+        Assert.True(rig.WaitFor(() => rig.Pads[0].Last.Buttons == 0x1000, 2000));
+        phone.Goodbye();
+        Assert.True(rig.WaitFor(() => rig.Pads[0].Disposed, 2000), "pad not unplugged");
+        Assert.Equal(0, rig.Server.ParkedPads);
+    }
+
+    [Fact]
+    public void NewConnectionOfTheSamePhoneReplacesTheHalfOpenOne()
+    {
+        using var rig = new Rig();
+        using var zombie = rig.Phone(0x6666);
+        zombie.State(0x1000, rt: 255);
+        Assert.True(rig.WaitFor(() => rig.Pads[0].Last.Buttons == 0x1000, 2000));
+        using var fresh = rig.Phone(0x6666);
+        fresh.State(0x4000);
+        Assert.True(rig.WaitFor(() => rig.Pads[0].Last.Buttons == 0x4000, 2000));
+        Assert.True(rig.WaitFor(() => rig.Server.Sessions.Count == 1, 2000), "old session still open");
+        Assert.Single(rig.Pads);
+        // The old connection cannot move the pad any more.
+        zombie.TryState(0x8000);
+        Thread.Sleep(200);
+        Assert.Equal(0x4000, rig.Pads[0].Last.Buttons);
+    }
+
+    [Fact]
+    public void OriginalAppIsNotNeutralised()
+    {
+        using var rig = new Rig();
+        using var phone = rig.Phone(0x7777, mobilepad: false);
+        phone.State(0x1000);
+        Thread.Sleep(PhoneSession.StallMs + 600);
+        Assert.Equal(0x1000, rig.Pads[0].Last.Buttons);
+    }
+
+    // ---- rig ----
+
+    private sealed class Rig : IDisposable
+    {
+        public readonly RecordingPlatform Platform = new();
+        public readonly CompanionServer Server;
+        public List<RecordingPad> Pads => Platform.Pads.ToList();
+        public RecordingKeyboard Keyboard => Platform.Keyboard;
+
+        public Rig() => Server = new CompanionServer(Platform, preferredPort: 0, discovery: false);
+
+        public FakePhone Phone(ulong id, bool mobilepad = true, bool echo = false) => new(Server.Port, id, mobilepad, echo);
+
+        public bool WaitFor(Func<bool> condition, int ms)
+        {
+            long end = Environment.TickCount64 + ms;
+            while (Environment.TickCount64 < end) { if (condition()) return true; Thread.Sleep(10); }
+            return condition();
+        }
+
+        public void Dispose() => Server.Dispose();
+    }
+
+    private sealed class RecordingPlatform : IPlatform
+    {
+        public readonly ConcurrentQueue<RecordingPad> Pads = new();
+        public readonly RecordingKeyboard Keyboard = new();
+        public byte OsCode => Protocol.OsLinux;
+        public IVirtualPad CreatePad() { var p = new RecordingPad(); Pads.Enqueue(p); return p; }
+        public IKeyboardOutput CreateKeyboard() => Keyboard;
+    }
+
+    private sealed class RecordingKeyboard : IKeyboardOutput
+    {
+        public volatile int Releases;
+        public void Apply(ReadOnlySpan<byte> payload) { }
+        public void ReleaseAll() => Interlocked.Increment(ref Releases);
+    }
+
+    private sealed class RecordingPad : IVirtualPad
+    {
+        private readonly List<ControllerState> _history = new();
+        public volatile bool Disposed;
+        public ControllerState Last { get { lock (_history) return _history.Count == 0 ? default : _history[^1]; } }
+        public List<ControllerState> History { get { lock (_history) return _history.ToList(); } }
+        public event Action<byte, byte, byte>? Feedback { add { } remove { } }
+        public void Update(ControllerState state) { lock (_history) _history.Add(state); }
+        public void Dispose() => Disposed = true;
+    }
+
+    private sealed class FakePhone : IDisposable
+    {
+        private readonly TcpClient _tcp;
+        private readonly NetworkStream _stream;
+        private readonly bool _echo;
+        private ushort _seq = 1;
+        public volatile int Heartbeats;
+
+        public FakePhone(int port, ulong id, bool mobilepad, bool echo)
+        {
+            _echo = echo;
+            _tcp = new TcpClient(AddressFamily.InterNetwork) { NoDelay = true };
+            _tcp.Connect(IPAddress.Loopback, port);
+            _stream = _tcp.GetStream();
+            var hello = new byte[mobilepad ? 12 : 8];
+            BinaryPrimitives.WriteUInt64BigEndian(hello, id);
+            if (mobilepad) { Protocol.ExtensionMagic.CopyTo(hello, 8); hello[11] = Protocol.ExtensionVersion; }
+            Send(Protocol.TypeHello, hello);
+            while (Read() != Protocol.TypeHello) { }
+            new Thread(ReadLoop) { IsBackground = true }.Start();
+        }
+
+        private byte Read()
+        {
+            var len = new byte[2];
+            _stream.ReadExactly(len);
+            var rest = new byte[BinaryPrimitives.ReadUInt16LittleEndian(len) - 2];
+            _stream.ReadExactly(rest);
+            if (rest[2] == Protocol.TypeHeartbeat)
+            {
+                Heartbeats++;
+                if (_echo) Send(Protocol.TypeHeartbeatEcho, rest.AsSpan(3, 4).ToArray());
+            }
+            return rest[2];
+        }
+
+        private void ReadLoop()
+        {
+            try { while (true) Read(); } catch { /* closed */ }
+        }
+
+        private void Send(byte type, byte[] payload)
+        {
+            var p = new byte[Protocol.RxHeaderSize + payload.Length];
+            BinaryPrimitives.WriteUInt16LittleEndian(p, (ushort)p.Length);
+            p[2] = 1; p[3] = 9;
+            BinaryPrimitives.WriteUInt16LittleEndian(p.AsSpan(4), _seq++);
+            p[6] = type;
+            payload.CopyTo(p, Protocol.RxHeaderSize);
+            lock (_stream) _stream.Write(p);
+        }
+
+        public void State(ushort buttons, byte rt = 0)
+        {
+            var s = new byte[12];
+            BinaryPrimitives.WriteUInt16LittleEndian(s, buttons);
+            s[11] = rt;
+            Send(Protocol.TypeState, s);
+        }
+
+        public void TryState(ushort buttons) { try { State(buttons); } catch (Exception e) when (e is IOException or ObjectDisposedException) { } }
+
+        public void Keys(byte usage) => Send(Protocol.TypeKeyboard, [0, 1, usage]);
+
+        public void Goodbye() { Send(Protocol.TypeGoodbye, []); _tcp.Close(); }
+
+        /// <summary>Connection reset, no goodbye: the cable pulled, the app killed.</summary>
+        public void Abort() { _tcp.Client.LingerState = new LingerOption(true, 0); _tcp.Close(); }
+
+        public void Dispose() => _tcp.Dispose();
+    }
+}

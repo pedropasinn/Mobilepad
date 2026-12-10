@@ -33,6 +33,36 @@ public static class Protocol
     public const byte TypeLaunchResult = 33;
     /// <summary>PC → phone: UTF-8 name of the controller layout to switch to.</summary>
     public const byte TypeLayout = 34;
+    /// <summary>
+    /// PC → phone, every <see cref="HeartbeatMs"/> over TCP, Mobilepad only: u32 PC time in ms (wraps),
+    /// u16 last round trip in 0.1 ms (0xFFFF unknown), u8 flags (<see cref="HeartbeatFlagStalled"/>).
+    /// </summary>
+    public const byte TypeHeartbeat = 35;
+    /// <summary>Phone → PC: the u32 of the heartbeat it answers.</summary>
+    public const byte TypeHeartbeatEcho = 36;
+    /// <summary>Phone → PC, empty: the user disconnected on purpose; the pad goes at once instead of waiting for a reconnection.</summary>
+    public const byte TypeGoodbye = 37;
+
+    public const int HeartbeatMs = 500;
+    /// <summary>Heartbeat flag: no state for <see cref="PhoneSession.StallMs"/>, the pad was set to neutral.</summary>
+    public const byte HeartbeatFlagStalled = 1;
+
+    /// <summary>
+    /// True when a state with sequence <paramref name="seq"/> is older than the last one applied
+    /// (<paramref name="last"/>, -1 before the first): UDP can reorder and duplicate datagrams, and
+    /// an older state applied after a newer one would undo a press or a release. Sequences count
+    /// modulo 65535; only a short window behind counts as old, so a phone whose counter jumped
+    /// (restart, wrap) is followed instead of ignored. Equal sequences are applied (the state is
+    /// absolute, so a duplicate changes nothing, and some senders never advance the counter).
+    /// </summary>
+    public static bool IsStale(int last, ushort seq)
+    {
+        if (last < 0) return false;
+        int behind = ((last - seq) % 65535 + 65535) % 65535;
+        return behind is > 0 and <= StaleWindow;
+    }
+
+    public const int StaleWindow = 1024;
 
     public const byte OsWindows = 1;
     public const byte OsLinux = 2;
