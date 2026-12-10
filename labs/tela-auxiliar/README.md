@@ -126,3 +126,8 @@ Lançadores prontos (chamados pelo ES-DE) em `~/Applications/emuladores/`: `mobi
 No celular o app de desenvolvimento é o `io.github.pedropasinn.mobilepad.dev`, com o nome "Mobilepad".
 
 A opacidade do editor não vale para a tela (é um SurfaceView). Em retrato a tela ocupa a faixa entre o MENU e a marca; não foi testada com vídeo.
+
+## Bancada X11 sem Hyprland (10/12/2026)
+
+Servidor X11 (`pc/servidor_x11.py`), mapeamento de recorte, escala e rotação (`pc/mapeamento.py`), janela
+de alvos e simulador do celular: ver `NUVEM.md`.

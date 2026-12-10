@@ -7,6 +7,15 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// Screenshots of the controller rendered on the JVM (Paparazzi, no phone or emulator):
+// ./gradlew -Pcapturas :app:recordPaparazziDebug writes them to app/src/capturas/imagens/.
+// Off by default, so the normal build and CI do not download the renderer.
+val capturas = providers.gradleProperty("capturas").isPresent
+if (capturas) {
+    apply(plugin = "app.cash.paparazzi")
+    android.sourceSets.getByName("test").java.srcDir("src/capturas/java")
+}
+
 // Short hash of HEAD ("unknown" without git), for BuildConfig.GIT_COMMIT.
 val gitCommit: String = runCatching {
     providers.exec {

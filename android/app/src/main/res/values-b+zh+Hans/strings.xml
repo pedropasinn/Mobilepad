@@ -380,4 +380,6 @@
     <string name="setup_share">分享链接</string>
     <string name="setup_copy">复制</string>
     <string name="setup_copied">链接已复制</string>
+    <string name="preset_monitor">显示器</string>
+    <string name="preset_monitor_caption">看着电脑屏幕玩：主要按键位于拇指弧线上，肩键和摇杆按下更大</string>
 </resources>

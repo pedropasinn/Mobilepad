@@ -8,4 +8,7 @@ import androidx.annotation.StringRes
  */
 fun str(@StringRes id: Int, vararg args: Any): String =
     // shortcut: plain JVM unit tests have no Android resources, so they get a placeholder.
-    MobilepadApp.instance?.localized?.getString(id, *args) ?: "#$id"
+    MobilepadApp.instance?.localized?.getString(id, *args) ?: previewResources?.getString(id, *args) ?: "#$id"
+
+/** Resources for renderings without the app (the screenshots in app/src/capturas); null in the app. */
+@Volatile var previewResources: android.content.res.Resources? = null
