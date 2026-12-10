@@ -105,3 +105,51 @@ jobs:
         with:
           name: Mobilepad-ios
           path: ios/Mobilepad.ipa
+
+  # The iOS app in a simulator, driven by UI tests against a mock companion on the runner:
+  # first-run guide, connection, touch input reaching the host, disconnect, failed connection.
+  ios-test:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - run: xcodegen generate
+        working-directory: ios
+      - name: Start the mock companion
+        run: |
+          python3 ios/tests/mock_companion.py --log /tmp/mock.jsonl > /tmp/mock.out 2>&1 &
+          sleep 1 && cat /tmp/mock.out
+      - name: Pick a simulator
+        run: |
+          UDID=$(xcrun simctl list devices available --json | python3 -c "
+          import json, sys
+          runtimes = json.load(sys.stdin)['devices']
+          ios = sorted((k for k in runtimes if 'iOS' in k), reverse=True)
+          print(next(d['udid'] for k in ios for d in runtimes[k] if d['name'].startswith('iPhone') and 'SE' not in d['name']))")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl list devices available | grep "$UDID"
+          xcrun simctl boot "$UDID"
+      - name: UI tests
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild test -project Mobilepad.xcodeproj -scheme Mobilepad \
+            -destination "id=$UDID" -derivedDataPath build -resultBundlePath /tmp/ui.xcresult \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee /tmp/xcodebuild.log | grep -E "Test (Case|Suite)|error:|XCTAssert|\*\* TEST|Executed" || true
+          grep -q "\*\* TEST SUCCEEDED \*\*" /tmp/xcodebuild.log
+      - name: What the mock companion received
+        if: always()
+        run: |
+          cat /tmp/mock.jsonl || true
+          python3 ios/tests/mock_companion.py --check /tmp/mock.jsonl
+      - if: always()
+        run: tail -150 /tmp/xcodebuild.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-ui-test
+          path: |
+            /tmp/mobilepad-ui/
+            /tmp/mock.jsonl
+            /tmp/xcodebuild.log
+

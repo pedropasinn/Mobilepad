@@ -27,6 +27,12 @@
             "state": "translated",
             "value": "外觀"
           }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aparência"
+          }
         }
       }
     },
@@ -55,6 +61,47 @@
           "stringUnit": {
             "state": "translated",
             "value": "連線"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conectar"
+          }
+        }
+      }
+    },
+    "Connect from this app": {
+      "extractionState": "manual",
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collegati da questa app"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このアプリから接続"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在此应用中连接"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在此 App 中連線"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conecte por este app"
           }
         }
       }
@@ -85,6 +132,12 @@
             "state": "translated",
             "value": "正在連線至 %@…"
           }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conectando a %@…"
+          }
         }
       }
     },
@@ -113,6 +166,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "主機關閉了連線"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conexão encerrada pelo computador"
           }
         }
       }
@@ -143,6 +202,12 @@
             "state": "translated",
             "value": "連線中斷：%@"
           }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conexão perdida: %@"
+          }
         }
       }
     },
@@ -171,6 +236,82 @@
           "stringUnit": {
             "state": "translated",
             "value": "已連接控制器：%@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controle conectado: %@"
+          }
+        }
+      }
+    },
+    "Copied": {
+      "extractionState": "manual",
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiato"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コピーしました"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已复制"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已複製"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiado"
+          }
+        }
+      }
+    },
+    "Copy the address": {
+      "extractionState": "manual",
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copia l'indirizzo"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アドレスをコピー"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制地址"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "複製網址"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiar o endereço"
           }
         }
       }
@@ -201,6 +342,12 @@
             "state": "translated",
             "value": "無法連線至 %1$@：%2$@"
           }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível conectar a %1$@: %2$@"
+          }
         }
       }
     },
@@ -229,6 +376,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "深色"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escuro"
           }
         }
       }
@@ -259,6 +412,117 @@
             "state": "translated",
             "value": "中斷連線"
           }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desconectar"
+          }
+        }
+      }
+    },
+    "For Windows or Linux, from the Releases page:": {
+      "extractionState": "manual",
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per Windows o Linux, dalla pagina Releases:"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Windows 用または Linux 用を Releases ページから:"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Windows 或 Linux 版，在 Releases 页面："
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Windows 或 Linux 版，在 Releases 頁面："
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para Windows ou Linux, na página de Releases:"
+          }
+        }
+      }
+    },
+    "Got it": {
+      "extractionState": "manual",
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ho capito"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "知道了"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "知道了"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entendi"
+          }
+        }
+      }
+    },
+    "How to set up": {
+      "extractionState": "manual",
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Come configurare"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定方法"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如何设置"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如何設定"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Como configurar"
+          }
         }
       }
     },
@@ -287,6 +551,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "IP:連接埠（例如 192.168.1.10:47800）"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "IP:porta (ex.: 192.168.1.10:47800)"
           }
         }
       }
@@ -317,6 +587,12 @@
             "state": "translated",
             "value": "需要同一 Wi‑Fi 網路上的伴侶程式（Windows、Linux）或 Switch 系統模組。"
           }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Precisa do companion (Windows, Linux) ou do sysmodule do Switch na mesma rede Wi‑Fi."
+          }
         }
       }
     },
@@ -345,6 +621,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "OLED 純黑"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preto OLED"
           }
         }
       }
@@ -375,6 +657,117 @@
             "state": "translated",
             "value": "OLED 純黑使用純黑色：在 OLED 螢幕上黑色像素保持關閉。"
           }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O preto OLED usa preto puro: em telas OLED os pixels pretos ficam apagados."
+          }
+        }
+      }
+    },
+    "On the computer, download the companion": {
+      "extractionState": "manual",
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sul computer, scarica il companion"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "パソコンで companion をダウンロード"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在电脑上下载 companion"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在電腦上下載 companion"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No computador, baixe o companion"
+          }
+        }
+      }
+    },
+    "Open the companion": {
+      "extractionState": "manual",
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri il companion"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "companion を開く"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开 companion"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟 companion"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abra o companion"
+          }
+        }
+      }
+    },
+    "Scan the companion's QR code with the Camera, or tap Search the network. Allow Local Network access when iOS asks.": {
+      "extractionState": "manual",
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inquadra il codice QR del companion con la Fotocamera, oppure tocca Cerca nella rete. Consenti l'accesso alla rete locale quando iOS lo chiede."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "companion の QR コードをカメラで読み取るか、「ネットワークを検索」をタップします。iOS に求められたら、ローカルネットワークへのアクセスを許可してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用相机扫描 companion 的二维码，或轻点“在网络中搜索”。iOS 询问时，请允许访问本地网络。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用相機掃描 companion 的 QR 碼，或點一下「在網路中搜尋」。iOS 詢問時，請允許存取區域網路。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leia o QR code do companion com a Câmera, ou toque em Procurar na rede. Permita o acesso à rede local quando o iOS pedir."
+          }
         }
       }
     },
@@ -403,6 +796,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "用相機掃描伴侶程式的 QR 碼、在網路中搜尋，或輸入位址。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leia o QR code do companion com a Câmera, procure na rede ou digite o endereço."
           }
         }
       }
@@ -433,6 +832,12 @@
             "state": "translated",
             "value": "在網路中搜尋"
           }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Procurar na rede"
+          }
         }
       }
     },
@@ -461,6 +866,222 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在搜尋…"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Procurando…"
+          }
+        }
+      }
+    },
+    "The iPhone and the computer must be on the same network.": {
+      "extractionState": "manual",
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'iPhone e il computer devono essere sulla stessa rete."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone とパソコンを同じネットワークに接続してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone 和电脑必须在同一个网络中。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone 和電腦必須在同一個網路中。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O iPhone e o computador precisam estar na mesma rede."
+          }
+        }
+      }
+    },
+    "The iPhone connects over Wi‑Fi to a small program on the computer, the companion. It is what creates the controller that games see.": {
+      "extractionState": "manual",
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'iPhone si collega via Wi‑Fi a un piccolo programma sul computer, il companion. È lui a creare il controller che i giochi vedono."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone は Wi‑Fi で、パソコン上の小さなプログラム「companion」に接続します。ゲームが認識するコントローラーを作るのは companion です。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone 通过 Wi‑Fi 连接到电脑上的一个小程序 companion。游戏看到的手柄就是由它创建的。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone 透過 Wi‑Fi 連線到電腦上的一個小程式 companion。遊戲看到的控制器就是由它建立的。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O iPhone se conecta por Wi‑Fi a um programa pequeno no computador, o companion. É ele que cria o controle que os jogos enxergam."
+          }
+        }
+      }
+    },
+    "USB cable and Bluetooth are only in the Android app.": {
+      "extractionState": "manual",
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cavo USB e Bluetooth sono disponibili solo nell'app Android."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "USB ケーブルと Bluetooth は Android アプリのみ対応です。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "USB 线和蓝牙仅在 Android 应用中提供。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "USB 線和藍牙僅在 Android App 中提供。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cabo USB e Bluetooth só existem no app Android."
+          }
+        }
+      }
+    },
+    "Use the same Wi‑Fi network": {
+      "extractionState": "manual",
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa la stessa rete Wi‑Fi"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同じ Wi‑Fi ネットワークを使う"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用同一个 Wi‑Fi 网络"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用同一個 Wi‑Fi 網路"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use a mesma rede Wi‑Fi"
+          }
+        }
+      }
+    },
+    "Windows also needs the ViGEmBus driver; Linux needs one udev rule. Both are explained on that page.": {
+      "extractionState": "manual",
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Windows richiede anche il driver ViGEmBus; Linux una regola udev. Entrambi sono spiegati in quella pagina."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Windows では ViGEmBus ドライバー、Linux では udev ルールが 1 つ必要です。どちらもそのページで説明しています。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Windows 还需要 ViGEmBus 驱动；Linux 需要一条 udev 规则。两者都在该页面有说明。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Windows 還需要 ViGEmBus 驅動程式；Linux 需要一條 udev 規則。兩者都在該頁面有說明。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Windows também precisa do driver ViGEmBus; o Linux, de uma regra udev. Os dois estão explicados nessa página."
+          }
+        }
+      }
+    },
+    "With Atmosphère, start the Mobilepad sysmodule on the console and tap Search the network.": {
+      "extractionState": "manual",
+      "localizations": {
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con Atmosphère, avvia il sysmodule Mobilepad sulla console e tocca Cerca nella rete."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atmosphère 環境では、本体で Mobilepad の sysmodule を起動し、「ネットワークを検索」をタップします。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用 Atmosphère 时，在主机上启动 Mobilepad sysmodule，然后轻点“在网络中搜索”。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用 Atmosphère 時，在主機上啟動 Mobilepad sysmodule，然後點一下「在網路中搜尋」。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Com Atmosphère, inicie o sysmodule do Mobilepad no console e toque em Procurar na rede."
           }
         }
       }
@@ -491,6 +1112,12 @@
             "state": "translated",
             "value": "握手回應無效"
           }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "resposta inválida do computador"
+          }
         }
       }
     },
@@ -519,6 +1146,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "無回應"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sem resposta"
           }
         }
       }
@@ -549,6 +1182,12 @@
             "state": "translated",
             "value": "玩家 %lld"
           }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "jogador %lld"
+          }
         }
       }
     },
@@ -577,6 +1216,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "逾時"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tempo esgotado"
           }
         }
       }

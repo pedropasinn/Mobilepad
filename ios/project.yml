@@ -38,3 +38,25 @@ targets:
         GENERATE_INFOPLIST_FILE: NO
         MARKETING_VERSION: "0.1.0"
         CURRENT_PROJECT_VERSION: "1"
+  # UI tests in the simulator against tests/mock_companion.py (see README.md, "Tests").
+  MobilepadUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [MobilepadUITests]
+    dependencies:
+      - target: Mobilepad
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.pedropasinn.mobilepad.ios.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.0"
+        TEST_TARGET_NAME: Mobilepad
+schemes:
+  Mobilepad:
+    build:
+      targets:
+        Mobilepad: all
+        MobilepadUITests: [test]
+    test:
+      targets:
+        - MobilepadUITests

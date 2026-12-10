@@ -42,11 +42,18 @@ struct ConnectView: View {
     @AppStorage(Palette.oledKey) private var oled = false
     @State private var found: [FoundHost] = []
     @State private var searching = false
+    @State private var showGuide = false
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Text(verbatim: "Mobilepad").font(.largeTitle.bold())
+                HStack {
+                    Text(verbatim: "Mobilepad").font(.largeTitle.bold())
+                    Spacer()
+                    Button { showGuide = true } label: { Label("How to set up", systemImage: "questionmark.circle") }
+                        .buttonStyle(OutlineButtonStyle())
+                        .accessibilityIdentifier("open-guide")
+                }
                 Text("Scan the companion's QR code with the Camera, search the network or type the address.")
                     .foregroundColor(palette.muted)
 
@@ -62,6 +69,7 @@ struct ConnectView: View {
                         if let target = ConnectTarget.parse(address) { connection.connect(target) }
                     }
                     .buttonStyle(OutlineButtonStyle())
+                    .accessibilityIdentifier("connect")
                     .disabled(ConnectTarget.parse(address) == nil)
                 }
 
@@ -123,12 +131,17 @@ struct ConnectView: View {
             .frame(maxWidth: .infinity)
         }
         .foregroundColor(palette.text)
+        .sheet(isPresented: $showGuide) { SetupGuideView().environment(\.palette, palette) }
+        .onAppear {
+            // First launch: explain the companion before anything else.
+            if !UserDefaults.standard.bool(forKey: SetupGuideView.seenKey) { showGuide = true }
+        }
     }
 
     @ViewBuilder private var statusText: some View {
         switch connection.status {
         case .connecting(let target): Text("Connecting to \(target)…").foregroundColor(palette.muted)
-        case .failed(let reason): Text(reason).foregroundColor(Palette.danger)
+        case .failed(let reason): Text(reason).foregroundColor(Palette.danger).accessibilityIdentifier("connect-error")
         default: EmptyView()
         }
     }
@@ -162,7 +175,7 @@ struct ControllerView: View {
                     PadButton(label: nintendo ? "ZL" : "LT", width: 64, height: 40) { input.setTrigger(left: true, pressed: $0) }
                     PadButton(label: nintendo ? "L" : "LB", width: 64, height: 40) { input.setButton(Buttons.leftShoulder, pressed: $0) }
                 }
-                StickView { input.setStick(left: true, x: $0, y: $1) }
+                StickView(name: "stick-left") { input.setStick(left: true, x: $0, y: $1) }
                 HStack(spacing: 18) {
                     DPadView(input: input)
                     PadButton(label: "L3", width: 44, height: 44) { input.setButton(Buttons.leftThumb, pressed: $0) }
@@ -178,6 +191,7 @@ struct ControllerView: View {
                 }
                 Button("Disconnect") { connection.disconnect() }
                     .buttonStyle(OutlineButtonStyle())
+                    .accessibilityIdentifier("disconnect")
                     .font(.caption)
             }
             Spacer()
@@ -189,7 +203,7 @@ struct ControllerView: View {
                 FaceButtons(input: input, nintendo: nintendo)
                 HStack(spacing: 18) {
                     PadButton(label: "R3", width: 44, height: 44) { input.setButton(Buttons.rightThumb, pressed: $0) }
-                    StickView { input.setStick(left: false, x: $0, y: $1) }
+                    StickView(name: "stick-right") { input.setStick(left: false, x: $0, y: $1) }
                 }
             }
         }
@@ -267,6 +281,10 @@ struct PadButton: View {
             )
             .frame(width: width, height: height)
             .contentShape(shape)
+            .accessibilityElement()
+            .accessibilityLabel(Text(verbatim: label))
+            .accessibilityAddTraits(.isButton)
+            .accessibilityIdentifier("pad-\(label)")
             .gesture(
                 DragGesture(minimumDistance: 0)
                     .onChanged { _ in
@@ -286,6 +304,7 @@ struct PadButton: View {
 
 /// Analog stick: x and y in -1…1, y up positive.
 struct StickView: View {
+    var name = "stick"
     let onMove: (CGFloat, CGFloat) -> Void
     @Environment(\.palette) private var palette
     @State private var offset: CGSize = .zero
@@ -302,6 +321,8 @@ struct StickView: View {
         }
         .frame(width: radius * 2, height: radius * 2)
         .contentShape(Circle())
+        .accessibilityElement()
+        .accessibilityIdentifier(name)
         .gesture(
             DragGesture(minimumDistance: 0)
                 .onChanged { value in

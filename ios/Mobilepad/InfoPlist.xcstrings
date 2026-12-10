@@ -33,6 +33,12 @@
             "state": "translated",
             "value": "Mobilepad 會在 Wi-Fi 網路中尋找伴侶程式和 Switch 系統模組，並向它們傳送控制器輸入。"
           }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Mobilepad procura o companion e o sysmodule do Switch na sua rede Wi-Fi e envia a eles os comandos do controle."
+          }
         }
       }
     }
