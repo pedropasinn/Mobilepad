@@ -24,7 +24,7 @@ public sealed class CompanionServer : IDisposable
     public CompanionServer(IPlatform platform, int preferredPort = PreferredPort, bool discovery = true)
     {
         _platform = platform;
-        _listener = Bind(preferredPort) ?? Bind(0)!;
+        _listener = Bind(preferredPort) ?? Bind(0) ?? throw new IOException("no TCP port available");
         Port = ((IPEndPoint)_listener.LocalEndpoint).Port;
         _ = AcceptLoopAsync();
         _ = LayoutRequestLoopAsync();
@@ -142,7 +142,18 @@ public sealed class CompanionServer : IDisposable
         }
         catch (SocketException)
         {
-            return null;
+            // A computer with IPv6 turned off cannot open a dual-stack socket: IPv4 only then,
+            // instead of failing to start (null here used to crash the constructor).
+            try
+            {
+                var v4 = new TcpListener(IPAddress.Any, port);
+                v4.Start();
+                return v4;
+            }
+            catch (SocketException)
+            {
+                return null;
+            }
         }
     }
 
@@ -157,6 +168,19 @@ public sealed class CompanionServer : IDisposable
             var session = new PhoneSession(client, _platform);
             _sessions[session] = 0;
             session.Changed += _ => SessionsChanged?.Invoke();
+            // The same phone again (it reconnected after a Wi-Fi drop the old socket never noticed):
+            // the old session goes before the new pad exists, so games keep one controller in the
+            // same slot instead of a frozen ghost plus a new one.
+            session.Identified += s =>
+            {
+                if (s.DeviceId == 0) return;
+                foreach (var old in _sessions.Keys)
+                    if (old != s && old.DeviceId == s.DeviceId)
+                    {
+                        Log.Write($"Sostituita: {old.Describe()}");
+                        old.Dispose();
+                    }
+            };
             // A phone that connects just after a script asked for a layout still gets it.
             session.Ready += s => { if (DateTime.UtcNow - _layoutAt < TimeSpan.FromSeconds(60)) s.SendLayout(_layout); };
             session.Closed += s =>

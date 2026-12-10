@@ -33,6 +33,12 @@ public static class Protocol
     public const byte TypeLaunchResult = 33;
     /// <summary>PC → phone: UTF-8 name of the controller layout to switch to.</summary>
     public const byte TypeLayout = 34;
+    /// <summary>
+    /// Mobilepad extension v2, both directions over TCP: u32 token (+ u32 last round trip in µs,
+    /// phone → PC). The companion echoes the payload; the phone measures the round trip and treats
+    /// a link without echoes for a few seconds as dead (Wi-Fi drops send no FIN).
+    /// </summary>
+    public const byte TypePing = 35;
 
     public const byte OsWindows = 1;
     public const byte OsLinux = 2;
@@ -40,7 +46,18 @@ public static class Protocol
 
     /// <summary>Extension block appended to hello and reply when both sides are Mobilepad.</summary>
     public static readonly byte[] ExtensionMagic = "MBP"u8.ToArray();
-    public const byte ExtensionVersion = 1;
+    /// <summary>2: heartbeat (<see cref="TypePing"/>). The phone only relies on it when the reply says ≥ 2.</summary>
+    public const byte ExtensionVersion = 2;
+
+    /// <summary>
+    /// Whether sequence <paramref name="a"/> comes after <paramref name="b"/>; the phone counts mod 65535.
+    /// Equal counts as newer: a sender that never increments (older apps) keeps working.
+    /// </summary>
+    public static bool IsNewer(ushort a, ushort b)
+    {
+        int delta = ((a - b) % 65535 + 65535) % 65535;
+        return delta < 32768;
+    }
 
     public static byte[] Frame(byte type, ReadOnlySpan<byte> payload)
     {

@@ -20,6 +20,31 @@ public sealed class PhoneSession : IDisposable
     private readonly IKeyboardOutput _keyboard;
     private volatile bool _handshakeDone;
     private byte[]? _pendingFeedback;
+    // Guards the pad, the input watchdog and the order checks: one state at a time reaches the driver.
+    private readonly object _inputLock = new();
+    private long _lastStateTicks;
+    private int _lastUdpSequence = -1;
+    private byte[]? _lastKeyboard;
+    private volatile LinkHealth _health = LinkHealth.Handshake;
+
+    /// <summary>
+    /// With no controller state for this long (the phone repeats its state every 200 ms) the pad
+    /// and keys are released: a phone that vanished mid-press (Wi-Fi drop, battery, app killed)
+    /// must not leave the game with a button held until the socket times out.
+    /// </summary>
+    public const int InputTimeoutMs = 1000;
+
+    /// <summary>Link state for the companion window (docs/CONTRATO-CONEXAO.md).</summary>
+    public LinkHealth Health => _health;
+
+    /// <summary>States dropped because an older one arrived after a newer one (UDP reordering).</summary>
+    public long DroppedLate { get; private set; }
+
+    /// <summary>Times the watchdog released the pad because the phone went silent.</summary>
+    public int Stalls { get; private set; }
+
+    /// <summary>Last heartbeat round trip seen from the phone (it puts its own measure in the ping), ms; -1 unknown.</summary>
+    public double RoundTripMs { get; private set; } = -1;
 
     public IPEndPoint Remote { get; }
     public bool IsUsb => IPAddress.IsLoopback(Remote.Address);
@@ -58,12 +83,15 @@ public sealed class PhoneSession : IDisposable
     public event Action<PhoneSession>? Changed;
     /// <summary>Raised once, after the handshake: the phone can be sent messages from here on.</summary>
     public event Action<PhoneSession>? Ready;
+    /// <summary>Raised on the session's thread once <see cref="DeviceId"/> is known, before the pad is created.</summary>
+    public event Action<PhoneSession>? Identified;
 
     public PhoneSession(TcpClient tcp, IPlatform platform)
     {
         _tcp = tcp;
         _tcp.NoDelay = true;
         AckEverySegment(tcp.Client);
+        DetectDeadPeer(tcp.Client);
         _stream = tcp.GetStream();
         _platform = platform;
         _keyboard = platform.CreateKeyboard();
@@ -86,6 +114,22 @@ public sealed class PhoneSession : IDisposable
         catch (Exception e) when (e is SocketException or PlatformNotSupportedException) { }
     }
 
+    /// <summary>
+    /// A phone that drops off the Wi-Fi sends no FIN: without keep-alive probes the socket (and the
+    /// controller games see) would stay open for hours. About 8 s here: 5 s idle, then 3 probes 1 s apart.
+    /// </summary>
+    private static void DetectDeadPeer(Socket socket)
+    {
+        try
+        {
+            socket.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.KeepAlive, true);
+            socket.SetSocketOption(SocketOptionLevel.Tcp, SocketOptionName.TcpKeepAliveTime, 5);
+            socket.SetSocketOption(SocketOptionLevel.Tcp, SocketOptionName.TcpKeepAliveInterval, 1);
+            socket.SetSocketOption(SocketOptionLevel.Tcp, SocketOptionName.TcpKeepAliveRetryCount, 3);
+        }
+        catch (Exception e) when (e is SocketException or PlatformNotSupportedException) { }
+    }
+
     public string Describe() =>
         $"{(IsUsb ? "USB" : Remote.Address.ToString())} · id {DeviceId:X16}" +
         (PlayerIndex >= 0 ? L.T($" · giocatore {PlayerIndex + 1}", $" · player {PlayerIndex + 1}", $" · 玩家 {PlayerIndex + 1}", $" · 玩家 {PlayerIndex + 1}", $" · プレイヤー {PlayerIndex + 1}") : "") +
@@ -101,6 +145,8 @@ public sealed class PhoneSession : IDisposable
             var payload = hello.Value.Payload;
             DeviceId = BinaryPrimitives.ReadUInt64BigEndian(payload);
             IsMobilepad = payload.Length >= 11 && payload.AsSpan(8, 3).SequenceEqual(Protocol.ExtensionMagic);
+            Identified?.Invoke(this);
+            if (_cts.IsCancellationRequested) return;
 
             _pad = _platform.CreatePad();
             _pad.Feedback += OnFeedback;
@@ -125,6 +171,8 @@ public sealed class PhoneSession : IDisposable
             }
             await SendAsync(Protocol.Frame(Protocol.TypeHello, reply.ToArray()));
             _handshakeDone = true;
+            _health = LinkHealth.Active;
+            _ = WatchdogAsync(_cts.Token);
             // The pad may report LED/rumble before the reply is out: deliver it now.
             if (Interlocked.Exchange(ref _pendingFeedback, null) is { } pending) await SendAsync(pending);
             Changed?.Invoke(this);
@@ -201,7 +249,7 @@ public sealed class PhoneSession : IDisposable
                 var result = await udp.ReceiveAsync(token);
                 // Accept states only from the phone that opened the TCP session.
                 if (!result.RemoteEndPoint.Address.Equals(Remote.Address)) continue;
-                if (Protocol.TryParse(result.Buffer, out var message)) Handle(message);
+                if (Protocol.TryParse(result.Buffer, out var message)) Handle(message, viaUdp: true);
             }
         }
         catch (Exception e) when (e is SocketException or OperationCanceledException or ObjectDisposedException)
@@ -209,11 +257,23 @@ public sealed class PhoneSession : IDisposable
         }
     }
 
-    private void Handle(PhoneMessage message)
+    private void Handle(PhoneMessage message, bool viaUdp = false)
     {
         if (message.Type == Protocol.TypeKeyboard && IsMobilepad)
         {
-            _keyboard.Apply(message.Payload);
+            lock (_inputLock)
+            {
+                _lastKeyboard = message.Payload;
+                _keyboard.Apply(message.Payload);
+            }
+            return;
+        }
+        if (message.Type == Protocol.TypePing && IsMobilepad)
+        {
+            // Echoed as is: the phone matches its token and measures the round trip. Bytes 4-7, when
+            // present, carry the phone's last measured round trip in µs (for the companion window).
+            if (message.Payload.Length >= 8) RoundTripMs = BinaryPrimitives.ReadUInt32LittleEndian(message.Payload.AsSpan(4)) / 1000.0;
+            _ = SendAsync(Protocol.Frame(Protocol.TypePing, message.Payload));
             return;
         }
         if (message.Type == Protocol.TypeLaunchListRequest && IsMobilepad)
@@ -237,18 +297,70 @@ public sealed class PhoneSession : IDisposable
         // Everything else is ignored, including motion (TypeMotion): the virtual pads have no gyro.
         if (message.Type != Protocol.TypeState || _pad is null) return;
         if (!ControllerState.TryDecode(message.Payload, out var s)) return;
-        LastInput = DateTime.Now;
-        State = s;
-        HasState = true;
         // Lab stages recv/submit (labs/SPEC.md): one volatile read when no lab run is active.
         if (Lab.LabLog.Active) Lab.LabLog.Record(Lab.LabLog.StageRecv, s);
-        lock (_pad)
+        bool resumed = false;
+        lock (_inputLock)
         {
+            if (_cts.IsCancellationRequested) return; // pad already disposed
+            // UDP may deliver an older state after a newer one: applying it would undo the newer
+            // press or release until the next change or keep-alive (up to 200 ms of a wrong input,
+            // or a release lost behind a stale press). TCP keeps order by itself.
+            if (viaUdp)
+            {
+                if (_lastUdpSequence >= 0 && !Protocol.IsNewer(message.Sequence, (ushort)_lastUdpSequence))
+                {
+                    DroppedLate++;
+                    return;
+                }
+                _lastUdpSequence = message.Sequence;
+            }
+            LastInput = DateTime.Now;
+            _lastStateTicks = Environment.TickCount64;
+            State = s;
+            HasState = true;
+            if (_health == LinkHealth.Stalled)
+            {
+                _health = LinkHealth.Active;
+                resumed = true;
+                // Keys still held on the phone (TCP delivers any release that came meanwhile, in order).
+                if (_lastKeyboard is { } keys) _keyboard.Apply(keys);
+            }
             // submit_start: lock held, right before the driver call; submit = the call returned.
             if (Lab.LabLog.Active) Lab.LabLog.Record(Lab.LabLog.StageSubmitStart, s);
             _pad.Update(s);
         }
         if (Lab.LabLog.Active) Lab.LabLog.Record(Lab.LabLog.StageSubmit, s);
+        if (resumed) Changed?.Invoke(this);
+    }
+
+    /// <summary>Releases everything when the phone goes silent (see <see cref="InputTimeoutMs"/>).</summary>
+    private async Task WatchdogAsync(CancellationToken token)
+    {
+        try
+        {
+            while (!token.IsCancellationRequested)
+            {
+                await Task.Delay(100, token);
+                bool stalled = false;
+                lock (_inputLock)
+                {
+                    if (!HasState || _health != LinkHealth.Active || _pad is null) continue;
+                    if (Environment.TickCount64 - _lastStateTicks < InputTimeoutMs) continue;
+                    _health = LinkHealth.Stalled;
+                    Stalls++;
+                    _pad.Update(default);
+                    _keyboard.ReleaseAll();
+                    stalled = true;
+                }
+                if (stalled)
+                {
+                    Log.Write($"Nessun segnale da {InputTimeoutMs} ms, comandi rilasciati: {Describe()}");
+                    Changed?.Invoke(this);
+                }
+            }
+        }
+        catch (Exception e) when (e is OperationCanceledException or ObjectDisposedException) { }
     }
 
     private void OnFeedback(byte largeMotor, byte smallMotor, byte led)
@@ -305,9 +417,26 @@ public sealed class PhoneSession : IDisposable
     {
         if (_cts.IsCancellationRequested) return;
         _cts.Cancel();
-        _keyboard.ReleaseAll();
-        try { _pad?.Dispose(); } catch { /* already gone */ }
+        _health = LinkHealth.Closed;
+        lock (_inputLock)
+        {
+            _keyboard.ReleaseAll();
+            try { _pad?.Dispose(); } catch { /* already gone */ }
+        }
         _udp?.Dispose();
         _tcp.Dispose();
     }
+}
+
+/// <summary>What the companion knows about one phone's link (docs/CONTRATO-CONEXAO.md).</summary>
+public enum LinkHealth
+{
+    /// <summary>TCP accepted, hello not answered yet.</summary>
+    Handshake,
+    /// <summary>States arriving (or none yet since the handshake).</summary>
+    Active,
+    /// <summary>No state for <see cref="PhoneSession.InputTimeoutMs"/>: pad and keys released, session kept.</summary>
+    Stalled,
+    /// <summary>Session over: pad removed.</summary>
+    Closed,
 }
