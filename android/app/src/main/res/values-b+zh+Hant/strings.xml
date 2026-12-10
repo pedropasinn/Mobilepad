@@ -360,7 +360,7 @@
     <string name="setup_win_prepare">安裝 ViGEmBus 驅動程式和 .NET 8 Desktop Runtime（連結見專案 README）。</string>
     <string name="setup_linux_prepare">解壓縮套件，並安裝一次其中的 udev 規則（70-mobilepad-uinput.rules，並把你的使用者加入 input 群組）：這樣伴侶程式才能透過 uinput 建立控制器。指令見 README。</string>
     <string name="setup_win_open">開啟 MobilepadCompanion.exe，防火牆詢問時允許私人網路。</string>
-    <string name="setup_linux_open">在終端機執行 ./mobilepad-companion：它會顯示 QR 碼。</string>
+    <string name="setup_linux_open">執行 ./mobilepad-companion：它的視窗會顯示 QR 碼。</string>
     <string name="setup_pc_connect">用傳輸線或 Wi‑Fi 連接手機：</string>
     <string name="setup_pc_usb">傳輸線：在手機上開啟 USB 偵錯（開發人員選項），插上後點按「%1$s」。其餘由伴侶程式完成；電腦上需要 adb（Android platform-tools）。</string>
     <string name="setup_pc_wifi">Wi‑Fi：兩者在同一網路時，點按「%1$s」，或點按「%2$s」對準伴侶程式顯示的 QR 碼。</string>

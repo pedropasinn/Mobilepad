@@ -360,7 +360,7 @@
     <string name="setup_win_prepare">Installa il driver ViGEmBus e il .NET 8 Desktop Runtime (link nel README del progetto).</string>
     <string name="setup_linux_prepare">Estrai il pacchetto e installa una volta la sua regola udev (70-mobilepad-uinput.rules, con il tuo utente nel gruppo input): permette al companion di creare il controller tramite uinput. I comandi sono nel README.</string>
     <string name="setup_win_open">Apri MobilepadCompanion.exe e consentilo sulle reti private se il firewall lo chiede.</string>
-    <string name="setup_linux_open">Esegui ./mobilepad-companion in un terminale: mostra un codice QR.</string>
+    <string name="setup_linux_open">Esegui ./mobilepad-companion: la sua finestra mostra un codice QR.</string>
     <string name="setup_pc_connect">Collega il telefono, via cavo o via Wi‑Fi:</string>
     <string name="setup_pc_usb">Cavo: attiva il debug USB sul telefono (Opzioni sviluppatore), collegalo e tocca “%1$s”. Il companion prepara il resto; sul computer serve adb (Android platform-tools).</string>
     <string name="setup_pc_wifi">Wi‑Fi: con entrambi sulla stessa rete, tocca “%1$s”, oppure “%2$s” e inquadra il codice mostrato dal companion.</string>

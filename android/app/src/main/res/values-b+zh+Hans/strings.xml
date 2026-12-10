@@ -360,7 +360,7 @@
     <string name="setup_win_prepare">安装 ViGEmBus 驱动和 .NET 8 Desktop Runtime（链接见项目 README）。</string>
     <string name="setup_linux_prepare">解压压缩包，并安装一次其中的 udev 规则（70-mobilepad-uinput.rules，并把你的用户加入 input 组）：这样伴侣程序才能通过 uinput 创建手柄。命令见 README。</string>
     <string name="setup_win_open">打开 MobilepadCompanion.exe，防火墙询问时允许专用网络。</string>
-    <string name="setup_linux_open">在终端运行 ./mobilepad-companion：它会显示二维码。</string>
+    <string name="setup_linux_open">运行 ./mobilepad-companion：它的窗口会显示二维码。</string>
     <string name="setup_pc_connect">用数据线或 Wi‑Fi 连接手机：</string>
     <string name="setup_pc_usb">数据线：在手机上开启 USB 调试（开发者选项），插上后点按“%1$s”。其余由伴侣程序完成；电脑上需要 adb（Android platform-tools）。</string>
     <string name="setup_pc_wifi">Wi‑Fi：两者在同一网络时，点按“%1$s”，或点按“%2$s”对准伴侣程序显示的二维码。</string>

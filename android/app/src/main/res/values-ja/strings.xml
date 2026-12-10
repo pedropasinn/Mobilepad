@@ -360,7 +360,7 @@
     <string name="setup_win_prepare">ViGEmBus ドライバーと .NET 8 Desktop Runtime をインストールします（リンクはプロジェクトの README に）。</string>
     <string name="setup_linux_prepare">パッケージを展開し、同梱の udev ルール（70-mobilepad-uinput.rules、ユーザーを input グループに追加）を一度だけインストールします。コンパニオンが uinput でコントローラーを作れるようになります。コマンドは README に。</string>
     <string name="setup_win_open">MobilepadCompanion.exe を開き、ファイアウォールに聞かれたらプライベートネットワークで許可します。</string>
-    <string name="setup_linux_open">ターミナルで ./mobilepad-companion を実行すると QR コードが表示されます。</string>
+    <string name="setup_linux_open">./mobilepad-companion を実行すると、ウィンドウに QR コードが表示されます。</string>
     <string name="setup_pc_connect">ケーブルか Wi‑Fi でスマホを接続：</string>
     <string name="setup_pc_usb">ケーブル：スマホの USB デバッグをオンにし（開発者向けオプション）、つないで「%1$s」をタップ。残りはコンパニオンが準備します。パソコンに adb（Android platform-tools）が必要です。</string>
     <string name="setup_pc_wifi">Wi‑Fi：同じネットワークで「%1$s」をタップ、または「%2$s」でコンパニオンのコードを読み取ります。</string>

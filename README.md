@@ -157,7 +157,7 @@ for your computer if you will connect by cable or Wi‑Fi ([what to install wher
    sudo udevadm control --reload && sudo udevadm trigger
    sudo usermod -aG input $USER   # then log out and back in
    ```
-2. Run `./mobilepad-companion`: it prints a QR code in the terminal. Connect as on Windows
+2. Run `./mobilepad-companion`: its window shows a QR code (`--terminal` for no window). Connect as on Windows
    (QR, *Search* or `IP:47800`; USB needs `adb` in `PATH`). Open TCP 47800 and UDP 47801–47805
    if a firewall is active.
 
