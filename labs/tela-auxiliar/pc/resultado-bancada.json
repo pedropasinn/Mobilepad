@@ -1,0 +1,2919 @@
+{
+ "medido_em": "2026-12-10",
+ "ambiente": "nuvem, sem compositor e sem celular; 4 CPUs (Intel(R) Xeon(R) Processor @ 2.30GHz)",
+ "densidade_px_por_dp": 2.8125,
+ "quadros_por_combinacao": 120,
+ "tesseract": "tesseract 5.3.4",
+ "combinacoes": [
+  {
+   "nome": "inteiro",
+   "monitor": "1280x720",
+   "recorte": [
+    0,
+    0,
+    1280,
+    720
+   ],
+   "rotacao": 0,
+   "imagem_enviada": "1280x720",
+   "area_dp": "500x384",
+   "mostrada_no_celular_px": "1406x791",
+   "px_celular_por_px_imagem": 1.098,
+   "orientacao_do_texto_achada_graus_antihorario": 0,
+   "alvos_visiveis": 20,
+   "alvos_lidos": 20,
+   "leituras_descartadas": 0,
+   "nao_lidos": [],
+   "erro_monitor_px": {
+    "mediana": 0.286,
+    "pior": 0.72
+   },
+   "controle_erro_monitor_px_sem_recorte_nem_rotacao": {
+    "mediana": 0.288
+   },
+   "erro_celular_px": {
+    "mediana": 0.315,
+    "pior": 0.791
+   },
+   "tempo_us": {
+    "recorte_rotacao": {
+     "mediana": 0.2,
+     "p90": 0.5
+    },
+    "sws_i420": {
+     "mediana": 1339.6,
+     "p90": 1836.3
+    },
+    "x264": {
+     "mediana": 2387.3,
+     "p90": 5809.7
+    }
+   },
+   "tempo_total_us": {
+    "mediana": 3803.8,
+    "p90": 7406.3
+   },
+   "quadros_medidos": 115,
+   "kbytes_video": 111.2,
+   "toques": [
+    {
+     "alvo": "A1",
+     "toque_celular_px": [
+      141.0,
+      99.0
+     ],
+     "monitor_px": [
+      128.36,
+      90.11
+     ],
+     "erro_monitor_px": [
+      0.36,
+      0.11
+     ]
+    },
+    {
+     "alvo": "A2",
+     "toque_celular_px": [
+      422.0,
+      99.0
+     ],
+     "monitor_px": [
+      384.17,
+      90.11
+     ],
+     "erro_monitor_px": [
+      0.17,
+      0.11
+     ]
+    },
+    {
+     "alvo": "A3",
+     "toque_celular_px": [
+      703.0,
+      99.0
+     ],
+     "monitor_px": [
+      639.99,
+      90.11
+     ],
+     "erro_monitor_px": [
+      -0.01,
+      0.11
+     ]
+    },
+    {
+     "alvo": "A4",
+     "toque_celular_px": [
+      984.5,
+      99.0
+     ],
+     "monitor_px": [
+      896.26,
+      90.11
+     ],
+     "erro_monitor_px": [
+      0.26,
+      0.11
+     ]
+    },
+    {
+     "alvo": "A5",
+     "toque_celular_px": [
+      1265.5,
+      99.0
+     ],
+     "monitor_px": [
+      1152.09,
+      90.11
+     ],
+     "erro_monitor_px": [
+      0.09,
+      0.11
+     ]
+    },
+    {
+     "alvo": "B1",
+     "toque_celular_px": [
+      141.0,
+      296.5
+     ],
+     "monitor_px": [
+      128.36,
+      269.88
+     ],
+     "erro_monitor_px": [
+      0.36,
+      -0.12
+     ]
+    },
+    {
+     "alvo": "B2",
+     "toque_celular_px": [
+      422.0,
+      296.5
+     ],
+     "monitor_px": [
+      384.17,
+      269.88
+     ],
+     "erro_monitor_px": [
+      0.17,
+      -0.12
+     ]
+    },
+    {
+     "alvo": "B3",
+     "toque_celular_px": [
+      703.5,
+      296.5
+     ],
+     "monitor_px": [
+      640.44,
+      269.88
+     ],
+     "erro_monitor_px": [
+      0.44,
+      -0.12
+     ]
+    },
+    {
+     "alvo": "B4",
+     "toque_celular_px": [
+      984.5,
+      296.5
+     ],
+     "monitor_px": [
+      896.26,
+      269.88
+     ],
+     "erro_monitor_px": [
+      0.26,
+      -0.12
+     ]
+    },
+    {
+     "alvo": "B5",
+     "toque_celular_px": [
+      1265.5,
+      296.5
+     ],
+     "monitor_px": [
+      1152.09,
+      269.88
+     ],
+     "erro_monitor_px": [
+      0.09,
+      -0.12
+     ]
+    },
+    {
+     "alvo": "C1",
+     "toque_celular_px": [
+      141.0,
+      494.5
+     ],
+     "monitor_px": [
+      128.36,
+      450.11
+     ],
+     "erro_monitor_px": [
+      0.36,
+      0.11
+     ]
+    },
+    {
+     "alvo": "C2",
+     "toque_celular_px": [
+      422.0,
+      494.5
+     ],
+     "monitor_px": [
+      384.17,
+      450.11
+     ],
+     "erro_monitor_px": [
+      0.17,
+      0.11
+     ]
+    },
+    {
+     "alvo": "C3",
+     "toque_celular_px": [
+      703.5,
+      494.5
+     ],
+     "monitor_px": [
+      640.44,
+      450.11
+     ],
+     "erro_monitor_px": [
+      0.44,
+      0.11
+     ]
+    },
+    {
+     "alvo": "C4",
+     "toque_celular_px": [
+      984.5,
+      494.5
+     ],
+     "monitor_px": [
+      896.26,
+      450.11
+     ],
+     "erro_monitor_px": [
+      0.26,
+      0.11
+     ]
+    },
+    {
+     "alvo": "C5",
+     "toque_celular_px": [
+      1266.0,
+      494.5
+     ],
+     "monitor_px": [
+      1152.54,
+      450.11
+     ],
+     "erro_monitor_px": [
+      0.54,
+      0.11
+     ]
+    },
+    {
+     "alvo": "D1",
+     "toque_celular_px": [
+      141.0,
+      692.0
+     ],
+     "monitor_px": [
+      128.36,
+      629.88
+     ],
+     "erro_monitor_px": [
+      0.36,
+      -0.12
+     ]
+    },
+    {
+     "alvo": "D2",
+     "toque_celular_px": [
+      422.0,
+      692.0
+     ],
+     "monitor_px": [
+      384.17,
+      629.88
+     ],
+     "erro_monitor_px": [
+      0.17,
+      -0.12
+     ]
+    },
+    {
+     "alvo": "D3",
+     "toque_celular_px": [
+      703.5,
+      692.0
+     ],
+     "monitor_px": [
+      640.44,
+      629.88
+     ],
+     "erro_monitor_px": [
+      0.44,
+      -0.12
+     ]
+    },
+    {
+     "alvo": "D4",
+     "toque_celular_px": [
+      985.0,
+      692.0
+     ],
+     "monitor_px": [
+      896.71,
+      629.88
+     ],
+     "erro_monitor_px": [
+      0.71,
+      -0.12
+     ]
+    },
+    {
+     "alvo": "D5",
+     "toque_celular_px": [
+      1265.5,
+      692.0
+     ],
+     "monitor_px": [
+      1152.09,
+      629.88
+     ],
+     "erro_monitor_px": [
+      0.09,
+      -0.12
+     ]
+    }
+   ]
+  },
+  {
+   "nome": "inteiro-area-pequena",
+   "monitor": "1280x720",
+   "recorte": [
+    0,
+    0,
+    1280,
+    720
+   ],
+   "rotacao": 0,
+   "imagem_enviada": "1280x720",
+   "area_dp": "300x230",
+   "mostrada_no_celular_px": "844x475",
+   "px_celular_por_px_imagem": 0.659,
+   "orientacao_do_texto_achada_graus_antihorario": 0,
+   "alvos_visiveis": 20,
+   "alvos_lidos": 19,
+   "leituras_descartadas": 0,
+   "nao_lidos": [
+    "C5"
+   ],
+   "erro_monitor_px": {
+    "mediana": 0.585,
+    "pior": 1.069
+   },
+   "controle_erro_monitor_px_sem_recorte_nem_rotacao": {
+    "mediana": 0.583
+   },
+   "erro_celular_px": {
+    "mediana": 0.386,
+    "pior": 0.705
+   },
+   "tempo_us": {
+    "recorte_rotacao": {
+     "mediana": 0.1,
+     "p90": 0.6
+    },
+    "sws_i420": {
+     "mediana": 1528.2,
+     "p90": 2265.2
+    },
+    "x264": {
+     "mediana": 2496.9,
+     "p90": 5485.2
+    }
+   },
+   "tempo_total_us": {
+    "mediana": 4366.8,
+    "p90": 7906.3
+   },
+   "quadros_medidos": 115,
+   "kbytes_video": 111.2,
+   "toques": [
+    {
+     "alvo": "A1",
+     "toque_celular_px": [
+      84.5,
+      59.0
+     ],
+     "monitor_px": [
+      128.15,
+      89.43
+     ],
+     "erro_monitor_px": [
+      0.15,
+      -0.57
+     ]
+    },
+    {
+     "alvo": "A2",
+     "toque_celular_px": [
+      253.0,
+      59.0
+     ],
+     "monitor_px": [
+      383.68,
+      89.43
+     ],
+     "erro_monitor_px": [
+      -0.32,
+      -0.57
+     ]
+    },
+    {
+     "alvo": "A3",
+     "toque_celular_px": [
+      422.0,
+      59.0
+     ],
+     "monitor_px": [
+      639.99,
+      89.43
+     ],
+     "erro_monitor_px": [
+      -0.01,
+      -0.57
+     ]
+    },
+    {
+     "alvo": "A4",
+     "toque_celular_px": [
+      591.0,
+      59.0
+     ],
+     "monitor_px": [
+      896.3,
+      89.43
+     ],
+     "erro_monitor_px": [
+      0.3,
+      -0.57
+     ]
+    },
+    {
+     "alvo": "A5",
+     "toque_celular_px": [
+      760.0,
+      59.0
+     ],
+     "monitor_px": [
+      1152.6,
+      89.43
+     ],
+     "erro_monitor_px": [
+      0.6,
+      -0.57
+     ]
+    },
+    {
+     "alvo": "B1",
+     "toque_celular_px": [
+      84.5,
+      178.0
+     ],
+     "monitor_px": [
+      128.15,
+      269.81
+     ],
+     "erro_monitor_px": [
+      0.15,
+      -0.19
+     ]
+    },
+    {
+     "alvo": "B2",
+     "toque_celular_px": [
+      253.5,
+      178.0
+     ],
+     "monitor_px": [
+      384.44,
+      269.81
+     ],
+     "erro_monitor_px": [
+      0.44,
+      -0.19
+     ]
+    },
+    {
+     "alvo": "B3",
+     "toque_celular_px": [
+      422.5,
+      178.0
+     ],
+     "monitor_px": [
+      640.75,
+      269.81
+     ],
+     "erro_monitor_px": [
+      0.75,
+      -0.19
+     ]
+    },
+    {
+     "alvo": "B4",
+     "toque_celular_px": [
+      591.0,
+      178.0
+     ],
+     "monitor_px": [
+      896.3,
+      269.81
+     ],
+     "erro_monitor_px": [
+      0.3,
+      -0.19
+     ]
+    },
+    {
+     "alvo": "B5",
+     "toque_celular_px": [
+      760.0,
+      178.0
+     ],
+     "monitor_px": [
+      1152.6,
+      269.81
+     ],
+     "erro_monitor_px": [
+      0.6,
+      -0.19
+     ]
+    },
+    {
+     "alvo": "C1",
+     "toque_celular_px": [
+      84.5,
+      297.0
+     ],
+     "monitor_px": [
+      128.15,
+      450.18
+     ],
+     "erro_monitor_px": [
+      0.15,
+      0.18
+     ]
+    },
+    {
+     "alvo": "C2",
+     "toque_celular_px": [
+      253.5,
+      297.0
+     ],
+     "monitor_px": [
+      384.44,
+      450.18
+     ],
+     "erro_monitor_px": [
+      0.44,
+      0.18
+     ]
+    },
+    {
+     "alvo": "C3",
+     "toque_celular_px": [
+      422.5,
+      297.0
+     ],
+     "monitor_px": [
+      640.75,
+      450.18
+     ],
+     "erro_monitor_px": [
+      0.75,
+      0.18
+     ]
+    },
+    {
+     "alvo": "C4",
+     "toque_celular_px": [
+      591.0,
+      297.0
+     ],
+     "monitor_px": [
+      896.3,
+      450.18
+     ],
+     "erro_monitor_px": [
+      0.3,
+      0.18
+     ]
+    },
+    {
+     "alvo": "D1",
+     "toque_celular_px": [
+      85.0,
+      416.0
+     ],
+     "monitor_px": [
+      128.91,
+      630.56
+     ],
+     "erro_monitor_px": [
+      0.91,
+      0.56
+     ]
+    },
+    {
+     "alvo": "D2",
+     "toque_celular_px": [
+      253.0,
+      416.0
+     ],
+     "monitor_px": [
+      383.68,
+      630.56
+     ],
+     "erro_monitor_px": [
+      -0.32,
+      0.56
+     ]
+    },
+    {
+     "alvo": "D3",
+     "toque_celular_px": [
+      422.0,
+      416.0
+     ],
+     "monitor_px": [
+      639.99,
+      630.56
+     ],
+     "erro_monitor_px": [
+      -0.01,
+      0.56
+     ]
+    },
+    {
+     "alvo": "D4",
+     "toque_celular_px": [
+      591.0,
+      415.5
+     ],
+     "monitor_px": [
+      896.3,
+      629.8
+     ],
+     "erro_monitor_px": [
+      0.3,
+      -0.2
+     ]
+    },
+    {
+     "alvo": "D5",
+     "toque_celular_px": [
+      759.5,
+      416.0
+     ],
+     "monitor_px": [
+      1151.83,
+      630.56
+     ],
+     "erro_monitor_px": [
+      -0.17,
+      0.56
+     ]
+    }
+   ]
+  },
+  {
+   "nome": "monitor-4x3",
+   "monitor": "960x720",
+   "recorte": [
+    0,
+    0,
+    960,
+    720
+   ],
+   "rotacao": 0,
+   "imagem_enviada": "960x720",
+   "area_dp": "500x384",
+   "mostrada_no_celular_px": "1406x1055",
+   "px_celular_por_px_imagem": 1.465,
+   "orientacao_do_texto_achada_graus_antihorario": 0,
+   "alvos_visiveis": 16,
+   "alvos_lidos": 16,
+   "leituras_descartadas": 0,
+   "nao_lidos": [],
+   "erro_monitor_px": {
+    "mediana": 0.516,
+    "pior": 0.568
+   },
+   "controle_erro_monitor_px_sem_recorte_nem_rotacao": {
+    "mediana": 0.514
+   },
+   "erro_celular_px": {
+    "mediana": 0.756,
+    "pior": 0.832
+   },
+   "tempo_us": {
+    "recorte_rotacao": {
+     "mediana": 0.1,
+     "p90": 0.3
+    },
+    "sws_i420": {
+     "mediana": 1059.1,
+     "p90": 1682.1
+    },
+    "x264": {
+     "mediana": 1841.2,
+     "p90": 4273.5
+    }
+   },
+   "tempo_total_us": {
+    "mediana": 3185.1,
+    "p90": 5891.5
+   },
+   "quadros_medidos": 115,
+   "kbytes_video": 92.6,
+   "toques": [
+    {
+     "alvo": "A1",
+     "toque_celular_px": [
+      175.5,
+      132.0
+     ],
+     "monitor_px": [
+      119.83,
+      90.08
+     ],
+     "erro_monitor_px": [
+      -0.17,
+      0.08
+     ]
+    },
+    {
+     "alvo": "A2",
+     "toque_celular_px": [
+      527.5,
+      132.0
+     ],
+     "monitor_px": [
+      360.17,
+      90.08
+     ],
+     "erro_monitor_px": [
+      0.17,
+      0.08
+     ]
+    },
+    {
+     "alvo": "A3",
+     "toque_celular_px": [
+      878.5,
+      132.0
+     ],
+     "monitor_px": [
+      599.82,
+      90.08
+     ],
+     "erro_monitor_px": [
+      -0.18,
+      0.08
+     ]
+    },
+    {
+     "alvo": "A4",
+     "toque_celular_px": [
+      1230.5,
+      132.0
+     ],
+     "monitor_px": [
+      840.16,
+      90.08
+     ],
+     "erro_monitor_px": [
+      0.16,
+      0.08
+     ]
+    },
+    {
+     "alvo": "B1",
+     "toque_celular_px": [
+      176.5,
+      396.0
+     ],
+     "monitor_px": [
+      120.5,
+      270.25
+     ],
+     "erro_monitor_px": [
+      0.5,
+      0.25
+     ]
+    },
+    {
+     "alvo": "B2",
+     "toque_celular_px": [
+      528.0,
+      396.0
+     ],
+     "monitor_px": [
+      360.5,
+      270.25
+     ],
+     "erro_monitor_px": [
+      0.5,
+      0.25
+     ]
+    },
+    {
+     "alvo": "B3",
+     "toque_celular_px": [
+      879.5,
+      395.5
+     ],
+     "monitor_px": [
+      600.51,
+      269.91
+     ],
+     "erro_monitor_px": [
+      0.51,
+      -0.09
+     ]
+    },
+    {
+     "alvo": "B4",
+     "toque_celular_px": [
+      1231.0,
+      396.0
+     ],
+     "monitor_px": [
+      840.51,
+      270.25
+     ],
+     "erro_monitor_px": [
+      0.51,
+      0.25
+     ]
+    },
+    {
+     "alvo": "C1",
+     "toque_celular_px": [
+      176.5,
+      659.5
+     ],
+     "monitor_px": [
+      120.5,
+      450.08
+     ],
+     "erro_monitor_px": [
+      0.5,
+      0.08
+     ]
+    },
+    {
+     "alvo": "C2",
+     "toque_celular_px": [
+      528.0,
+      659.5
+     ],
+     "monitor_px": [
+      360.5,
+      450.08
+     ],
+     "erro_monitor_px": [
+      0.5,
+      0.08
+     ]
+    },
+    {
+     "alvo": "C3",
+     "toque_celular_px": [
+      879.5,
+      659.5
+     ],
+     "monitor_px": [
+      600.51,
+      450.08
+     ],
+     "erro_monitor_px": [
+      0.51,
+      0.08
+     ]
+    },
+    {
+     "alvo": "C4",
+     "toque_celular_px": [
+      1231.0,
+      659.5
+     ],
+     "monitor_px": [
+      840.51,
+      450.08
+     ],
+     "erro_monitor_px": [
+      0.51,
+      0.08
+     ]
+    },
+    {
+     "alvo": "D1",
+     "toque_celular_px": [
+      176.5,
+      923.0
+     ],
+     "monitor_px": [
+      120.5,
+      629.91
+     ],
+     "erro_monitor_px": [
+      0.5,
+      -0.09
+     ]
+    },
+    {
+     "alvo": "D2",
+     "toque_celular_px": [
+      528.0,
+      923.0
+     ],
+     "monitor_px": [
+      360.5,
+      629.91
+     ],
+     "erro_monitor_px": [
+      0.5,
+      -0.09
+     ]
+    },
+    {
+     "alvo": "D3",
+     "toque_celular_px": [
+      879.5,
+      923.0
+     ],
+     "monitor_px": [
+      600.51,
+      629.91
+     ],
+     "erro_monitor_px": [
+      0.51,
+      -0.09
+     ]
+    },
+    {
+     "alvo": "D4",
+     "toque_celular_px": [
+      1231.0,
+      923.0
+     ],
+     "monitor_px": [
+      840.51,
+      629.91
+     ],
+     "erro_monitor_px": [
+      0.51,
+      -0.09
+     ]
+    }
+   ]
+  },
+  {
+   "nome": "recorte-quadrante",
+   "monitor": "1280x720",
+   "recorte": [
+    640,
+    360,
+    640,
+    360
+   ],
+   "rotacao": 0,
+   "imagem_enviada": "640x360",
+   "area_dp": "500x384",
+   "mostrada_no_celular_px": "1406x791",
+   "px_celular_por_px_imagem": 2.197,
+   "orientacao_do_texto_achada_graus_antihorario": 0,
+   "alvos_visiveis": 4,
+   "alvos_lidos": 4,
+   "leituras_descartadas": 0,
+   "nao_lidos": [],
+   "erro_monitor_px": {
+    "mediana": 0.551,
+    "pior": 0.551
+   },
+   "controle_erro_monitor_px_sem_recorte_nem_rotacao": {
+    "mediana": 393.387
+   },
+   "erro_celular_px": {
+    "mediana": 1.211,
+    "pior": 1.211
+   },
+   "tempo_us": {
+    "recorte_rotacao": {
+     "mediana": 0.1,
+     "p90": 0.4
+    },
+    "sws_i420": {
+     "mediana": 366.3,
+     "p90": 494.6
+    },
+    "x264": {
+     "mediana": 829.6,
+     "p90": 3514.4
+    }
+   },
+   "tempo_total_us": {
+    "mediana": 1200.1,
+    "p90": 3835.5
+   },
+   "quadros_medidos": 115,
+   "kbytes_video": 31.8,
+   "toques": [
+    {
+     "alvo": "C4",
+     "toque_celular_px": [
+      563.5,
+      197.5
+     ],
+     "monitor_px": [
+      896.5,
+      449.89
+     ],
+     "erro_monitor_px": [
+      0.5,
+      -0.11
+     ]
+    },
+    {
+     "alvo": "C5",
+     "toque_celular_px": [
+      1126.0,
+      198.0
+     ],
+     "monitor_px": [
+      1152.54,
+      450.11
+     ],
+     "erro_monitor_px": [
+      0.54,
+      0.11
+     ]
+    },
+    {
+     "alvo": "D4",
+     "toque_celular_px": [
+      563.5,
+      593.5
+     ],
+     "monitor_px": [
+      896.5,
+      630.11
+     ],
+     "erro_monitor_px": [
+      0.5,
+      0.11
+     ]
+    },
+    {
+     "alvo": "D5",
+     "toque_celular_px": [
+      1126.0,
+      593.5
+     ],
+     "monitor_px": [
+      1152.54,
+      630.11
+     ],
+     "erro_monitor_px": [
+      0.54,
+      0.11
+     ]
+    }
+   ]
+  },
+  {
+   "nome": "recorte-impar",
+   "monitor": "1280x720",
+   "recorte": [
+    101,
+    51,
+    638,
+    360
+   ],
+   "rotacao": 0,
+   "imagem_enviada": "638x360",
+   "area_dp": "500x384",
+   "mostrada_no_celular_px": "1406x793",
+   "px_celular_por_px_imagem": 2.204,
+   "orientacao_do_texto_achada_graus_antihorario": 0,
+   "alvos_visiveis": 4,
+   "alvos_lidos": 4,
+   "leituras_descartadas": 0,
+   "nao_lidos": [],
+   "erro_monitor_px": {
+    "mediana": 0.532,
+    "pior": 0.601
+   },
+   "controle_erro_monitor_px_sem_recorte_nem_rotacao": {
+    "mediana": 441.681
+   },
+   "erro_celular_px": {
+    "mediana": 1.171,
+    "pior": 1.325
+   },
+   "tempo_us": {
+    "recorte_rotacao": {
+     "mediana": 0.2,
+     "p90": 0.4
+    },
+    "sws_i420": {
+     "mediana": 485.2,
+     "p90": 605.2
+    },
+    "x264": {
+     "mediana": 823.7,
+     "p90": 3698.7
+    }
+   },
+   "tempo_total_us": {
+    "mediana": 1323.3,
+    "p90": 4160.8
+   },
+   "quadros_medidos": 115,
+   "kbytes_video": 31.4,
+   "toques": [
+    {
+     "alvo": "A2",
+     "toque_celular_px": [
+      624.0,
+      86.0
+     ],
+     "monitor_px": [
+      384.15,
+      90.04
+     ],
+     "erro_monitor_px": [
+      0.15,
+      0.04
+     ]
+    },
+    {
+     "alvo": "A3",
+     "toque_celular_px": [
+      1188.0,
+      86.0
+     ],
+     "monitor_px": [
+      640.07,
+      90.04
+     ],
+     "erro_monitor_px": [
+      0.07,
+      0.04
+     ]
+    },
+    {
+     "alvo": "B2",
+     "toque_celular_px": [
+      625.0,
+      482.5
+     ],
+     "monitor_px": [
+      384.6,
+      270.04
+     ],
+     "erro_monitor_px": [
+      0.6,
+      0.04
+     ]
+    },
+    {
+     "alvo": "B3",
+     "toque_celular_px": [
+      1189.0,
+      482.5
+     ],
+     "monitor_px": [
+      640.53,
+      270.04
+     ],
+     "erro_monitor_px": [
+      0.53,
+      0.04
+     ]
+    }
+   ]
+  },
+  {
+   "nome": "recorte-topo-19",
+   "monitor": "1280x739",
+   "recorte": [
+    0,
+    19,
+    1280,
+    720
+   ],
+   "rotacao": 0,
+   "imagem_enviada": "1280x720",
+   "area_dp": "500x384",
+   "mostrada_no_celular_px": "1406x791",
+   "px_celular_por_px_imagem": 1.098,
+   "orientacao_do_texto_achada_graus_antihorario": 0,
+   "alvos_visiveis": 20,
+   "alvos_lidos": 20,
+   "leituras_descartadas": 0,
+   "nao_lidos": [],
+   "erro_monitor_px": {
+    "mediana": 0.316,
+    "pior": 0.876
+   },
+   "controle_erro_monitor_px_sem_recorte_nem_rotacao": {
+    "mediana": 12.498
+   },
+   "erro_celular_px": {
+    "mediana": 0.347,
+    "pior": 0.962
+   },
+   "tempo_us": {
+    "recorte_rotacao": {
+     "mediana": 0.2,
+     "p90": 0.4
+    },
+    "sws_i420": {
+     "mediana": 1844.7,
+     "p90": 2306.0
+    },
+    "x264": {
+     "mediana": 2395.9,
+     "p90": 6848.3
+    }
+   },
+   "tempo_total_us": {
+    "mediana": 4368.6,
+    "p90": 8952.9
+   },
+   "quadros_medidos": 115,
+   "kbytes_video": 108.7,
+   "toques": [
+    {
+     "alvo": "A1",
+     "toque_celular_px": [
+      140.5,
+      80.0
+     ],
+     "monitor_px": [
+      127.89,
+      91.82
+     ],
+     "erro_monitor_px": [
+      -0.11,
+      -0.18
+     ]
+    },
+    {
+     "alvo": "A2",
+     "toque_celular_px": [
+      421.5,
+      80.0
+     ],
+     "monitor_px": [
+      383.72,
+      91.82
+     ],
+     "erro_monitor_px": [
+      -0.28,
+      -0.18
+     ]
+    },
+    {
+     "alvo": "A3",
+     "toque_celular_px": [
+      702.5,
+      80.0
+     ],
+     "monitor_px": [
+      639.54,
+      91.82
+     ],
+     "erro_monitor_px": [
+      -0.46,
+      -0.18
+     ]
+    },
+    {
+     "alvo": "A4",
+     "toque_celular_px": [
+      984.5,
+      80.0
+     ],
+     "monitor_px": [
+      896.26,
+      91.82
+     ],
+     "erro_monitor_px": [
+      0.26,
+      -0.18
+     ]
+    },
+    {
+     "alvo": "A5",
+     "toque_celular_px": [
+      1265.0,
+      80.0
+     ],
+     "monitor_px": [
+      1151.62,
+      91.82
+     ],
+     "erro_monitor_px": [
+      -0.38,
+      -0.18
+     ]
+    },
+    {
+     "alvo": "B1",
+     "toque_celular_px": [
+      140.5,
+      283.5
+     ],
+     "monitor_px": [
+      127.89,
+      277.05
+     ],
+     "erro_monitor_px": [
+      -0.11,
+      0.05
+     ]
+    },
+    {
+     "alvo": "B2",
+     "toque_celular_px": [
+      421.5,
+      283.5
+     ],
+     "monitor_px": [
+      383.72,
+      277.05
+     ],
+     "erro_monitor_px": [
+      -0.28,
+      0.05
+     ]
+    },
+    {
+     "alvo": "B3",
+     "toque_celular_px": [
+      703.0,
+      283.5
+     ],
+     "monitor_px": [
+      639.99,
+      277.05
+     ],
+     "erro_monitor_px": [
+      -0.01,
+      0.05
+     ]
+    },
+    {
+     "alvo": "B4",
+     "toque_celular_px": [
+      984.5,
+      283.5
+     ],
+     "monitor_px": [
+      896.26,
+      277.05
+     ],
+     "erro_monitor_px": [
+      0.26,
+      0.05
+     ]
+    },
+    {
+     "alvo": "B5",
+     "toque_celular_px": [
+      1265.5,
+      283.5
+     ],
+     "monitor_px": [
+      1152.09,
+      277.05
+     ],
+     "erro_monitor_px": [
+      0.09,
+      0.05
+     ]
+    },
+    {
+     "alvo": "C1",
+     "toque_celular_px": [
+      140.0,
+      487.0
+     ],
+     "monitor_px": [
+      127.44,
+      462.28
+     ],
+     "erro_monitor_px": [
+      -0.56,
+      0.28
+     ]
+    },
+    {
+     "alvo": "C2",
+     "toque_celular_px": [
+      421.5,
+      487.0
+     ],
+     "monitor_px": [
+      383.72,
+      462.28
+     ],
+     "erro_monitor_px": [
+      -0.28,
+      0.28
+     ]
+    },
+    {
+     "alvo": "C3",
+     "toque_celular_px": [
+      702.5,
+      487.0
+     ],
+     "monitor_px": [
+      639.54,
+      462.28
+     ],
+     "erro_monitor_px": [
+      -0.46,
+      0.28
+     ]
+    },
+    {
+     "alvo": "C4",
+     "toque_celular_px": [
+      984.0,
+      487.0
+     ],
+     "monitor_px": [
+      895.81,
+      462.28
+     ],
+     "erro_monitor_px": [
+      -0.19,
+      0.28
+     ]
+    },
+    {
+     "alvo": "C5",
+     "toque_celular_px": [
+      1264.5,
+      487.0
+     ],
+     "monitor_px": [
+      1151.17,
+      462.28
+     ],
+     "erro_monitor_px": [
+      -0.83,
+      0.28
+     ]
+    },
+    {
+     "alvo": "D1",
+     "toque_celular_px": [
+      140.5,
+      690.0
+     ],
+     "monitor_px": [
+      127.89,
+      647.07
+     ],
+     "erro_monitor_px": [
+      -0.11,
+      0.07
+     ]
+    },
+    {
+     "alvo": "D2",
+     "toque_celular_px": [
+      421.5,
+      690.0
+     ],
+     "monitor_px": [
+      383.72,
+      647.07
+     ],
+     "erro_monitor_px": [
+      -0.28,
+      0.07
+     ]
+    },
+    {
+     "alvo": "D3",
+     "toque_celular_px": [
+      703.5,
+      690.0
+     ],
+     "monitor_px": [
+      640.44,
+      647.07
+     ],
+     "erro_monitor_px": [
+      0.44,
+      0.07
+     ]
+    },
+    {
+     "alvo": "D4",
+     "toque_celular_px": [
+      984.5,
+      690.0
+     ],
+     "monitor_px": [
+      896.26,
+      647.07
+     ],
+     "erro_monitor_px": [
+      0.26,
+      0.07
+     ]
+    },
+    {
+     "alvo": "D5",
+     "toque_celular_px": [
+      1265.5,
+      690.0
+     ],
+     "monitor_px": [
+      1152.09,
+      647.07
+     ],
+     "erro_monitor_px": [
+      0.09,
+      0.07
+     ]
+    }
+   ]
+  },
+  {
+   "nome": "rot90",
+   "monitor": "1280x720",
+   "recorte": [
+    0,
+    0,
+    1280,
+    720
+   ],
+   "rotacao": 90,
+   "imagem_enviada": "720x1280",
+   "area_dp": "500x384",
+   "mostrada_no_celular_px": "608x1080",
+   "px_celular_por_px_imagem": 0.844,
+   "orientacao_do_texto_achada_graus_antihorario": 90,
+   "alvos_visiveis": 20,
+   "alvos_lidos": 20,
+   "leituras_descartadas": 0,
+   "nao_lidos": [],
+   "erro_monitor_px": {
+    "mediana": 0.58,
+    "pior": 0.827
+   },
+   "controle_erro_monitor_px_sem_recorte_nem_rotacao": {
+    "mediana": 550.583
+   },
+   "erro_celular_px": {
+    "mediana": 0.49,
+    "pior": 0.699
+   },
+   "tempo_us": {
+    "recorte_rotacao": {
+     "mediana": 1668.7,
+     "p90": 2643.5
+    },
+    "sws_i420": {
+     "mediana": 1665.4,
+     "p90": 3250.0
+    },
+    "x264": {
+     "mediana": 2205.7,
+     "p90": 4780.1
+    }
+   },
+   "tempo_total_us": {
+    "mediana": 5978.1,
+    "p90": 9772.3
+   },
+   "quadros_medidos": 115,
+   "kbytes_video": 114.1,
+   "toques": [
+    {
+     "alvo": "A1",
+     "toque_celular_px": [
+      532.0,
+      108.5
+     ],
+     "monitor_px": [
+      128.58,
+      90.0
+     ],
+     "erro_monitor_px": [
+      0.58,
+      0.0
+     ]
+    },
+    {
+     "alvo": "A2",
+     "toque_celular_px": [
+      532.0,
+      324.5
+     ],
+     "monitor_px": [
+      384.58,
+      90.0
+     ],
+     "erro_monitor_px": [
+      0.58,
+      0.0
+     ]
+    },
+    {
+     "alvo": "A3",
+     "toque_celular_px": [
+      532.0,
+      540.5
+     ],
+     "monitor_px": [
+      640.58,
+      90.0
+     ],
+     "erro_monitor_px": [
+      0.58,
+      0.0
+     ]
+    },
+    {
+     "alvo": "A4",
+     "toque_celular_px": [
+      532.0,
+      756.5
+     ],
+     "monitor_px": [
+      896.58,
+      90.0
+     ],
+     "erro_monitor_px": [
+      0.58,
+      0.0
+     ]
+    },
+    {
+     "alvo": "A5",
+     "toque_celular_px": [
+      532.5,
+      972.5
+     ],
+     "monitor_px": [
+      1152.58,
+      89.41
+     ],
+     "erro_monitor_px": [
+      0.58,
+      -0.59
+     ]
+    },
+    {
+     "alvo": "B1",
+     "toque_celular_px": [
+      380.0,
+      108.0
+     ],
+     "monitor_px": [
+      127.99,
+      270.0
+     ],
+     "erro_monitor_px": [
+      -0.01,
+      0.0
+     ]
+    },
+    {
+     "alvo": "B2",
+     "toque_celular_px": [
+      380.0,
+      324.0
+     ],
+     "monitor_px": [
+      383.99,
+      270.0
+     ],
+     "erro_monitor_px": [
+      -0.01,
+      0.0
+     ]
+    },
+    {
+     "alvo": "B3",
+     "toque_celular_px": [
+      380.0,
+      540.0
+     ],
+     "monitor_px": [
+      639.99,
+      270.0
+     ],
+     "erro_monitor_px": [
+      -0.01,
+      0.0
+     ]
+    },
+    {
+     "alvo": "B4",
+     "toque_celular_px": [
+      380.0,
+      756.0
+     ],
+     "monitor_px": [
+      895.99,
+      270.0
+     ],
+     "erro_monitor_px": [
+      -0.01,
+      0.0
+     ]
+    },
+    {
+     "alvo": "B5",
+     "toque_celular_px": [
+      380.0,
+      972.5
+     ],
+     "monitor_px": [
+      1152.58,
+      270.0
+     ],
+     "erro_monitor_px": [
+      0.58,
+      0.0
+     ]
+    },
+    {
+     "alvo": "C1",
+     "toque_celular_px": [
+      228.0,
+      108.5
+     ],
+     "monitor_px": [
+      128.58,
+      450.01
+     ],
+     "erro_monitor_px": [
+      0.58,
+      0.01
+     ]
+    },
+    {
+     "alvo": "C2",
+     "toque_celular_px": [
+      228.0,
+      324.5
+     ],
+     "monitor_px": [
+      384.58,
+      450.01
+     ],
+     "erro_monitor_px": [
+      0.58,
+      0.01
+     ]
+    },
+    {
+     "alvo": "C3",
+     "toque_celular_px": [
+      228.0,
+      540.5
+     ],
+     "monitor_px": [
+      640.58,
+      450.01
+     ],
+     "erro_monitor_px": [
+      0.58,
+      0.01
+     ]
+    },
+    {
+     "alvo": "C4",
+     "toque_celular_px": [
+      228.0,
+      756.5
+     ],
+     "monitor_px": [
+      896.58,
+      450.01
+     ],
+     "erro_monitor_px": [
+      0.58,
+      0.01
+     ]
+    },
+    {
+     "alvo": "C5",
+     "toque_celular_px": [
+      228.0,
+      972.0
+     ],
+     "monitor_px": [
+      1151.99,
+      450.01
+     ],
+     "erro_monitor_px": [
+      -0.01,
+      0.01
+     ]
+    },
+    {
+     "alvo": "D1",
+     "toque_celular_px": [
+      76.0,
+      108.5
+     ],
+     "monitor_px": [
+      128.58,
+      630.01
+     ],
+     "erro_monitor_px": [
+      0.58,
+      0.01
+     ]
+    },
+    {
+     "alvo": "D2",
+     "toque_celular_px": [
+      76.0,
+      324.5
+     ],
+     "monitor_px": [
+      384.58,
+      630.01
+     ],
+     "erro_monitor_px": [
+      0.58,
+      0.01
+     ]
+    },
+    {
+     "alvo": "D3",
+     "toque_celular_px": [
+      76.0,
+      540.5
+     ],
+     "monitor_px": [
+      640.58,
+      630.01
+     ],
+     "erro_monitor_px": [
+      0.58,
+      0.01
+     ]
+    },
+    {
+     "alvo": "D4",
+     "toque_celular_px": [
+      76.0,
+      756.5
+     ],
+     "monitor_px": [
+      896.58,
+      630.01
+     ],
+     "erro_monitor_px": [
+      0.58,
+      0.01
+     ]
+    },
+    {
+     "alvo": "D5",
+     "toque_celular_px": [
+      76.0,
+      972.5
+     ],
+     "monitor_px": [
+      1152.58,
+      630.01
+     ],
+     "erro_monitor_px": [
+      0.58,
+      0.01
+     ]
+    }
+   ]
+  },
+  {
+   "nome": "rot180",
+   "monitor": "1280x720",
+   "recorte": [
+    0,
+    0,
+    1280,
+    720
+   ],
+   "rotacao": 180,
+   "imagem_enviada": "1280x720",
+   "area_dp": "500x384",
+   "mostrada_no_celular_px": "1406x791",
+   "px_celular_por_px_imagem": 1.098,
+   "orientacao_do_texto_achada_graus_antihorario": 180,
+   "alvos_visiveis": 20,
+   "alvos_lidos": 20,
+   "leituras_descartadas": 0,
+   "nao_lidos": [],
+   "erro_monitor_px": {
+    "mediana": 0.305,
+    "pior": 0.738
+   },
+   "controle_erro_monitor_px_sem_recorte_nem_rotacao": {
+    "mediana": 744.246
+   },
+   "erro_celular_px": {
+    "mediana": 0.335,
+    "pior": 0.811
+   },
+   "tempo_us": {
+    "recorte_rotacao": {
+     "mediana": 620.4,
+     "p90": 914.2
+    },
+    "sws_i420": {
+     "mediana": 1361.3,
+     "p90": 2835.0
+    },
+    "x264": {
+     "mediana": 1820.6,
+     "p90": 3794.1
+    }
+   },
+   "tempo_total_us": {
+    "mediana": 4309.1,
+    "p90": 6374.1
+   },
+   "quadros_medidos": 115,
+   "kbytes_video": 110.8,
+   "toques": [
+    {
+     "alvo": "A1",
+     "toque_celular_px": [
+      1265.0,
+      692.0
+     ],
+     "monitor_px": [
+      128.38,
+      90.12
+     ],
+     "erro_monitor_px": [
+      0.38,
+      0.12
+     ]
+    },
+    {
+     "alvo": "A2",
+     "toque_celular_px": [
+      984.0,
+      692.0
+     ],
+     "monitor_px": [
+      384.19,
+      90.12
+     ],
+     "erro_monitor_px": [
+      0.19,
+      0.12
+     ]
+    },
+    {
+     "alvo": "A3",
+     "toque_celular_px": [
+      703.0,
+      692.0
+     ],
+     "monitor_px": [
+      640.01,
+      90.12
+     ],
+     "erro_monitor_px": [
+      0.01,
+      0.12
+     ]
+    },
+    {
+     "alvo": "A4",
+     "toque_celular_px": [
+      421.5,
+      692.0
+     ],
+     "monitor_px": [
+      896.28,
+      90.12
+     ],
+     "erro_monitor_px": [
+      0.28,
+      0.12
+     ]
+    },
+    {
+     "alvo": "A5",
+     "toque_celular_px": [
+      140.5,
+      692.0
+     ],
+     "monitor_px": [
+      1152.11,
+      90.12
+     ],
+     "erro_monitor_px": [
+      0.11,
+      0.12
+     ]
+    },
+    {
+     "alvo": "B1",
+     "toque_celular_px": [
+      1265.0,
+      494.5
+     ],
+     "monitor_px": [
+      128.38,
+      269.89
+     ],
+     "erro_monitor_px": [
+      0.38,
+      -0.11
+     ]
+    },
+    {
+     "alvo": "B2",
+     "toque_celular_px": [
+      984.0,
+      494.5
+     ],
+     "monitor_px": [
+      384.19,
+      269.89
+     ],
+     "erro_monitor_px": [
+      0.19,
+      -0.11
+     ]
+    },
+    {
+     "alvo": "B3",
+     "toque_celular_px": [
+      702.5,
+      494.5
+     ],
+     "monitor_px": [
+      640.46,
+      269.89
+     ],
+     "erro_monitor_px": [
+      0.46,
+      -0.11
+     ]
+    },
+    {
+     "alvo": "B4",
+     "toque_celular_px": [
+      421.5,
+      494.5
+     ],
+     "monitor_px": [
+      896.28,
+      269.89
+     ],
+     "erro_monitor_px": [
+      0.28,
+      -0.11
+     ]
+    },
+    {
+     "alvo": "B5",
+     "toque_celular_px": [
+      140.5,
+      494.5
+     ],
+     "monitor_px": [
+      1152.11,
+      269.89
+     ],
+     "erro_monitor_px": [
+      0.11,
+      -0.11
+     ]
+    },
+    {
+     "alvo": "C1",
+     "toque_celular_px": [
+      1265.0,
+      296.5
+     ],
+     "monitor_px": [
+      128.38,
+      450.12
+     ],
+     "erro_monitor_px": [
+      0.38,
+      0.12
+     ]
+    },
+    {
+     "alvo": "C2",
+     "toque_celular_px": [
+      984.0,
+      296.5
+     ],
+     "monitor_px": [
+      384.19,
+      450.12
+     ],
+     "erro_monitor_px": [
+      0.19,
+      0.12
+     ]
+    },
+    {
+     "alvo": "C3",
+     "toque_celular_px": [
+      702.5,
+      296.5
+     ],
+     "monitor_px": [
+      640.46,
+      450.12
+     ],
+     "erro_monitor_px": [
+      0.46,
+      0.12
+     ]
+    },
+    {
+     "alvo": "C4",
+     "toque_celular_px": [
+      421.5,
+      296.5
+     ],
+     "monitor_px": [
+      896.28,
+      450.12
+     ],
+     "erro_monitor_px": [
+      0.28,
+      0.12
+     ]
+    },
+    {
+     "alvo": "C5",
+     "toque_celular_px": [
+      140.0,
+      296.5
+     ],
+     "monitor_px": [
+      1152.56,
+      450.12
+     ],
+     "erro_monitor_px": [
+      0.56,
+      0.12
+     ]
+    },
+    {
+     "alvo": "D1",
+     "toque_celular_px": [
+      1265.0,
+      99.0
+     ],
+     "monitor_px": [
+      128.38,
+      629.89
+     ],
+     "erro_monitor_px": [
+      0.38,
+      -0.11
+     ]
+    },
+    {
+     "alvo": "D2",
+     "toque_celular_px": [
+      984.0,
+      99.0
+     ],
+     "monitor_px": [
+      384.19,
+      629.89
+     ],
+     "erro_monitor_px": [
+      0.19,
+      -0.11
+     ]
+    },
+    {
+     "alvo": "D3",
+     "toque_celular_px": [
+      702.5,
+      99.0
+     ],
+     "monitor_px": [
+      640.46,
+      629.89
+     ],
+     "erro_monitor_px": [
+      0.46,
+      -0.11
+     ]
+    },
+    {
+     "alvo": "D4",
+     "toque_celular_px": [
+      421.0,
+      99.0
+     ],
+     "monitor_px": [
+      896.73,
+      629.89
+     ],
+     "erro_monitor_px": [
+      0.73,
+      -0.11
+     ]
+    },
+    {
+     "alvo": "D5",
+     "toque_celular_px": [
+      140.5,
+      99.0
+     ],
+     "monitor_px": [
+      1152.11,
+      629.89
+     ],
+     "erro_monitor_px": [
+      0.11,
+      -0.11
+     ]
+    }
+   ]
+  },
+  {
+   "nome": "rot270",
+   "monitor": "1280x720",
+   "recorte": [
+    0,
+    0,
+    1280,
+    720
+   ],
+   "rotacao": 270,
+   "imagem_enviada": "720x1280",
+   "area_dp": "500x384",
+   "mostrada_no_celular_px": "608x1080",
+   "px_celular_por_px_imagem": 0.844,
+   "orientacao_do_texto_achada_graus_antihorario": 270,
+   "alvos_visiveis": 20,
+   "alvos_lidos": 20,
+   "leituras_descartadas": 0,
+   "nao_lidos": [],
+   "erro_monitor_px": {
+    "mediana": 0.6,
+    "pior": 0.849
+   },
+   "controle_erro_monitor_px_sem_recorte_nem_rotacao": {
+    "mediana": 550.577
+   },
+   "erro_celular_px": {
+    "mediana": 0.507,
+    "pior": 0.717
+   },
+   "tempo_us": {
+    "recorte_rotacao": {
+     "mediana": 1070.7,
+     "p90": 1309.3
+    },
+    "sws_i420": {
+     "mediana": 2106.4,
+     "p90": 2865.1
+    },
+    "x264": {
+     "mediana": 1343.7,
+     "p90": 1824.7
+    }
+   },
+   "tempo_total_us": {
+    "mediana": 4601.2,
+    "p90": 5360.8
+   },
+   "quadros_medidos": 115,
+   "kbytes_video": 114.1,
+   "toques": [
+    {
+     "alvo": "A1",
+     "toque_celular_px": [
+      76.0,
+      971.5
+     ],
+     "monitor_px": [
+      128.6,
+      89.99
+     ],
+     "erro_monitor_px": [
+      0.6,
+      -0.01
+     ]
+    },
+    {
+     "alvo": "A2",
+     "toque_celular_px": [
+      76.0,
+      755.5
+     ],
+     "monitor_px": [
+      384.6,
+      89.99
+     ],
+     "erro_monitor_px": [
+      0.6,
+      -0.01
+     ]
+    },
+    {
+     "alvo": "A3",
+     "toque_celular_px": [
+      76.0,
+      539.5
+     ],
+     "monitor_px": [
+      640.6,
+      89.99
+     ],
+     "erro_monitor_px": [
+      0.6,
+      -0.01
+     ]
+    },
+    {
+     "alvo": "A4",
+     "toque_celular_px": [
+      76.0,
+      323.5
+     ],
+     "monitor_px": [
+      896.6,
+      89.99
+     ],
+     "erro_monitor_px": [
+      0.6,
+      -0.01
+     ]
+    },
+    {
+     "alvo": "A5",
+     "toque_celular_px": [
+      75.5,
+      107.5
+     ],
+     "monitor_px": [
+      1152.6,
+      89.4
+     ],
+     "erro_monitor_px": [
+      0.6,
+      -0.6
+     ]
+    },
+    {
+     "alvo": "B1",
+     "toque_celular_px": [
+      228.0,
+      972.0
+     ],
+     "monitor_px": [
+      128.01,
+      269.99
+     ],
+     "erro_monitor_px": [
+      0.01,
+      -0.01
+     ]
+    },
+    {
+     "alvo": "B2",
+     "toque_celular_px": [
+      228.0,
+      756.0
+     ],
+     "monitor_px": [
+      384.01,
+      269.99
+     ],
+     "erro_monitor_px": [
+      0.01,
+      -0.01
+     ]
+    },
+    {
+     "alvo": "B3",
+     "toque_celular_px": [
+      228.0,
+      540.0
+     ],
+     "monitor_px": [
+      640.01,
+      269.99
+     ],
+     "erro_monitor_px": [
+      0.01,
+      -0.01
+     ]
+    },
+    {
+     "alvo": "B4",
+     "toque_celular_px": [
+      228.0,
+      324.0
+     ],
+     "monitor_px": [
+      896.01,
+      269.99
+     ],
+     "erro_monitor_px": [
+      0.01,
+      -0.01
+     ]
+    },
+    {
+     "alvo": "B5",
+     "toque_celular_px": [
+      228.0,
+      107.5
+     ],
+     "monitor_px": [
+      1152.6,
+      269.99
+     ],
+     "erro_monitor_px": [
+      0.6,
+      -0.01
+     ]
+    },
+    {
+     "alvo": "C1",
+     "toque_celular_px": [
+      380.0,
+      971.5
+     ],
+     "monitor_px": [
+      128.6,
+      450.0
+     ],
+     "erro_monitor_px": [
+      0.6,
+      -0.0
+     ]
+    },
+    {
+     "alvo": "C2",
+     "toque_celular_px": [
+      380.0,
+      755.5
+     ],
+     "monitor_px": [
+      384.6,
+      450.0
+     ],
+     "erro_monitor_px": [
+      0.6,
+      -0.0
+     ]
+    },
+    {
+     "alvo": "C3",
+     "toque_celular_px": [
+      380.0,
+      539.5
+     ],
+     "monitor_px": [
+      640.6,
+      450.0
+     ],
+     "erro_monitor_px": [
+      0.6,
+      -0.0
+     ]
+    },
+    {
+     "alvo": "C4",
+     "toque_celular_px": [
+      380.0,
+      323.5
+     ],
+     "monitor_px": [
+      896.6,
+      450.0
+     ],
+     "erro_monitor_px": [
+      0.6,
+      -0.0
+     ]
+    },
+    {
+     "alvo": "C5",
+     "toque_celular_px": [
+      380.0,
+      108.0
+     ],
+     "monitor_px": [
+      1152.01,
+      450.0
+     ],
+     "erro_monitor_px": [
+      0.01,
+      -0.0
+     ]
+    },
+    {
+     "alvo": "D1",
+     "toque_celular_px": [
+      532.0,
+      971.5
+     ],
+     "monitor_px": [
+      128.6,
+      630.0
+     ],
+     "erro_monitor_px": [
+      0.6,
+      -0.0
+     ]
+    },
+    {
+     "alvo": "D2",
+     "toque_celular_px": [
+      532.0,
+      755.5
+     ],
+     "monitor_px": [
+      384.6,
+      630.0
+     ],
+     "erro_monitor_px": [
+      0.6,
+      -0.0
+     ]
+    },
+    {
+     "alvo": "D3",
+     "toque_celular_px": [
+      532.0,
+      539.5
+     ],
+     "monitor_px": [
+      640.6,
+      630.0
+     ],
+     "erro_monitor_px": [
+      0.6,
+      -0.0
+     ]
+    },
+    {
+     "alvo": "D4",
+     "toque_celular_px": [
+      532.0,
+      323.5
+     ],
+     "monitor_px": [
+      896.6,
+      630.0
+     ],
+     "erro_monitor_px": [
+      0.6,
+      -0.0
+     ]
+    },
+    {
+     "alvo": "D5",
+     "toque_celular_px": [
+      532.0,
+      107.5
+     ],
+     "monitor_px": [
+      1152.6,
+      630.0
+     ],
+     "erro_monitor_px": [
+      0.6,
+      -0.0
+     ]
+    }
+   ]
+  },
+  {
+   "nome": "recorte-metade-rot90",
+   "monitor": "1280x720",
+   "recorte": [
+    640,
+    0,
+    640,
+    720
+   ],
+   "rotacao": 90,
+   "imagem_enviada": "720x640",
+   "area_dp": "500x384",
+   "mostrada_no_celular_px": "1215x1080",
+   "px_celular_por_px_imagem": 1.688,
+   "orientacao_do_texto_achada_graus_antihorario": 90,
+   "alvos_visiveis": 8,
+   "alvos_lidos": 8,
+   "leituras_descartadas": 0,
+   "nao_lidos": [],
+   "erro_monitor_px": {
+    "mediana": 0.358,
+    "pior": 0.594
+   },
+   "controle_erro_monitor_px_sem_recorte_nem_rotacao": {
+    "mediana": 487.062
+   },
+   "erro_celular_px": {
+    "mediana": 0.604,
+    "pior": 1.003
+   },
+   "tempo_us": {
+    "recorte_rotacao": {
+     "mediana": 661.5,
+     "p90": 785.5
+    },
+    "sws_i420": {
+     "mediana": 1025.6,
+     "p90": 1171.5
+    },
+    "x264": {
+     "mediana": 1035.1,
+     "p90": 1497.6
+    }
+   },
+   "tempo_total_us": {
+    "mediana": 2702.9,
+    "p90": 3317.5
+   },
+   "quadros_medidos": 115,
+   "kbytes_video": 58.4,
+   "toques": [
+    {
+     "alvo": "A4",
+     "toque_celular_px": [
+      1063.0,
+      432.0
+     ],
+     "monitor_px": [
+      896.0,
+      90.08
+     ],
+     "erro_monitor_px": [
+      0.0,
+      0.08
+     ]
+    },
+    {
+     "alvo": "A5",
+     "toque_celular_px": [
+      1063.0,
+      864.0
+     ],
+     "monitor_px": [
+      1152.0,
+      90.08
+     ],
+     "erro_monitor_px": [
+      0.0,
+      0.08
+     ]
+    },
+    {
+     "alvo": "B4",
+     "toque_celular_px": [
+      759.0,
+      432.5
+     ],
+     "monitor_px": [
+      896.29,
+      270.22
+     ],
+     "erro_monitor_px": [
+      0.29,
+      0.22
+     ]
+    },
+    {
+     "alvo": "B5",
+     "toque_celular_px": [
+      759.0,
+      864.5
+     ],
+     "monitor_px": [
+      1152.29,
+      270.22
+     ],
+     "erro_monitor_px": [
+      0.29,
+      0.22
+     ]
+    },
+    {
+     "alvo": "C4",
+     "toque_celular_px": [
+      455.5,
+      432.5
+     ],
+     "monitor_px": [
+      896.29,
+      450.08
+     ],
+     "erro_monitor_px": [
+      0.29,
+      0.08
+     ]
+    },
+    {
+     "alvo": "C5",
+     "toque_celular_px": [
+      456.0,
+      864.5
+     ],
+     "monitor_px": [
+      1152.29,
+      449.79
+     ],
+     "erro_monitor_px": [
+      0.29,
+      -0.21
+     ]
+    },
+    {
+     "alvo": "D4",
+     "toque_celular_px": [
+      152.0,
+      432.5
+     ],
+     "monitor_px": [
+      896.29,
+      629.93
+     ],
+     "erro_monitor_px": [
+      0.29,
+      -0.07
+     ]
+    },
+    {
+     "alvo": "D5",
+     "toque_celular_px": [
+      152.0,
+      865.0
+     ],
+     "monitor_px": [
+      1152.59,
+      629.93
+     ],
+     "erro_monitor_px": [
+      0.59,
+      -0.07
+     ]
+    }
+   ]
+  },
+  {
+   "nome": "recorte-rot270-area-pequena",
+   "monitor": "1280x720",
+   "recorte": [
+    0,
+    360,
+    640,
+    360
+   ],
+   "rotacao": 270,
+   "imagem_enviada": "360x640",
+   "area_dp": "300x230",
+   "mostrada_no_celular_px": "364x647",
+   "px_celular_por_px_imagem": 1.011,
+   "orientacao_do_texto_achada_graus_antihorario": 270,
+   "alvos_visiveis": 4,
+   "alvos_lidos": 4,
+   "leituras_descartadas": 0,
+   "nao_lidos": [],
+   "erro_monitor_px": {
+    "mediana": 0.3,
+    "pior": 0.6
+   },
+   "controle_erro_monitor_px_sem_recorte_nem_rotacao": {
+    "mediana": 670.05
+   },
+   "erro_celular_px": {
+    "mediana": 0.303,
+    "pior": 0.607
+   },
+   "tempo_us": {
+    "recorte_rotacao": {
+     "mediana": 161.3,
+     "p90": 301.2
+    },
+    "sws_i420": {
+     "mediana": 325.4,
+     "p90": 521.6
+    },
+    "x264": {
+     "mediana": 656.7,
+     "p90": 2047.8
+    }
+   },
+   "tempo_total_us": {
+    "mediana": 1193.1,
+    "p90": 2648.6
+   },
+   "quadros_medidos": 115,
+   "kbytes_video": 36.7,
+   "toques": [
+    {
+     "alvo": "C1",
+     "toque_celular_px": [
+      91.0,
+      517.5
+     ],
+     "monitor_px": [
+      128.11,
+      450.0
+     ],
+     "erro_monitor_px": [
+      0.11,
+      -0.0
+     ]
+    },
+    {
+     "alvo": "C2",
+     "toque_celular_px": [
+      91.0,
+      258.5
+     ],
+     "monitor_px": [
+      384.3,
+      450.0
+     ],
+     "erro_monitor_px": [
+      0.3,
+      -0.0
+     ]
+    },
+    {
+     "alvo": "D1",
+     "toque_celular_px": [
+      273.0,
+      517.0
+     ],
+     "monitor_px": [
+      128.6,
+      630.0
+     ],
+     "erro_monitor_px": [
+      0.6,
+      -0.0
+     ]
+    },
+    {
+     "alvo": "D2",
+     "toque_celular_px": [
+      273.0,
+      258.5
+     ],
+     "monitor_px": [
+      384.3,
+      630.0
+     ],
+     "erro_monitor_px": [
+      0.3,
+      -0.0
+     ]
+    }
+   ]
+  }
+ ]
+}
