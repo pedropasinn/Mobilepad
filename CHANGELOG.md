@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Setup guide: the app explains on first launch that a cable or Wi-Fi connection needs the companion
+  on the computer and that only Bluetooth needs nothing there, asks where you want to play (Windows,
+  Linux, Mac, Android/TV, Switch) and lists the steps; it stays under *How to set up* on the home
+  screen and in Settings. The companion windows (Windows, Linux) have the same entry and show the
+  guide on their first run; `mobilepad-companion --guide` prints it. The iOS app has it too.
+- README: "what to install where" table; `docs/COMO-CONFIGURAR.md` in Portuguese.
+- iOS: Portuguese (Brazil); UI tests in the simulator against a mock companion (`ios/tests`).
+- Start games from the phone: the controller menu lists what the PC offers (`launchers.json`).
+- Launch video in `docs/video`, source in `video-lancamento/`.
 - Second screen (experimental): a screen of the PC shown inside the controller, with touch sent
   back, over USB or Wi-Fi. PC side in `labs/tela-auxiliar` (Linux/Hyprland).
 - Layout presets: Nintendo 3DS, Nintendo Switch and Mario Kart with the race panel.

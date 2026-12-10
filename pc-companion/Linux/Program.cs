@@ -9,6 +9,16 @@ internal static class Program
     private static int Main(string[] args)
     {
         Console.OutputEncoding = System.Text.Encoding.UTF8;
+        if (args.Contains("--help") || args.Contains("-h"))
+        {
+            Console.WriteLine(Usage());
+            return 0;
+        }
+        if (args.Contains("--guide"))
+        {
+            Console.Write(SetupGuide.PlainText(GuideOs.Linux));
+            return 0;
+        }
         // A window on a desktop; the terminal version with --terminal, over SSH or without a display.
         bool desktop = Environment.GetEnvironmentVariable("WAYLAND_DISPLAY") is { Length: > 0 } || Environment.GetEnvironmentVariable("DISPLAY") is { Length: > 0 };
         bool terminal = args.Contains("--terminal") || !desktop;
@@ -26,6 +36,15 @@ internal static class Program
         if (terminal) return RunTerminal(accessError);
         return RunWindow(args, accessError);
     }
+
+    private const string Executable = "mobilepad-companion";
+
+    private static string Usage() => string.Join("\n",
+        $"Mobilepad Companion {typeof(Program).Assembly.GetName().Version?.ToString(3)} · Linux",
+        $"  {Executable}              " + L.T("finestra (terminale se non c'è un display)", "window (terminal when there is no display)", "窗口（没有显示器时使用终端）", "視窗（沒有顯示器時使用終端機）", "ウィンドウ（ディスプレイがなければターミナル）"),
+        $"  {Executable} --terminal   " + L.T("senza finestra: codice QR e registro nel terminale", "no window: QR code and log in the terminal", "无窗口：在终端中显示二维码和日志", "無視窗：在終端機中顯示 QR 碼和記錄", "ウィンドウなし：QR コードとログをターミナルに表示"),
+        $"  {Executable} --guide      " + L.T("stampa la guida alla configurazione", "print the setup guide", "输出设置指南", "輸出設定指南", "セットアップ ガイドを表示"),
+        SetupGuide.TerminalHint(Executable));
 
     private static string AccessHelp() => string.Join("\n",
         L.T("Per dare accesso a uinput:", "To give access to uinput:", "授予 uinput 访问权限：", "授予 uinput 存取權限：", "uinput へのアクセスを許可するには："),
@@ -76,6 +95,7 @@ internal static class Program
         Console.WriteLine(Paint(Accent, "Wi‑Fi ") + L.T("Nell'app: \"Scansiona QR\", \"Cerca\" oppure inserisci ", "In the app: \"Scan QR\", \"Search\" or enter ", "在应用中：“扫描二维码”、“搜索”或输入 ", "在 App 中：「掃描 QR 碼」、「搜尋」或輸入 ", "アプリで「QR を読み取る」「検索」、または入力 ") +
                           string.Join(" / ", addresses.Select(a => Paint(Bold, $"{a}:{server.Port}"))));
         Console.WriteLine(Paint(Accent, "USB   ") + adb.Status);
+        Console.WriteLine(Paint(Dim, SetupGuide.TerminalHint(Executable)));
         Console.WriteLine(Paint(Dim, L.T("Ctrl+C per uscire.", "Ctrl+C to quit.", "按 Ctrl+C 退出。", "按 Ctrl+C 結束。", "Ctrl+C で終了。")));
         Console.WriteLine();
 

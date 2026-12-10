@@ -52,6 +52,7 @@ internal static class Glyph
     public const string Compare = "compare";
     public const string Refresh = "refresh";
     public const string Lab = "lab";
+    public const string Help = "help";
 }
 
 internal static class Fonts
@@ -191,6 +192,19 @@ internal static class Icons
                 Lines(P(8, 3), P(16, 3));
                 Lines(P(6.5f, 15), P(17.5f, 15));
                 break;
+            case Glyph.Help: // question mark in a circle
+            {
+                var ring = new List<PointF>();
+                for (int i = 0; i <= 28; i++)
+                {
+                    double a = Math.PI * i / 14;
+                    ring.Add(P(12 + 9.5f * (float)Math.Cos(a), 12 + 9.5f * (float)Math.Sin(a)));
+                }
+                Lines([.. ring]);
+                Lines(P(9.2f, 9.6f), P(9.6f, 7.8f), P(11, 6.8f), P(13, 6.8f), P(14.4f, 7.8f), P(14.8f, 9.4f), P(14, 10.8f), P(12, 12.2f), P(12, 14));
+                Dot(12, 17.2f, 1.2f);
+                break;
+            }
         }
     }
 }

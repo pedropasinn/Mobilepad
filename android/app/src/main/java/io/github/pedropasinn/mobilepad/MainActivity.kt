@@ -111,6 +111,10 @@ class MainActivity : ComponentActivity() {
     private val skinLibrary by lazy { io.github.pedropasinn.mobilepad.skin.DeltaSkinLibrary(filesDir) }
     private var language by mutableStateOf("")
     private var homeSection by mutableStateOf(0)
+    /** The setup guide over the home screen, and where it starts; null: closed. */
+    private var guide by mutableStateOf<io.github.pedropasinn.mobilepad.ui.GuideStart?>(null)
+    /** Entry of the Connect page the guide asked to unfold. */
+    private var connectCard by mutableStateOf<String?>(null)
     private var showMacros by mutableStateOf(false)
     private var showJson by mutableStateOf(false)
     private var foundHosts by mutableStateOf(emptyList<io.github.pedropasinn.mobilepad.net.FoundHost>())
@@ -250,6 +254,9 @@ class MainActivity : ComponentActivity() {
             }
         }
         hideSystemBars()
+        // First launch (and the first one after an update that brings the guide): the introduction,
+        // unless the app was started by automation (screenshots, lab and latency runs).
+        if (!prefs.onboardingDone && !startedByAutomation(intent)) guide = io.github.pedropasinn.mobilepad.ui.GuideStart.WELCOME
 
         // touch + controller -> macro engine -> PC
         // While editing macros the controller is used for recording combos: nothing reaches the PC.
@@ -481,6 +488,15 @@ class MainActivity : ComponentActivity() {
                         if (editFromHome) { editFromHome = false; showPad = false }
                     },
                 )
+            } else if (guide != null) {
+                io.github.pedropasinn.mobilepad.ui.SetupGuideScreen(
+                    start = guide ?: io.github.pedropasinn.mobilepad.ui.GuideStart.HOSTS,
+                    onDone = { link ->
+                        prefs.onboardingDone = true
+                        guide = null
+                        if (link != null) { homeSection = 0; connectCard = link.card }
+                    },
+                )
             } else {
                 HomeScreen(
                     status = statusText,
@@ -563,10 +579,14 @@ class MainActivity : ComponentActivity() {
                         },
                         shizuku = shizukuState,
                         onShizukuPermission = { shizuku.requestPermission { refreshShizuku() } },
+                        onIntro = { guide = io.github.pedropasinn.mobilepad.ui.GuideStart.WELCOME },
                     ),
                     sectionIndex = homeSection,
                     onSection = { homeSection = it },
                     motion = { wide -> io.github.pedropasinn.mobilepad.ui.MotionPage(motion, wide) },
+                    onGuide = { guide = io.github.pedropasinn.mobilepad.ui.GuideStart.HOSTS },
+                    openCard = connectCard,
+                    onCardOpened = { connectCard = null },
                 )
             }
         }
@@ -862,7 +882,8 @@ class MainActivity : ComponentActivity() {
     /**
      * Debug builds only, for testing over ADB:
      *   --es target IP:PORT | --ez usb true | --es macrosFile /data/local/tmp/macros.json |
-     *   --es preset NINTENDO_SWITCH | --ez pad true
+     *   --es preset NINTENDO_SWITCH | --ez pad true | --ez guide true (setup guide) |
+     *   --ez onboarding true (the introduction of the first launch)
      */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -991,7 +1012,13 @@ class MainActivity : ComponentActivity() {
         // Screenshots: open the controller, optionally with a wheel already shown.
         if (intent.getBooleanExtra("pad", false)) showPad = true
         intent.getStringExtra("radial")?.let { macros.openRadial(it) }
+        if (intent.getBooleanExtra("guide", false)) guide = io.github.pedropasinn.mobilepad.ui.GuideStart.HOSTS
+        if (intent.getBooleanExtra("onboarding", false)) guide = io.github.pedropasinn.mobilepad.ui.GuideStart.WELCOME
     }
+
+    /** Extras used by scripts that drive the app: nothing may cover what they open. */
+    private fun startedByAutomation(intent: Intent?): Boolean =
+        intent != null && listOf("pad", "lab", "latency").any { intent.getBooleanExtra(it, false) }
 
     private fun describe(status: ConnectionStatus): String = when (status) {
         ConnectionStatus.Idle -> str(R.string.not_connected)

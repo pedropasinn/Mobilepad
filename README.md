@@ -26,6 +26,30 @@
   <a href="video-lancamento/">video-lancamento/</a>)
 </p>
 
+## How it works: what to install where
+
+Mobilepad has two halves. The **app** goes on the phone. For a cable or Wi‑Fi connection, the
+computer also needs the small **companion** program: it is what creates the controller that games
+see. Only Bluetooth works with nothing installed on the other side.
+
+| You want to play on | On the phone | On the other device | Connection |
+|---|---|---|---|
+| Windows PC | Mobilepad app | **Companion** (+ ViGEmBus driver) | USB cable or Wi‑Fi → [steps](#windows-wifi-and-usb) |
+| Linux PC | Mobilepad app | **Companion** (+ one udev rule) | USB cable or Wi‑Fi → [steps](#linux-wifi-and-usb) |
+| Any PC, without installing anything | Mobilepad app | nothing | Bluetooth → [steps](#bluetooth-no-software-on-the-host) |
+| Mac | Mobilepad app | nothing | Bluetooth (SDL and Steam games) → [steps](#bluetooth-no-software-on-the-host) |
+| Android phone, tablet or TV | Mobilepad app | nothing | Bluetooth → [steps](#bluetooth-no-software-on-the-host) |
+| Nintendo Switch with Atmosphère | Mobilepad app | **Sysmodule** | Wi‑Fi → [steps](#nintendo-switch-atmosphère) |
+| Nintendo Switch, stock | Mobilepad app + Shizuku | nothing | Bluetooth → [steps](#switch-over-bluetooth-needs-shizuku) |
+
+Which one to pick on a PC: the **cable** is the fastest and most stable link, **Wi‑Fi** is the same
+thing without the wire, and **Bluetooth** is the one to use when you cannot or do not want to
+install the companion.
+
+Everything is on the [Releases](../../releases) page. The app shows this guide the first time it
+opens and keeps it under *How to set up* on its home screen; the companion has the same entry in
+its window. Em português: [docs/COMO-CONFIGURAR.md](docs/COMO-CONFIGURAR.md).
+
 ## Features
 
 - **Three ways to connect**
@@ -101,7 +125,8 @@
 
 > Corrections from native speakers and new languages are welcome – see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Get the latest builds from the [Releases](../../releases) page:
+Get the latest builds from the [Releases](../../releases) page. You need the app, plus the companion
+for your computer if you will connect by cable or Wi‑Fi ([what to install where](#how-it-works-what-to-install-where)):
 
 - `Mobilepad-<version>.apk` – the Android app (Android 9 or later).
 - `MobilepadCompanion-<version>.exe` – the Windows companion (Windows 10/11).

@@ -118,7 +118,13 @@ class Prefs(context: Context) {
         get() = prefs.getBoolean(KEY_MOTION_HINT, false)
         set(value) = prefs.edit().putBoolean(KEY_MOTION_HINT, value).apply()
 
+    /** The first-launch introduction was seen (finished or skipped). */
+    var onboardingDone: Boolean
+        get() = prefs.getBoolean(KEY_ONBOARDING, false)
+        set(value) = prefs.edit().putBoolean(KEY_ONBOARDING, value).apply()
+
     private companion object {
+        const val KEY_ONBOARDING = "onboarding_done"
         const val KEY_ORIENTATION = "orientation"
         const val KEY_THEME = "theme"
         const val KEY_SKIN = "skin"

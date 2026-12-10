@@ -154,8 +154,8 @@ internal fun Tile(
     val p = LocalPalette.current
     val text: @Composable () -> Unit = {
         Column {
-            Text(label, color = p.text, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, fontFamily = Rounded, maxLines = 1)
-            Text(caption, color = p.muted, fontSize = 12.sp, fontFamily = Rounded, maxLines = if (row) 2 else 1, overflow = TextOverflow.Ellipsis, lineHeight = 15.sp)
+            Text(label, color = p.text, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, fontFamily = Rounded, maxLines = 2, lineHeight = 19.sp)
+            Text(caption, color = p.muted, fontSize = 12.sp, fontFamily = Rounded, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 15.sp)
         }
     }
     val base = modifier.glass(RoundedCornerShape(22.dp), selected).clickable(onClick = onClick)

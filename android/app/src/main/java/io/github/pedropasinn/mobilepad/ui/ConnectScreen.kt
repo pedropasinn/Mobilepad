@@ -35,6 +35,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -174,6 +175,8 @@ class SettingsPanel(
     val onLanguage: (String) -> Unit,
     val shizuku: ShizukuScreen.Availability,
     val onShizukuPermission: () -> Unit,
+    /** Shows the introduction of the first launch again. */
+    val onIntro: () -> Unit = {},
 )
 
 @Composable
@@ -196,6 +199,11 @@ fun HomeScreen(
     sectionIndex: Int = 0,
     onSection: (Int) -> Unit = {},
     motion: (@Composable (wide: Boolean) -> Unit)? = null,
+    /** Opens the setup guide ("How to set up"). */
+    onGuide: () -> Unit = {},
+    /** Entry of the Connect page to unfold ("usb", "wifi", "bt"), asked by the guide; null: none. */
+    openCard: String? = null,
+    onCardOpened: () -> Unit = {},
 ) {
     // Held by the activity: it survives the rebuild that follows a language change.
     val section = Section.entries.getOrElse(sectionIndex) { Section.CONNECT }
@@ -216,6 +224,7 @@ fun HomeScreen(
                     when (shown) {
                         Section.CONNECT -> ConnectPage(
                             wide, initialTarget, onScan, found, searching, onSearch, onFound, onUsb, onConnect, bluetooth,
+                            onGuide, openCard, onCardOpened,
                         )
                         Section.CONTROLLER -> ControllerPage(wide, controller)
                         Section.MOTION -> motion?.invoke(wide)
@@ -405,10 +414,18 @@ private fun ConnectPage(
     onUsb: () -> Unit,
     onConnect: (String) -> Unit,
     bluetooth: BluetoothPanel,
+    onGuide: () -> Unit,
+    openCard: String?,
+    onCardOpened: () -> Unit,
 ) {
     var selected by rememberSaveable { mutableStateOf<String?>(if (bluetooth.active) "bt" else "wifi") }
+    // The guide ends on the entry of the link it explained.
+    LaunchedEffect(openCard) {
+        if (openCard != null) { selected = openCard; onCardOpened() }
+    }
     MasterDetail(
         items = listOf(
+            PaneItem("guide", Icons.AutoMirrored.Rounded.HelpOutline, Hue.GOLD, str(R.string.setup_title), str(R.string.setup_caption), onOpen = onGuide),
             PaneItem("wifi", Icons.Rounded.Wifi, Hue.TEAL, "Wi‑Fi", str(R.string.wifi_caption), badges = listOf(Icons.Rounded.Computer, SwitchConsoleIcon)) {
                 WifiDetail(initialTarget, onScan, found, searching, onSearch, onFound, onConnect)
             },
@@ -750,6 +767,7 @@ private fun SettingsPage(wide: Boolean, s: SettingsPanel) {
                 }
                 Note(str(R.string.shizuku_sub))
             },
+            PaneItem("intro", Icons.AutoMirrored.Rounded.HelpOutline, Hue.GOLD, str(R.string.setup_intro), str(R.string.setup_intro_sub), onOpen = s.onIntro),
             PaneItem("about", Icons.Rounded.Info, Hue.SLATE, str(R.string.about), "Mobilepad ${BuildConfig.VERSION_NAME}") {
                 Text(str(R.string.about_sub, BuildConfig.VERSION_NAME), color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = Rounded)
                 Note(str(R.string.about_note))

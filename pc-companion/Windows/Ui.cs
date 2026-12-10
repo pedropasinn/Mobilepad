@@ -45,6 +45,7 @@ internal static class Glyph
     public const string Copy = "";
     public const string Check = "";
     public const string Clear = "";
+    public const string Help = "\uE897";
 }
 
 internal static class Fonts

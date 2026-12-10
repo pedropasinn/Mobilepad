@@ -11,7 +11,7 @@ PC keys of macros into real key presses.
 | `Linux/` | Console app with QR code in the terminal; `UinputPad` and `UinputKeyboard` on `/dev/uinput` |
 | `Core/Lab/` | Mobilepad Lab engine (`labs/SPEC.md`): recv/submit log, clock sync over ADB, XInput observer, run orchestration, analysis, history |
 | `Windows/Lab/` | Lab screen (button **Lab** in the header), charts, Windows.Gaming.Input observer for Bluetooth |
-| `Tests/` | Lab analysis tests: `dotnet test Tests` |
+| `Tests/` | Lab analysis and setup guide tests: `dotnet test Tests` |
 
 A new OS needs an `IPlatform` that creates an `IVirtualPad` and an `IKeyboardOutput`, plus a small
 `Program.cs`.
@@ -46,6 +46,13 @@ The pad reports itself as `Microsoft X-Box 360 pad` (045E:028E) with the event l
 games are forwarded to the phone.
 
 ## Use
+
+The window has a **How to set up** button in the header: numbered steps (app on the phone, USB,
+Wi‑Fi, Bluetooth, what this system needs, how to check the controller), with a QR code for the
+app's download page. It opens by itself the first time the companion runs; that is remembered in
+`setup-guide-seen` in the configuration folder (`~/.config/mobilepad/`, `%APPDATA%\Mobilepad\`).
+The text is `Core/SetupGuide.cs`, shared by both windows; on Linux `mobilepad-companion --guide`
+prints it and `--help` lists the options.
 
 - **Wi‑Fi**: phone and host on the same network; in the app use *Search*, scan the QR code or type
   `IP:47800`. Firewall: TCP 47800, UDP 47801 (discovery) and UDP 47802–47805 (controller states, one port per phone).

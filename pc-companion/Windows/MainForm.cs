@@ -18,7 +18,9 @@ public sealed class MainForm : Form
     private readonly PillButton _copy = new();
     private readonly PillButton _clear = new();
     private readonly PillButton _labButton = new();
+    private readonly PillButton _guideButton = new();
     private LabForm? _labForm;
+    private GuideForm? _guideForm;
     private readonly System.Windows.Forms.Timer _copiedTimer = new() { Interval = 1600 };
 
     // Strings.
@@ -91,12 +93,22 @@ public sealed class MainForm : Form
         _labButton.Glyph = "\uE9D9";
         _labButton.Click += (_, _) => OpenLab();
 
-        Controls.AddRange([_log, _copy, _clear, _labButton]);
+        // What to install where and how to connect (SetupGuide), also shown by itself on the first run.
+        _guideButton.Text = SetupGuide.Title;
+        _guideButton.Glyph = Glyph.Help;
+        _guideButton.Click += (_, _) => OpenGuide();
+
+        Controls.AddRange([_log, _copy, _clear, _labButton, _guideButton]);
 
         ApplyScale();
         ClientSize = new Size(S(940), S(640));
 
         server.SessionsChanged += () => UiThread(DoLayout);
+        // Someone who has connected a phone does not need the guide to open by itself any more.
+        server.SessionsChanged += () => { if (server.Sessions.Count > 0) SetupGuide.MarkSeen(); };
+        // First run: the guide opens once, except in scripted Lab runs.
+        bool scripted = args is not null && (args.Contains("--lab") || args.Contains("--show-lab"));
+        if (!scripted && SetupGuide.IsFirstRun()) Shown += (_, _) => OpenGuide();
         adb.StatusChanged += () => UiThread(DoLayout);
         Log.Written += line => UiThread(() => _log.AppendText(line + Environment.NewLine));
         Log.Write(L.T($"In ascolto sulla porta {server.Port} ({string.Join(", ", _addresses)})",
@@ -123,7 +135,7 @@ public sealed class MainForm : Form
         _smallIconFont = Fonts.Px(Fonts.Icons, S(13));
 
         _log.Font = _monoFont;
-        foreach (var button in new[] { _copy, _clear, _labButton })
+        foreach (var button in new[] { _copy, _clear, _labButton, _guideButton })
         {
             button.Font = _pillFont;
             button.IconFont = _smallIconFont;
@@ -179,6 +191,9 @@ public sealed class MainForm : Form
         _labButton.Height = pillHeight;
         _labButton.Width = _labButton.PreferredWidth(pillHeight);
         _labButton.Location = new Point(_pill.X - S(10) - _labButton.Width, _pill.Y);
+        _guideButton.Height = pillHeight;
+        _guideButton.Width = _guideButton.PreferredWidth(pillHeight);
+        _guideButton.Location = new Point(_labButton.Left - S(10) - _guideButton.Width, _pill.Y);
 
         var top = _headerTile.Bottom + S(22);
         var bottom = client.Height - margin;
@@ -429,6 +444,18 @@ public sealed class MainForm : Form
         _labForm.Activate();
     }
 
+    private void OpenGuide()
+    {
+        SetupGuide.MarkSeen();
+        if (_guideForm is null || _guideForm.IsDisposed)
+        {
+            _guideForm = new GuideForm();
+            _guideForm.Show(this);
+        }
+        if (_guideForm.WindowState == FormWindowState.Minimized) _guideForm.WindowState = FormWindowState.Normal;
+        _guideForm.Activate();
+    }
+
     private void UiThread(Action action)
     {
         if (IsDisposed) return;
@@ -447,7 +474,7 @@ public sealed class MainForm : Form
         base.Dispose(disposing);
     }
 
-    private static Image QrImage(string text)
+    internal static Image QrImage(string text)
     {
         using var generator = new QRCodeGenerator();
         using var data = generator.CreateQrCode(text, QRCodeGenerator.ECCLevel.M);

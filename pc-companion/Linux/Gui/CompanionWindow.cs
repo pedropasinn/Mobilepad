@@ -1,7 +1,6 @@
 using System.Drawing;
 using Avalonia.Input;
 using Avalonia.Threading;
-using QRCoder;
 using AC = Avalonia.Controls;
 
 namespace Mobilepad.Companion.Gui;
@@ -25,8 +24,9 @@ internal sealed class CompanionWindow : AC.Window
     private readonly Surface _surface;
     private readonly AC.Canvas _overlay = new();
     private readonly AC.TextBox _log = new();
-    private readonly PillButton _copy = new(), _clear = new(), _labButton = new();
+    private readonly PillButton _copy = new(), _clear = new(), _labButton = new(), _guideButton = new();
     private LabWindow? _labWindow;
+    private GuideWindow? _guideWindow;
     private readonly DispatcherTimer _copiedTimer = new() { Interval = TimeSpan.FromMilliseconds(1600) };
     // Redraws the live controller about 60 times a second while it is on screen.
     private readonly DispatcherTimer _liveTimer = new() { Interval = TimeSpan.FromMilliseconds(16) };
@@ -62,7 +62,7 @@ internal sealed class CompanionWindow : AC.Window
         _server = server;
         _adb = adb;
         _addresses = CompanionServer.LocalAddresses();
-        _qr = QrModules($"mobilepad://connect?c={string.Join("_", _addresses)}_{server.Port}");
+        _qr = Qr.Modules($"mobilepad://connect?c={string.Join("_", _addresses)}_{server.Port}");
 
         Title = $"Mobilepad Companion {_version}";
         Icon = App.WindowIcon();
@@ -91,7 +91,9 @@ internal sealed class CompanionWindow : AC.Window
         Setup(_clear, L.T("Pulisci", "Clear", "清除", "清除", "クリア"), Glyph.Clear, primary: false, () => _log.Text = "");
         // Mobilepad Lab (labs/SPEC.md): measurements in a window of its own.
         Setup(_labButton, "Lab", Glyph.Lab, primary: false, OpenLab);
-        _overlay.Children.AddRange([_log, _copy, _clear, _labButton]);
+        // What to install where and how to connect (SetupGuide), also shown by itself on the first run.
+        Setup(_guideButton, SetupGuide.Title, Glyph.Help, primary: false, OpenGuide);
+        _overlay.Children.AddRange([_log, _copy, _clear, _labButton, _guideButton]);
 
         SizeChanged += (_, e) =>
         {
@@ -116,11 +118,16 @@ internal sealed class CompanionWindow : AC.Window
         _liveTimer.Start();
 
         server.SessionsChanged += () => UiThread(DoLayout);
+        // Someone who has connected a phone does not need the guide to open by itself any more.
+        server.SessionsChanged += () => { if (server.Sessions.Count > 0) SetupGuide.MarkSeen(); };
         adb.StatusChanged += () => UiThread(DoLayout);
         Log.Written += line => UiThread(() => AppendLog(line));
         Log.Write(L.T($"In ascolto sulla porta {server.Port} ({string.Join(", ", _addresses)})",
                       $"Listening on port {server.Port} ({string.Join(", ", _addresses)})", $"正在监听端口 {server.Port}（{string.Join(", ", _addresses)}）", $"正在監聽連接埠 {server.Port}（{string.Join(", ", _addresses)}）", $"ポート {server.Port} で待機中（{string.Join(", ", _addresses)}）"));
         if (args is not null) AutoLab(args);
+        // First run: the guide opens once, except in scripted Lab runs.
+        bool scripted = args is not null && (args.Contains("--lab") || args.Contains("--show-lab"));
+        if (!scripted && SetupGuide.IsFirstRun()) Opened += (_, _) => OpenGuide();
     }
 
     private void Setup(PillButton b, string text, string glyph, bool primary, Action click)
@@ -167,7 +174,10 @@ internal sealed class CompanionWindow : AC.Window
         var pillWidth = 42 + Draw.Measure(StatusText(), _pillFont).Width + 16;
         _pill = new Rectangle(client.Width - margin - pillWidth, _headerTile.Top + (_headerTile.Height - pillHeight) / 2, pillWidth, pillHeight);
         var labWidth = _labButton.PreferredWidth(pillHeight);
-        PaintedControl.Place(_labButton, new Rectangle(_pill.X - 10 - labWidth, _pill.Y, labWidth, pillHeight));
+        var labRect = new Rectangle(_pill.X - 10 - labWidth, _pill.Y, labWidth, pillHeight);
+        PaintedControl.Place(_labButton, labRect);
+        var guideWidth = _guideButton.PreferredWidth(pillHeight);
+        PaintedControl.Place(_guideButton, new Rectangle(labRect.X - 10 - guideWidth, _pill.Y, guideWidth, pillHeight));
 
         var top = _headerTile.Bottom + 22;
         var bottom = client.Height - margin;
@@ -444,22 +454,19 @@ internal sealed class CompanionWindow : AC.Window
         _labWindow.Activate();
     }
 
-    private static void UiThread(Action action) => Dispatcher.UIThread.Post(action);
-
-    /// <summary>Dark modules of the QR code, without the built-in quiet zone (the white square adds its own).</summary>
-    private static bool[,] QrModules(string text)
+    private void OpenGuide()
     {
-        using var generator = new QRCodeGenerator();
-        using var data = generator.CreateQrCode(text, QRCodeGenerator.ECCLevel.M);
-        var matrix = data.ModuleMatrix;
-        const int zone = 4;
-        int size = matrix.Count - 2 * zone;
-        var modules = new bool[size, size];
-        for (int r = 0; r < size; r++)
-        for (int c = 0; c < size; c++)
-            modules[r, c] = matrix[r + zone][c + zone];
-        return modules;
+        SetupGuide.MarkSeen();
+        if (_guideWindow is null || !_guideWindow.IsAlive)
+        {
+            _guideWindow = new GuideWindow();
+            _guideWindow.Show(this);
+        }
+        if (_guideWindow.WindowState == AC.WindowState.Minimized) _guideWindow.WindowState = AC.WindowState.Normal;
+        _guideWindow.Activate();
     }
+
+    private static void UiThread(Action action) => Dispatcher.UIThread.Post(action);
 
     private sealed class Surface(CompanionWindow owner) : PaintedControl
     {
