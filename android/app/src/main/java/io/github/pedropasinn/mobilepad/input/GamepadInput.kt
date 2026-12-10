@@ -50,6 +50,16 @@ class GamepadInput {
         publish()
     }
 
+    /**
+     * The app lost the foreground: a physical controller's key-up events now go to another app,
+     * so a button held at that moment would stay pressed on the PC. Motion pauses on its own.
+     */
+    fun releaseOnFocusLoss() {
+        touch.value = ControllerState.NEUTRAL
+        physical.value = ControllerState.NEUTRAL
+        publish()
+    }
+
     @Synchronized
     private fun publish() {
         val merged = ControllerState.merge(ControllerState.merge(touch.value, physical.value), motion.value)

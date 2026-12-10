@@ -70,6 +70,12 @@ class WifiConnection(private val deviceId: Long) {
     private val writeLock = Any()
     @Volatile private var companion = false
     private val sequence = AtomicInteger(0)
+    /** Sequence numbers count modulo 65535 (the counter itself never overflows to negative values). */
+    private fun nextSequence() = sequence.getAndUpdate { (it + 1) % 65535 }
+    /** Last state handed to [send]: a session that starts (reconnection) sends it at once, not neutral. */
+    @Volatile private var latestState = ControllerState.NEUTRAL
+    /** Last keyboard report, resent to a new session: the companion released every key when the old one ended. */
+    @Volatile private var latestKeys: KeyboardState? = null
     // Diagnostics (logcat tag WifiConnection): which connection sends what.
     private val sessionCounter = AtomicInteger(0)
     @Volatile private var sessionId = 0
@@ -177,13 +183,22 @@ class WifiConnection(private val deviceId: Long) {
         fun writeTcp(packet: ByteArray) = synchronized(writeLock) { output.write(packet); output.flush() }
         tcpWriter = if (companion) ::writeTcp else null
 
-        scope.launch { receiveTcp(input, socket) }
-        if (companion) scope.launch {
+        // Readers and the keyboard writer belong to this session only: a keyboard loop left over
+        // from a dropped session used to take reports from the shared channel and lose them on its
+        // dead socket (a key release lost after a reconnection = a key stuck on the PC).
+        val sessionJob = SupervisorJob(scope.coroutineContext[Job])
+        val sessionScope = CoroutineScope(scope.coroutineContext + sessionJob)
+        try {
+        sessionScope.launch { receiveTcp(input, socket) }
+        if (companion) sessionScope.launch {
+            // Reports queued for the old session are history; the latest one is the state to restore.
+            while (keyboard.tryReceive().isSuccess) Unit
+            latestKeys?.takeIf { it.modifiers != 0 || it.keys.isNotEmpty() }?.let { keyboard.trySend(it) }
             for (state in keyboard) {
                 val payload = byteArrayOf(state.modifiers.toByte(), state.keys.size.toByte()) +
                     state.keys.map { it.toByte() }.toByteArray()
                 try {
-                    writeTcp(Wire.frame(Wire.TYPE_KEYBOARD, sequence.getAndIncrement(), payload))
+                    writeTcp(Wire.frame(Wire.TYPE_KEYBOARD, nextSequence(), payload))
                 } catch (_: IOException) {
                     break
                 }
@@ -197,14 +212,18 @@ class WifiConnection(private val deviceId: Long) {
             val datagram = DatagramSocket().apply { connect(InetSocketAddress(address, udpPort)) }
             udp = datagram
             _status.value = ConnectionStatus.Connected(label, pcName, host)
-            scope.launch { receiveUdp(datagram) }
+            sessionScope.launch { receiveUdp(datagram) }
             withContext(sendDispatcher) { sendLoop { packet -> datagram.send(DatagramPacket(packet, packet.size)) } }
+        }
+        } finally {
+            sessionJob.cancel()
         }
     }
 
     /** Sends every new state immediately and repeats the last one as a keep-alive. */
     private suspend fun sendLoop(send: (ByteArray) -> Unit) {
-        var last = ControllerState.NEUTRAL
+        // What the player holds right now, even if it changed while the link was down.
+        var last = latestState
         val id = sessionId
         var reportAt = System.nanoTime()
         while (scope.isActive && tcp?.isClosed == false) {
@@ -213,7 +232,7 @@ class WifiConnection(private val deviceId: Long) {
                 Log.i(TAG, "connessione $id: stati ${statesSent.get()}, movimento ${motionSent.get()}")
             }
             last = withTimeoutOrNull(KEEPALIVE_MS) { outgoing.receive() } ?: last
-            val packet = Wire.frame(Wire.TYPE_STATE, sequence.getAndIncrement(), last.encode())
+            val packet = Wire.frame(Wire.TYPE_STATE, nextSequence(), last.encode())
             try {
                 send(packet)
                 // Lab stage `send`: the bytes were handed to the socket (off outside a lab run).
@@ -273,6 +292,7 @@ class WifiConnection(private val deviceId: Long) {
     }
 
     fun send(state: ControllerState) {
+        latestState = state
         outgoing.trySend(state)
     }
 
@@ -283,7 +303,7 @@ class WifiConnection(private val deviceId: Long) {
     fun sendMotion(sample: MotionSample) {
         val socket = udp ?: return
         if (!companion || _status.value !is ConnectionStatus.Connected) return
-        val packet = Wire.frame(Wire.TYPE_MOTION, sequence.getAndIncrement(), sample.encode())
+        val packet = Wire.frame(Wire.TYPE_MOTION, nextSequence(), sample.encode())
         try {
             socket.send(DatagramPacket(packet, packet.size))
             motionSent.incrementAndGet()
@@ -301,7 +321,7 @@ class WifiConnection(private val deviceId: Long) {
         if (_status.value !is ConnectionStatus.Connected) return
         scope.launch {
             try {
-                writer(Wire.frame(type, sequence.getAndIncrement(), payload))
+                writer(Wire.frame(type, nextSequence(), payload))
             } catch (_: IOException) {
                 // the state loop reports broken links
             }
@@ -310,6 +330,7 @@ class WifiConnection(private val deviceId: Long) {
 
     /** PC keys from macros; only our companion understands them. */
     fun sendKeys(state: KeyboardState) {
+        latestKeys = state
         if (companion && _status.value is ConnectionStatus.Connected) keyboard.trySend(state)
     }
 

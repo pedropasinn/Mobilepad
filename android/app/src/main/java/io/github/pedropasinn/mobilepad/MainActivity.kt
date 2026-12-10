@@ -634,7 +634,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onPause() {
-        input.resetTouch()
+        input.releaseOnFocusLoss()
         motion.pause()
         super.onPause()
     }

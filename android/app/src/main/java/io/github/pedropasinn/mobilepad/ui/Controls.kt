@@ -123,9 +123,15 @@ fun PadButton(
                     pressed = true
                     callback(true)
                     view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-                    waitForUpOrCancellation()
-                    pressed = false
-                    callback(false)
+                    // finally: the button can leave the screen while held (layout switched by the PC,
+                    // menus ⇄ race swap, orientation): the gesture is then cancelled, and without
+                    // this the press stayed on in the state sent to the PC.
+                    try {
+                        waitForUpOrCancellation()
+                    } finally {
+                        pressed = false
+                        callback(false)
+                    }
                 }
             },
         contentAlignment = Alignment.Center,
@@ -194,11 +200,14 @@ fun Stick(
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     held = true
-                    update(down.position)
-                    drag(down.id) { change -> update(change.position) }
-                    held = false
-                    knob = Offset.Zero
-                    callback(0f, 0f)
+                    try {
+                        update(down.position)
+                        drag(down.id) { change -> update(change.position) }
+                    } finally { // also when the stick leaves the screen while held
+                        held = false
+                        knob = Offset.Zero
+                        callback(0f, 0f)
+                    }
                 }
             },
     ) {
@@ -277,10 +286,13 @@ fun DPad(
                 }
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
-                    update(down.position)
-                    drag(down.id) { change -> update(change.position) }
-                    current = 0
-                    callback(0)
+                    try {
+                        update(down.position)
+                        drag(down.id) { change -> update(change.position) }
+                    } finally { // also when the D-pad leaves the screen while held
+                        current = 0
+                        callback(0)
+                    }
                 }
             },
     ) {
