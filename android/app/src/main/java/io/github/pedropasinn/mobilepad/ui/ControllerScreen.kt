@@ -51,7 +51,6 @@ import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material.icons.rounded.CenterFocusStrong
 import androidx.compose.material.icons.rounded.DirectionsCar
-import androidx.compose.material.icons.rounded.Nfc
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.OpenWith
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -109,7 +108,6 @@ private class MenuActions(
     val rumble: Boolean,
     val onRumble: (() -> Unit)?,
     val onRecenter: () -> Unit,
-    val onAmiibo: (() -> Unit)?,
     val auxScreen: Boolean = false,
     val onAuxScreen: (() -> Unit)? = null,
 )
@@ -145,8 +143,6 @@ fun ControllerScreen(
     /** Phone vibration for the game's rumble. */
     rumble: Boolean = true,
     onRumble: (() -> Unit)? = null,
-    /** Opens the amiibo wheel; null hides the option (not connected to a Switch). */
-    onAmiibo: (() -> Unit)? = null,
     /** Macros and wheels, listed in the menu for reference. */
     macroConfig: MacroConfig? = null,
     onEditMacros: (() -> Unit)? = null,
@@ -184,7 +180,7 @@ fun ControllerScreen(
     )
     val actions = MenuActions(
         onDisconnect, steering, onSteering, motionSensor, onMotionSensor,
-        axisPreset, onAxisPreset, rumble, onRumble, onRecenter, onAmiibo, auxScreen, onAuxScreen,
+        axisPreset, onAxisPreset, rumble, onRumble, onRecenter, auxScreen, onAuxScreen,
     )
     fun button(mask: Int): (Boolean) -> Unit =
         if (mask == Buttons.GUIDE && menuInHome) { down -> if (down) menuOpen = true }
@@ -612,7 +608,6 @@ private fun ControllerMenu(
                 onEditMacros?.let { add(Triple(Icons.Rounded.AutoAwesome, Hue.ROSE, str(R.string.nav_macros)) to { onClose(); it() }) }
                 onSwapLayout?.let { add(Triple(Icons.Rounded.SwapHoriz, Hue.ORANGE, str(R.string.layout_swap)) to { onClose(); it() }) }
                 onEditLayout?.let { add(Triple(Icons.Rounded.OpenWith, Hue.TEAL, str(R.string.layout_edit)) to { onClose(); it() }) }
-                a.onAmiibo?.let { add(Triple(Icons.Rounded.Nfc, Hue.GOLD, str(R.string.nav_amiibo)) to { onClose(); it() }) }
                 add(Triple(Icons.AutoMirrored.Rounded.Logout, Hue.ROSE, str(R.string.menu_leave)) to { onClose(); a.onDisconnect() })
             }
             if (column) {

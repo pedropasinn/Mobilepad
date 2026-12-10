@@ -82,9 +82,6 @@ class WifiConnection(private val deviceId: Long) {
     private val _feedback = MutableSharedFlow<Feedback>(extraBufferCapacity = 8)
     val feedback: SharedFlow<Feedback> = _feedback
 
-    /** Other host messages (amiibo list and status from the Switch sysmodule). */
-    private val _hostMessages = MutableSharedFlow<Message>(extraBufferCapacity = 32)
-    val hostMessages: SharedFlow<Message> = _hostMessages
     @Volatile private var tcpWriter: ((ByteArray) -> Unit)? = null
 
     private var tcp: Socket? = null
@@ -253,7 +250,6 @@ class WifiConnection(private val deviceId: Long) {
         val feedback = Feedback.from(message)
         when {
             feedback != null -> _feedback.tryEmit(feedback)
-            message.type >= Wire.TYPE_AMIIBO_LIST_REQUEST -> _hostMessages.tryEmit(message)
             else -> Log.d(TAG, "ignored $message")
         }
     }
@@ -292,7 +288,7 @@ class WifiConnection(private val deviceId: Long) {
     }
 
     /**
-     * An Mobilepad request on the control channel (amiibo); dropped when the host is not an
+     * An Mobilepad request on the control channel (motion recentre); dropped when the host is not an
      * Mobilepad host or the link is down. Safe to call from the main thread.
      */
     fun sendControl(type: Int, payload: ByteArray) {

@@ -16,7 +16,6 @@
 // abort (omm fatal 2165-0001).
 
 #include <switch.h>
-#include "amiibo.h"
 #include <arpa/inet.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -135,9 +134,7 @@ static size_t log_tail_len;
 
 static u64 now_ns(void) { return armTicksToNs(armGetSystemTick()); }
 
-static Mutex log_mutex; // log_line runs on the input and the amiibo threads
-
-void log_line(const char *format, ...) {
+static void log_line(const char *format, ...) {
     char line[192];
     u64 ms = now_ns() / 1000000ULL;
     int n = snprintf(line, sizeof(line), "%llu.%03llu ", (unsigned long long)(ms / 1000), (unsigned long long)(ms % 1000));
@@ -149,7 +146,6 @@ void log_line(const char *format, ...) {
     line[n++] = '\n';
     line[n] = 0;
 
-    mutexLock(&log_mutex);
     if (log_tail_len + n > sizeof(log_tail)) {
         size_t drop = log_tail_len + n - sizeof(log_tail);
         memmove(log_tail, log_tail + drop, log_tail_len - drop);
@@ -161,7 +157,6 @@ void log_line(const char *format, ...) {
         fputs(line, log_file);
         fflush(log_file);
     }
-    mutexUnlock(&log_mutex);
 }
 
 static void log_open(void) {
@@ -433,8 +428,6 @@ static void handle_message(Client *c, const u8 *msg, size_t len) {
         c->state.six_axis_sensor_angle = (HidVector){ 0.0f, 0.0f, 0.0f };
         c->dirty = true;
         log_line("movimento: posizione neutra impostata da %s", inet_ntoa(c->addr));
-    } else if (type >= TYPE_AMIIBO_LIST_REQUEST && type <= TYPE_AMIIBO_CLEAR && c->greeted) {
-        amiibo_handle(c->fd, type, payload, size);
     }
     // keyboard (16) and other extensions have no meaning on the console: ignored
 }
@@ -631,14 +624,13 @@ static void handle_power_request(void) {
     case PscPmState_ReadyShutdown:
         if (!suspended) {
             log_line(state == PscPmState_ReadySleep ? "sospensione: rimuovo i controller" : "spegnimento");
-            // Only the controllers (hid) and the amiibo thread here. No socket calls: the network
+            // Only the controllers (hid) here. No socket calls: the network
             // may already be asleep and sockets do not survive sleep anyway.
             for (int i = 0; i < MAX_CLIENTS; i++) {
                 if (!clients[i].attached) continue;
                 hiddbgDetachHdlsVirtualDevice(clients[i].pad);
                 clients[i].attached = false;
             }
-            amiibo_suspend();
             log_to_sd = false;
             suspended = true;
         }
@@ -682,7 +674,6 @@ int main(int argc, char **argv) {
     if (R_FAILED(rc)) diagAbortWithResult(rc);
     remove_leftover_controllers();
     log_line(psc_registered ? "registrato per sospensione/spegnimento" : "ATTENZIONE: registrazione PSC fallita");
-    amiibo_start();
 
     for (;;) {
         if (psc_registered) {

@@ -15,6 +15,7 @@
   picture (a program's menu bar), touch included; keep-alive every 2 s; `--rede` accepts a MAC.
 - `MainActivity` is `singleTop`: an intent sent to the open app reaches it instead of being dropped
   or stacking a second copy.
+- Removed: amiibo (emuiibo) support and the Extras page.
 
 ## 0.1.0 – 2026-12-03
 

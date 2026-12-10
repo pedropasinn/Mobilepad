@@ -29,23 +29,12 @@ Then in the app tap *Cerca* and pick *Nintendo Switch*, or type `<Switch IP>:478
 - A phone silent for 10 s is disconnected and its controller removed. After sleep mode the sockets
   are reopened.
 - Sleep and shutdown: registered with PSC (module id 0x4750, depending on fs only, like sys-con).
-  Before the console sleeps it removes the controllers, lets the amiibo thread finish and stops
-  writing the log, with no socket calls (the network may already be asleep); the sockets are closed
+  Before the console sleeps it removes the controllers and stops writing
+  the log, with no socket calls (the network may already be asleep); the sockets are closed
   and reopened after wake-up, and phones reconnect. Without PSC handling spsm timed out (omm fatal
   2165-0001); with extra hid and socket dependencies the console froze going to sleep.
 - Memory: about 500 KiB in total (256 KiB heap, small socket buffers). The System pool shared by all
   sysmodules has only a few MiB free, and overrunning it crashes the console.
-
-## Amiibo
-
-With emuiibo installed, the phone can list the virtual amiibo in `sdmc:/emuiibo/amiibo` (sub-folders
-included) and make one active, or send the id and UID of a dump stored on the phone: the module creates
-`emuiibo/amiibo/Mobilepad/[group/]name/` once and activates it. It talks to emuiibo's `emuiibo` IPC
-service (commands 2, 3, 5, 8 and 9) and checks first that the service exists, so a console without
-emuiibo only gets an error message in the app. emuiibo only intercepts games started while its emulation
-is on: the first activation turns it on (emuiibo remembers it), and if a game was already running
-without interception the app asks to restart it once. Picking another amiibo lifts the previous one
-off the reader for 250 ms first, so the game sees a new tap. No amiibo files are included or distributed.
 
 ## Diagnostics
 

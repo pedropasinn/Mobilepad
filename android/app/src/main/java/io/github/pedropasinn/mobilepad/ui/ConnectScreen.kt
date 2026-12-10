@@ -15,7 +15,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -44,12 +43,10 @@ import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Computer
 import androidx.compose.material.icons.rounded.Explore
-import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Link
-import androidx.compose.material.icons.rounded.Nfc
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.QrCodeScanner
@@ -125,7 +122,6 @@ private enum class Section(val icon: ImageVector, val hue: Hue, val label: Int) 
     CONNECT(Icons.Rounded.Link, Hue.VIOLET, R.string.nav_connect),
     CONTROLLER(Icons.Rounded.Gamepad, Hue.ROSE, R.string.nav_controller_setup),
     MOTION(Icons.Rounded.Explore, Hue.TEAL, R.string.nav_motion),
-    EXTRAS(Icons.Rounded.Extension, Hue.GOLD, R.string.nav_extras),
     SETTINGS(Icons.Rounded.Settings, Hue.BLUE, R.string.nav_settings_short),
 }
 
@@ -200,8 +196,6 @@ fun HomeScreen(
     sectionIndex: Int = 0,
     onSection: (Int) -> Unit = {},
     motion: (@Composable (wide: Boolean) -> Unit)? = null,
-    amiibo: (@Composable ColumnScope.() -> Unit)? = null,
-    amiiboSummary: String = "",
 ) {
     // Held by the activity: it survives the rebuild that follows a language change.
     val section = Section.entries.getOrElse(sectionIndex) { Section.CONNECT }
@@ -225,7 +219,6 @@ fun HomeScreen(
                         )
                         Section.CONTROLLER -> ControllerPage(wide, controller)
                         Section.MOTION -> motion?.invoke(wide)
-                        Section.EXTRAS -> ExtrasPage(wide, amiibo, amiiboSummary)
                         Section.SETTINGS -> SettingsPage(wide, settings)
                     }
                 }
@@ -657,7 +650,7 @@ private fun SkinCard(style: SkinStyle?, name: String, caption: String?, selected
                     Modifier.align(Alignment.TopEnd).padding(4.dp).size(24.dp).clip(CircleShape)
                         .background(Color.Black.copy(alpha = 0.55f)).clickable(onClick = onDelete),
                     contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Rounded.Close, str(R.string.amiibo_remove), tint = Color.White, modifier = Modifier.size(16.dp)) }
+                ) { Icon(Icons.Rounded.Close, str(R.string.delete), tint = Color.White, modifier = Modifier.size(16.dp)) }
             }
         }
         Column(Modifier.padding(horizontal = 4.dp)) {
@@ -709,17 +702,6 @@ private fun SkinPreviewDialog(skin: DeltaSkin, onDone: (Boolean) -> Unit) {
             }
         }
     }
-}
-
-// ---------------------------------------------------------------- Extras
-
-@Composable
-private fun ExtrasPage(wide: Boolean, amiibo: (@Composable ColumnScope.() -> Unit)?, amiiboSummary: String) {
-    var selected by rememberSaveable { mutableStateOf<String?>("amiibo") }
-    val items = buildList {
-        if (amiibo != null) add(PaneItem("amiibo", Icons.Rounded.Nfc, Hue.GOLD, str(R.string.amiibo_title), amiiboSummary, detail = amiibo))
-    }
-    MasterDetail(items, selected, { selected = it }, wide)
 }
 
 // ---------------------------------------------------------------- Settings

@@ -23,12 +23,6 @@ object Wire {
     const val TYPE_KEYBOARD = 16
     /** Mobilepad extension, over UDP: one motion sample, see [io.github.pedropasinn.mobilepad.motion.MotionSample]. */
     const val TYPE_MOTION = 17
-    /** Amiibo through emuiibo on the Switch sysmodule (TCP): see [io.github.pedropasinn.mobilepad.amiibo.AmiiboProtocol]. */
-    const val TYPE_AMIIBO_LIST_REQUEST = 18
-    const val TYPE_AMIIBO_LIST = 19
-    const val TYPE_AMIIBO_ACTIVATE = 20
-    const val TYPE_AMIIBO_STATUS = 21
-    const val TYPE_AMIIBO_CLEAR = 22
     /** Motion sensor: the controller's current position becomes neutral (angle reset). */
     const val TYPE_MOTION_RECENTER = 23
 

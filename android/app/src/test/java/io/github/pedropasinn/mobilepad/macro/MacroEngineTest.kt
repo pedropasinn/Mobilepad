@@ -123,7 +123,7 @@ class MacroEngineTest {
           "macros": [
             { "name": "Hold", "trigger": { "buttons": ["L3", "R3"] }, "radial": "main" },
             { "name": "Sticky", "trigger": { "buttons": ["BACK", "START"] }, "radial": "sticky" },
-            { "name": "Amiibo", "trigger": { "buttons": ["LB", "RB"] }, "radial": "@amiibo" }
+            { "name": "Live", "trigger": { "buttons": ["LB", "RB"] }, "radial": "@live" }
           ],
           "radials": [
             { "id": "main", "slices": [
@@ -132,7 +132,7 @@ class MacroEngineTest {
             ] },
             { "id": "armi", "slices": [
               { "label": "Spada", "key": "sword", "actions": [ { "keys": ["S"] } ] },
-              { "label": "Amiibo", "submenu": "@amiibo" }
+              { "label": "Live", "submenu": "@live" }
             ] },
             { "id": "sticky", "mode": "STICKY", "slices": [
               { "label": "Uno", "actions": [ { "keys": ["1"] } ] },
@@ -259,9 +259,9 @@ class MacroEngineTest {
     fun `dynamic menu reports the pick path instead of running actions`() = runTest {
         val engine = engine(nested)
         val picks = mutableListOf<RadialPick>()
-        engine.registerDynamicRadial("@amiibo", provider = {
+        engine.registerDynamicRadial("@live", provider = {
             RadialMenu(
-                "@amiibo", Stick.RIGHT, mode = RadialMode.STICKY,
+                "@live", Stick.RIGHT, mode = RadialMode.STICKY,
                 slices = listOf(
                     RadialSlice("Zelda", "📁", key = "zelda", folder = RadialMenu(
                         "zelda", Stick.RIGHT, listOf(RadialSlice("Link", key = "link.bin"), RadialSlice("Zelda", key = "zelda.bin")),
@@ -275,11 +275,11 @@ class MacroEngineTest {
         engine.onInput(pressed(Buttons.LEFT_SHOULDER, Buttons.RIGHT_SHOULDER)); runCurrent()
         engine.onInput(ControllerState.NEUTRAL); runCurrent()
         engine.tapSlice(0)
-        assertEquals(listOf("amiibo", "Zelda"), engine.radial.value?.trail)
+        assertEquals(listOf("live", "Zelda"), engine.radial.value?.trail)
         engine.tapSlice(1)
         assertNull(engine.radial.value)
         assertEquals(listOf("zelda", "zelda.bin"), picks.single().keys)
-        assertEquals("@amiibo", picks.single().menuId)
+        assertEquals("@live", picks.single().menuId)
 
         // Reached through a folder of a saved wheel: the path starts at the dynamic menu.
         assertTrue(engine.openRadial("armi"))

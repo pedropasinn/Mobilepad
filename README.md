@@ -39,7 +39,7 @@
 - **Measured latency** (Galaxy S25 → laptop, touch command → what a game reads, 2,000 presses
   each): USB cable ~5.6 ms median, Bluetooth ~9 ms median, no presses lost. Details in
   [Measured results](#measured-results).
-- **Home** with a bottom dock (Connect, Controller, Motion, Extras, Settings); *Search* lists companions
+- **Home** with a bottom dock (Connect, Controller, Motion, Settings); *Search* lists companions
   and consoles on the local network, QR code and `IP:port` still work.
 - **Layout editor**: drag, resize, change the opacity of or hide any part; landscape and portrait are
   saved separately (orientation: landscape, reversed, auto-rotate or a Game Boy-style vertical
@@ -144,25 +144,6 @@ phone into left-stick input, for games without motion controls; the two exclude 
 sensor is on, two buttons pick the axis convention per game: 🏎 for Mario Kart (tilt steering) and
 🎩 for Super Mario Odyssey (Cappy throws). 📳 turns the phone's vibration for the game's rumble on
 or off (companions and Bluetooth; the Switch does not report rumble for virtual controllers).
-
-#### Amiibo
-
-With [emuiibo](https://github.com/XorTroll/emuiibo) also installed on the Switch, the app can put an
-amiibo on a virtual NFC reader: tap **NFC** on the controller screen (or map the **⚡ amiibo** wheel
-to any combo in the macro editor) and pick one.
-
-- *Phone*: `.bin` dumps imported in the app's *Amiibo* section (single files, or a folder
-  whose sub-folders become groups). The first time one is used, the sysmodule creates a virtual amiibo
-  for it in `emuiibo/amiibo/Mobilepad/` (only its id and UID are sent; saves stay on the console).
-- *Switch*: the virtual amiibo already in `sdmc:/emuiibo/amiibo`, with their folders.
-- *Remove* takes the amiibo off the reader.
-
-The first time, emuiibo emulation is switched on for you; a game that was already open has to be
-restarted once (the app says so), because emuiibo only intercepts games started with emulation on.
-
-> **No amiibo files are included or distributed.** Mobilepad only reads dumps you make yourself
-> from figures you own (or virtual amiibo you already set up in emuiibo). Do not ask for, share or
-> publish amiibo dumps in this project's issues or discussions.
 
 See [switch-sysmodule/README.md](switch-sysmodule/README.md) for sleep handling, memory use and logs.
 It only runs on consoles with custom firmware: on a stock Switch use the Bluetooth route below,
@@ -279,8 +260,6 @@ tools/            Helper scripts
   [HiddenApiBypass](https://github.com/LSPosed/AndroidHiddenApiBypass) (Apache‑2.0) – Bluetooth calls for the Switch.
 - [ZXing Android Embedded](https://github.com/journeyapps/zxing-android-embedded) (Apache‑2.0) – QR scanner.
 - [QRCoder](https://github.com/codebude/QRCoder) (MIT) – QR code in the companion.
-- [emuiibo](https://github.com/XorTroll/emuiibo) (used through its IPC service, not bundled) –
-  amiibo emulation on the Switch.
 - [libnx](https://github.com/switchbrew/libnx) (ISC) – Switch sysmodule; the HDLS virtual controller
   approach is the one used by [sys-botbase](https://github.com/olliz0r/sys-botbase) and
   [MissionControl](https://github.com/ndeadly/MissionControl).
@@ -290,5 +269,5 @@ Mobilepad was developed by pedropasinn with the help of AI tools, including Anth
 ## License
 
 [MIT](LICENSE) for the code. The license does not cover the Mobilepad name and logo.
-Nintendo Switch, Joy-Con and amiibo are trademarks of Nintendo; Xbox is a trademark of Microsoft;
+Nintendo Switch and Joy-Con are trademarks of Nintendo; Xbox is a trademark of Microsoft;
 other names belong to their owners. Mobilepad is not affiliated with or endorsed by them.

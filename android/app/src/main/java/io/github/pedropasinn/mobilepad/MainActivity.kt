@@ -43,9 +43,6 @@ import com.journeyapps.barcodescanner.ScanOptions
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import io.github.pedropasinn.mobilepad.amiibo.AmiiboController
-import io.github.pedropasinn.mobilepad.amiibo.AmiiboLibrary
-import io.github.pedropasinn.mobilepad.amiibo.AmiiboMenu
 import io.github.pedropasinn.mobilepad.bt.BluetoothGamepad
 import io.github.pedropasinn.mobilepad.bt.BluetoothKeepAliveService
 import io.github.pedropasinn.mobilepad.bt.GenericGamepadProfile
@@ -86,8 +83,6 @@ class MainActivity : ComponentActivity() {
     private lateinit var bluetooth: BluetoothGamepad
     private lateinit var macros: MacroEngine
     private lateinit var motion: MotionController
-    private lateinit var amiiboLibrary: AmiiboLibrary
-    private lateinit var amiibo: AmiiboController
 
     private var showPad by mutableStateOf(false)
     /** A layout preset asked for over ADB (`--es preset NINTENDO_SWITCH`), applied once the screen size is known. */
@@ -135,19 +130,6 @@ class MainActivity : ComponentActivity() {
                 previewSkinId = it.dir.name
             }
         }
-    }
-    private val amiiboFiles = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        if (uris.isNotEmpty()) lifecycleScope.launch { reportImport(amiiboLibrary.importFiles(contentResolver, uris)) }
-    }
-    private val amiiboFolder = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
-        if (tree != null) lifecycleScope.launch { reportImport(amiiboLibrary.importTree(contentResolver, tree)) }
-    }
-
-    private fun reportImport(result: AmiiboLibrary.ImportResult) {
-        toast(
-            str(R.string.amiibo_imported, result.added) +
-                if (result.skipped > 0) " · " + str(R.string.amiibo_skipped, result.skipped) else "",
-        )
     }
 
     private val scanner = registerForActivityResult(ScanContract()) { result ->
@@ -241,14 +223,6 @@ class MainActivity : ComponentActivity() {
             bluetooth.sendMotion(sample)
         }
 
-        // Amiibo wheel for the Switch sysmodule: a dynamic radial menu, mappable to any combo.
-        amiiboLibrary = AmiiboLibrary(filesDir)
-        amiibo = AmiiboController(amiiboLibrary, connection::sendControl)
-        macros.registerDynamicRadial(AmiiboMenu.ID, amiibo::menu, amiibo::onPick)
-        lifecycleScope.launch { amiiboLibrary.load() }
-        lifecycleScope.launch { connection.hostMessages.collect(amiibo::onHostMessage) }
-        lifecycleScope.launch { amiibo.messages.collect(::toast) }
-
         // The screen stays on only on the controller; elsewhere the phone locks as usual.
         rumbleOn = prefs.rumble
         orientation = prefs.orientation
@@ -311,8 +285,6 @@ class MainActivity : ComponentActivity() {
                 }
                 // Stick moves reach the PC as soon as the screen samples them (not once per frame).
                 io.github.pedropasinn.mobilepad.ui.TouchDispatch.unbuffered = status is ConnectionStatus.Connected
-                amiibo.available = status is ConnectionStatus.Connected &&
-                    status.pcOs.startsWith("Switch") && "Mobilepad" in status.pcOs
                 if (status is ConnectionStatus.Failed) toast(str(R.string.connection_lost, status.reason))
             }
         }
@@ -405,7 +377,6 @@ class MainActivity : ComponentActivity() {
             val builtInName = str(skin.nameRes)
             val padStyle = activeDelta?.let { io.github.pedropasinn.mobilepad.ui.rememberDeltaStyle(it) }
                 ?: io.github.pedropasinn.mobilepad.ui.builtInStyle(skin, builtInName)
-            val amiiboEntries by amiiboLibrary.entries.collectAsState()
             val radial by macros.radial.collectAsState()
             val motionSettings by motion.settings.collectAsState()
             if (showMacros && showJson) {
@@ -470,9 +441,6 @@ class MainActivity : ComponentActivity() {
                         prefs.rumble = rumbleOn
                         if (!rumbleOn) vibrator()?.cancel()
                     },
-                    onAmiibo = if ((status as? ConnectionStatus.Connected)?.pcOs?.startsWith("Switch") == true) {
-                        { macros.openRadial(AmiiboMenu.ID) }
-                    } else null,
                     macroConfig = macroConfig,
                     onEditMacros = { showMacros = true },
                     onOpenWheel = { id -> macros.openRadial(id) },
@@ -575,15 +543,6 @@ class MainActivity : ComponentActivity() {
                     sectionIndex = homeSection,
                     onSection = { homeSection = it },
                     motion = { wide -> io.github.pedropasinn.mobilepad.ui.MotionPage(motion, wide) },
-                    amiibo = {
-                        io.github.pedropasinn.mobilepad.ui.AmiiboCard(
-                            amiiboLibrary,
-                            onImportFiles = { amiiboFiles.launch(arrayOf("application/octet-stream", "*/*")) },
-                            onImportFolder = { amiiboFolder.launch(null) },
-                            onDelete = { entry -> lifecycleScope.launch { amiiboLibrary.delete(entry) } },
-                        )
-                    },
-                    amiiboSummary = if (amiiboEntries.isEmpty()) str(R.string.amiibo_none) else str(R.string.amiibo_count, amiiboEntries.size),
                 )
             }
         }
