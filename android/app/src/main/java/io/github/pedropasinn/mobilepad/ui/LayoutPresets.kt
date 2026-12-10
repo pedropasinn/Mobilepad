@@ -146,6 +146,7 @@ object PadGeometry {
  */
 enum class LayoutPreset(val title: Int, val caption: Int, private val menusName: String? = null) {
     DEFAULT(R.string.preset_default, R.string.preset_default_caption),
+    MONITOR(R.string.preset_monitor, R.string.preset_monitor_caption),
     RETRO(R.string.preset_retro, R.string.preset_retro_caption),
     RACING(R.string.preset_racing, R.string.preset_racing_caption),
     LEFTY(R.string.preset_lefty, R.string.preset_lefty_caption),
@@ -168,6 +169,7 @@ enum class LayoutPreset(val title: Int, val caption: Int, private val menusName:
         val b = PresetBuilder(PadGeometry.defaults(w, h, portrait))
         when (this) {
             DEFAULT -> Unit
+            MONITOR -> if (portrait) b.hide(PadPart.WORDMARK) else monitor(b, w, h)
             RETRO -> if (portrait) retroPortrait(b, w) else retroLandscape(b, w, h)
             RACING -> if (portrait) racingPortrait(b, w) else racingLandscape(b, w, h)
             LEFTY -> lefty(b, w)
@@ -467,6 +469,50 @@ private fun nintendoSwitch(b: PresetBuilder, w: Float, h: Float, portrait: Boole
     b.put(PadPart.RSTICK, right, rstickTop + rstick / 2, fit(PadPart.RSTICK, rstick))
     val face = min(min(col, b.box(PadPart.FACE).w), rstickTop - shoulderBottom - 20f)
     b.put(PadPart.FACE, right, (shoulderBottom + rstickTop) / 2, fit(PadPart.FACE, face))
+}
+
+/**
+ * Eyes on the monitor: every control is found by feel. Shoulders stacked in the top corners, where
+ * a thumb slides up the edge; stick and A/B/X/Y large and inside the thumbs' reach from the bottom
+ * corners; D-pad and right stick just inside them; stick clicks next to the triggers. The middle
+ * keeps HOME and the system buttons; the connection shows on HOME's ring and, when it drops, in
+ * [ConnectionBanner] with a vibration. Chosen over a compact layout with a status strip, see
+ * docs/design/README.md.
+ */
+private fun monitor(b: PresetBuilder, w: Float, h: Float) {
+    b.hide(PadPart.WORDMARK)
+    val m = 10f
+    // Shoulders: 10% larger than the built-in ones, one under the other.
+    val sh = 1.1f
+    val sw = 96f * sh
+    val shh = 50f * sh
+    val gap = 8f
+    val top = m + shh / 2
+    val second = top + shh + gap
+    val shoulderBottom = second + shh / 2
+    b.put(PadPart.LT, m + sw / 2, top, sh)
+    b.put(PadPart.LB, m + sw / 2, second, sh)
+    b.put(PadPart.RT, w - m - sw / 2, top, sh)
+    b.put(PadPart.RB, w - m - sw / 2, second, sh)
+    // Stick clicks: in the top row, inside the triggers.
+    b.put(PadPart.L3, m + sw + 12f + 23f, top)
+    b.put(PadPart.R3, w - m - sw - 12f - 23f, top)
+
+    // Left stick at its built-in size, low in the corner; D-pad smaller, just inside it.
+    val stick = b.box(PadPart.LSTICK).w
+    val stickLeft = 40f
+    val stickTop = max(shoulderBottom + 24f, h - 36f - stick)
+    b.put(PadPart.LSTICK, stickLeft + stick / 2, stickTop + stick / 2)
+    val dpad = stick * 0.6f
+    b.put(PadPart.DPAD, stickLeft + stick + 16f + dpad / 2, h - 12f - dpad / 2, dpad / b.box(PadPart.DPAD).w)
+
+    // A/B/X/Y: larger buttons (up to 68 dp each) under the right shoulders; right stick inside them.
+    val face = min(h * 0.17f, 68f) * 3
+    val faceTop = max(shoulderBottom + 14f, h - 36f - face)
+    val faceLeft = w - m - 8f - face
+    b.put(PadPart.FACE, faceLeft + face / 2, faceTop + face / 2, face / b.box(PadPart.FACE).w)
+    val rstick = stick * 0.6f
+    b.put(PadPart.RSTICK, faceLeft - 16f - rstick / 2, h - 12f - rstick / 2, rstick / b.box(PadPart.RSTICK).w)
 }
 
 /** Mirror image: movement on the right, buttons on the left. MENU and the centre stay put. */

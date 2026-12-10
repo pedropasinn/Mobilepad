@@ -255,6 +255,8 @@ fun ControllerScreen(
                     onDone = { selectedPart = null; onEditLayoutDone() },
                 )
             }
+            // The player looks at the monitor: a dropped link is said in the middle and felt.
+            if (!editingLayout) ConnectionBanner(statusKind, status)
             // Above the black layer: the wheel must stay visible in OLED mode.
             radial?.let {
                 Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.78f)))

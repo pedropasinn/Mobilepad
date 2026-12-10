@@ -380,4 +380,10 @@
     <string name="setup_share">分享連結</string>
     <string name="setup_copy">複製</string>
     <string name="setup_copied">連結已複製</string>
+    <string name="preset_monitor">盯著顯示器</string>
+    <string name="preset_monitor_caption">大按鍵都在拇指可及範圍內，肩鍵在角落上下排列</string>
+    <string name="banner_reconnecting">正在重新連線…</string>
+    <string name="banner_lost">連線已中斷</string>
+    <string name="banner_back">已重新連線</string>
+    <string name="banner_hint_error">按 HOME 開啟選單重新連線</string>
 </resources>

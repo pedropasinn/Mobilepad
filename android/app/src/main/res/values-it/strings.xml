@@ -380,4 +380,10 @@
     <string name="setup_share">Condividi link</string>
     <string name="setup_copy">Copia</string>
     <string name="setup_copied">Link copiato</string>
+    <string name="preset_monitor">Occhi sul monitor</string>
+    <string name="preset_monitor_caption">Comandi grandi alla portata dei pollici, dorsali impilati negli angoli</string>
+    <string name="banner_reconnecting">Riconnessione…</string>
+    <string name="banner_lost">Connessione persa</string>
+    <string name="banner_back">Di nuovo connesso</string>
+    <string name="banner_hint_error">Apri il menu con HOME per riconnetterti</string>
 </resources>
