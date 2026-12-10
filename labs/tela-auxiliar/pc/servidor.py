@@ -51,6 +51,15 @@ def janela_ativa():
     try: return json.loads(sh('hyprctl', 'activewindow', '-j').stdout or '{}').get('address')
     except ValueError: return None
 
+def janela_principal(info, tinha, aux, antes):
+    """Entre as janelas que o programa abriu (as de info que não estavam em tinha), a principal:
+    a que não foi para o monitor virtual (aux). Devolve (endereço ou None, pôr em tela cheia?):
+    lançado da biblioteca de jogos (ES-DE), o jogo precisa cobri-la, senão ela fica por cima."""
+    novas = sorted(e for e in info if e not in tinha and e != aux)
+    if not novas: return None, False
+    p = novas[0]
+    return p, info.get(antes, {}).get('class') == 'es-de' and not info[p].get('fullscreen')
+
 def pct(v, p):
     if not v: return None
     s = sorted(v); return round(s[min(len(s) - 1, int(len(s) * p / 100))], 2)
@@ -118,10 +127,9 @@ def main():
             # A janela principal do programa (a do jogo) fica com o foco. Devolver o foco a quem
             # lançou deixava a biblioteca de jogos, já escurecida, por cima do emulador.
             info = {c['address']: c for c in json.loads(sh('hyprctl', 'clients', '-j').stdout)}
-            principais = sorted(e for e in info if e not in tinha and e != nova)
-            if principais:
-                p = principais[0]
-                if info.get(antes, {}).get('class') == 'es-de' and not info[p].get('fullscreen'):
+            p, tela_cheia = janela_principal(info, tinha, nova, antes)
+            if p:
+                if tela_cheia:
                     hypr_eval(f"hl.dispatch(hl.dsp.window.fullscreen({{ window = 'address:{p}' }}))"); time.sleep(0.4)
                 print('foco no programa:', p, hypr_eval(f'hl.dispatch(hl.dsp.focus({{ window = "address:{p}" }}))'), flush=True)
                 antes = None
