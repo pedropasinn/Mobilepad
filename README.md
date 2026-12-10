@@ -20,6 +20,12 @@
   <img src="docs/images/controller.png" width="720" alt="Controller screen">
 </p>
 
+<p align="center">
+  <a href="docs/video/mobilepad-lancamento.mp4"><img src="docs/video/poster.jpg" width="720" alt="Launch video"></a><br>
+  <a href="docs/video/mobilepad-lancamento.mp4">▶ Launch video</a> (90 s, in Portuguese; made with Remotion, source in
+  <a href="video-lancamento/">video-lancamento/</a>)
+</p>
+
 ## Features
 
 - **Three ways to connect**
@@ -59,6 +65,13 @@
   optional turbo; radial menus with icons and coloured slices, chosen with a stick.
 - **Physical controller passthrough**: a controller plugged into the phone is merged with the touch
   controls. **Rumble and player index** are forwarded from the game to the phone.
+- **Start games from the phone**: the controller menu lists what the PC offers (a game library, each
+  game); one tap starts it on the PC and switches the controller to that game's layout. The list is a
+  file on the PC, so the phone can only pick from it ([pc-companion/README.md](pc-companion/README.md)).
+- **Second screen in the controller** (experimental; Linux with Hyprland): layouts with a screen
+  area that shows a window from the PC and sends touches back, for the lower screen of DS and 3DS
+  emulators or a Mario Kart Wii race panel, over the cable or Wi‑Fi
+  ([labs/tela-auxiliar/](labs/tela-auxiliar/README.md)).
 - **Dark and OLED black themes**; layouts adapt to phones, tablets and Android handhelds.
 - **Mobilepad Lab**: latency per stage, multi-button, analog, throughput, reliability and reconnect
   tests, run from the companion ([labs/README.md](labs/README.md), see below).
@@ -249,7 +262,8 @@ pc-companion/     PC companion (C#, .NET 8)
 switch-sysmodule/ Atmosphère sysmodule (C, libnx): virtual Pro Controller over Wi‑Fi
 ios/              iPhone/iPad app (SwiftUI), Wi‑Fi only
 labs/             Mobilepad Lab: spec, audit and results
-docs/             Protocol specification, images, Dolphin profiles
+docs/             Protocol specification, images, launch video, Dolphin profiles
+video-lancamento/ Launch video source (Remotion) and its synthesised soundtrack
 tools/            Helper scripts
 ```
 
