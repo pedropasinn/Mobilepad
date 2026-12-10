@@ -73,6 +73,10 @@ android {
     testOptions {
         // android.util.Log and friends return defaults in JVM unit tests
         unitTests.isReturnDefaultValues = true
+        // Robolectric (screenshot tests in ui/screens) needs the app's resources.
+        unitTests.isIncludeAndroidResources = true
+        // Roborazzi without its Gradle plugin: always write the images (to app/build/design/).
+        unitTests.all { it.systemProperty("roborazzi.test.record", "true") }
     }
 
     compileOptions {
@@ -109,4 +113,10 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
     testImplementation("org.json:json:20240303")
+    // Screenshots of the real composables on the JVM (no device): ./gradlew testDebugUnitTest --tests '*Screenshots*'
+    testImplementation("org.robolectric:robolectric:4.16")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.46.1")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.46.1")
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }

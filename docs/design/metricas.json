@@ -1,0 +1,217 @@
+{
+ "A": {
+  "texto_aviso_sp": 18,
+  "aviso_sem_olhar": "vibração na queda e na volta",
+  "proposta": "A · Polegares (MONITOR + painel e vibração)",
+  "contraste_icone_pior_skin": 9.4,
+  "contraste_aviso_pior_skin": 16.5,
+  "telas": [
+   {
+    "folga_multitoque_min_mm": 2.7,
+    "espaco_livre_centro_pct": 15.8,
+    "alcance_mm": {
+     "rb": 49.9,
+     "dpad": 50.1,
+     "r3": 64.9,
+     "rt": 60.5,
+     "lstick": 28.8,
+     "face": 30.4,
+     "lb": 49.9,
+     "l3": 64.9,
+     "lt": 60.5,
+     "rstick": 48.9
+    },
+    "no_alcance_confortavel": "10/10",
+    "alvo_min_mm": 7.4,
+    "alcance_max_mm": 64.9,
+    "alvo_min_parte": "dpad",
+    "botao_face_mm": 11.2,
+    "tela_dp": "832x384",
+    "folgas_mm": {
+     "face-rstick": 2.8,
+     "lstick-l3": 21.7,
+     "face-r3": 15.8,
+     "face-rb": 4.2,
+     "lstick-lb": 10.1,
+     "lstick-dpad": 2.7
+    },
+    "espaco_livre_4x3_pct": 9.6
+   },
+   {
+    "folga_multitoque_min_mm": 2.7,
+    "espaco_livre_centro_pct": 15.1,
+    "alcance_mm": {
+     "rb": 49.9,
+     "dpad": 50.1,
+     "r3": 64.9,
+     "rt": 60.5,
+     "lstick": 28.8,
+     "face": 30.4,
+     "lb": 49.9,
+     "l3": 64.9,
+     "lt": 60.5,
+     "rstick": 48.9
+    },
+    "no_alcance_confortavel": "10/10",
+    "alvo_min_mm": 7.4,
+    "alcance_max_mm": 64.9,
+    "alvo_min_parte": "dpad",
+    "botao_face_mm": 11.2,
+    "tela_dp": "802x384",
+    "folgas_mm": {
+     "face-rstick": 2.8,
+     "lstick-l3": 21.7,
+     "face-r3": 15.8,
+     "face-rb": 4.2,
+     "lstick-lb": 10.1,
+     "lstick-dpad": 2.7
+    },
+    "espaco_livre_4x3_pct": 10
+   }
+  ]
+ },
+ "B": {
+  "texto_aviso_sp": 13,
+  "aviso_sem_olhar": "nenhum",
+  "proposta": "B · Faixa (COMPACT + pílula de estado)",
+  "contraste_icone_pior_skin": 1.1,
+  "contraste_aviso_pior_skin": 1,
+  "telas": [
+   {
+    "folga_multitoque_min_mm": 0.5,
+    "espaco_livre_centro_pct": 18.5,
+    "alcance_mm": {
+     "rb": 52.8,
+     "dpad": 38.1,
+     "r3": 8.2,
+     "rt": 48.4,
+     "lstick": 31.6,
+     "face": 33.2,
+     "lb": 52.8,
+     "l3": 8.2,
+     "lt": 48.4,
+     "rstick": 40.8
+    },
+    "no_alcance_confortavel": "8/10",
+    "alvo_min_mm": 5.9,
+    "alcance_max_mm": 52.8,
+    "alvo_min_parte": "dpad",
+    "botao_face_mm": 7.4,
+    "tela_dp": "832x384",
+    "folgas_mm": {
+     "face-rstick": 2.7,
+     "lstick-l3": 7.3,
+     "face-r3": 9.3,
+     "face-rb": 4,
+     "lstick-lb": 6,
+     "lstick-dpad": 0.5
+    },
+    "espaco_livre_4x3_pct": 18.1
+   },
+   {
+    "folga_multitoque_min_mm": 0.5,
+    "espaco_livre_centro_pct": 17.3,
+    "alcance_mm": {
+     "rb": 52.8,
+     "dpad": 38.1,
+     "r3": 8.2,
+     "rt": 48.4,
+     "lstick": 31.6,
+     "face": 33.2,
+     "lb": 52.8,
+     "l3": 8.2,
+     "lt": 48.4,
+     "rstick": 40.8
+    },
+    "no_alcance_confortavel": "8/10",
+    "alvo_min_mm": 5.9,
+    "alcance_max_mm": 52.8,
+    "alvo_min_parte": "dpad",
+    "botao_face_mm": 7.4,
+    "tela_dp": "802x384",
+    "folgas_mm": {
+     "face-rstick": 2.7,
+     "lstick-l3": 7.3,
+     "face-r3": 9.3,
+     "face-rb": 4,
+     "lstick-lb": 6,
+     "lstick-dpad": 0.5
+    },
+    "espaco_livre_4x3_pct": 16
+   }
+  ]
+ },
+ "modelo": {
+  "polegar": "pivô no canto inferior de cada lado; faixa confortável 25.0\u201365.0 mm",
+  "aparelho": "Galaxy S25 em paisagem, 2340x1080 px, densidade 2,8125, 1 dp = 0.1717 mm",
+  "alvo_minimo_recomendado_mm": 9,
+  "contraste_minimo_wcag_aa": 4.5
+ },
+ "referencia": {
+  "proposta": "Referência · layout padrão atual",
+  "telas": [
+   {
+    "folga_multitoque_min_mm": 0.7,
+    "espaco_livre_centro_pct": 11,
+    "alcance_mm": {
+     "rb": 66.1,
+     "dpad": 47.7,
+     "r3": 10.2,
+     "rt": 60.5,
+     "lstick": 39.5,
+     "face": 41.6,
+     "lb": 66.1,
+     "l3": 10.2,
+     "lt": 60.5,
+     "rstick": 51
+    },
+    "no_alcance_confortavel": "6/10",
+    "alvo_min_mm": 7.4,
+    "alcance_max_mm": 66.1,
+    "alvo_min_parte": "dpad",
+    "botao_face_mm": 9.2,
+    "tela_dp": "832x384",
+    "folgas_mm": {
+     "face-rstick": 3.4,
+     "lstick-l3": 9.2,
+     "face-r3": 11.6,
+     "face-rb": 5,
+     "lstick-lb": 7.4,
+     "lstick-dpad": 0.7
+    },
+    "espaco_livre_4x3_pct": 5.6
+   },
+   {
+    "folga_multitoque_min_mm": 0.7,
+    "espaco_livre_centro_pct": 10.6,
+    "alcance_mm": {
+     "rb": 66.1,
+     "dpad": 47.7,
+     "r3": 10.2,
+     "rt": 60.5,
+     "lstick": 39.5,
+     "face": 41.6,
+     "lb": 66.1,
+     "l3": 10.2,
+     "lt": 60.5,
+     "rstick": 51
+    },
+    "no_alcance_confortavel": "6/10",
+    "alvo_min_mm": 7.4,
+    "alcance_max_mm": 66.1,
+    "alvo_min_parte": "dpad",
+    "botao_face_mm": 9.2,
+    "tela_dp": "802x384",
+    "folgas_mm": {
+     "face-rstick": 3.4,
+     "lstick-l3": 9.2,
+     "face-r3": 11.6,
+     "face-rb": 5,
+     "lstick-lb": 7.4,
+     "lstick-dpad": 0.7
+    },
+    "espaco_livre_4x3_pct": 5.6
+   }
+  ]
+ }
+}

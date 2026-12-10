@@ -164,6 +164,8 @@ fun ControllerScreen(
     /** Programs the PC offers to start, listed in the menu (empty hides the tab). */
     pcLaunchers: List<io.github.pedropasinn.mobilepad.net.PcLauncher> = emptyList(),
     onPcLaunch: (io.github.pedropasinn.mobilepad.net.PcLauncher) -> Unit = {},
+    /** Panel and vibration when a link that was up drops ([ConnectionBanner]). */
+    connectionBanner: Boolean = true,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     // Back never leaves the controller by accident mid-game: it opens the pause menu, where
@@ -256,7 +258,7 @@ fun ControllerScreen(
                 )
             }
             // The player looks at the monitor: a dropped link is said in the middle and felt.
-            if (!editingLayout) ConnectionBanner(statusKind, status)
+            if (connectionBanner && !editingLayout) ConnectionBanner(statusKind, status)
             // Above the black layer: the wheel must stay visible in OLED mode.
             radial?.let {
                 Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.78f)))

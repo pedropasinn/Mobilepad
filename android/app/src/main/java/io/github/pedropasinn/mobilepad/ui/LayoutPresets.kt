@@ -498,12 +498,13 @@ private fun monitor(b: PresetBuilder, w: Float, h: Float) {
     b.put(PadPart.L3, m + sw + 12f + 23f, top)
     b.put(PadPart.R3, w - m - sw - 12f - 23f, top)
 
-    // Left stick at its built-in size, low in the corner; D-pad smaller, just inside it.
+    // Left stick at its built-in size, low in the corner; D-pad just inside it, each arm at least
+    // 42 dp (≈ 7 mm on a Galaxy S25) so it is found without looking.
     val stick = b.box(PadPart.LSTICK).w
     val stickLeft = 40f
     val stickTop = max(shoulderBottom + 24f, h - 36f - stick)
     b.put(PadPart.LSTICK, stickLeft + stick / 2, stickTop + stick / 2)
-    val dpad = stick * 0.6f
+    val dpad = max(stick * 0.8f, 126f)
     b.put(PadPart.DPAD, stickLeft + stick + 16f + dpad / 2, h - 12f - dpad / 2, dpad / b.box(PadPart.DPAD).w)
 
     // A/B/X/Y: larger buttons (up to 68 dp each) under the right shoulders; right stick inside them.
