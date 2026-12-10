@@ -227,8 +227,8 @@
     <string name="ex_save">Salva</string>
     <string name="ex_reload">Ricarica</string>
     <string name="ex_menu">Menu</string>
-    <string name="pad_menu">Menu</string>
     <string name="pad_menu_title">Menu</string>
+    <string name="home_hint">Tocca la casetta per il menu; tienila premuta per premere Home sul PC.</string>
     <string name="menu_recenter">Ricentra</string>
     <string name="menu_resume">Riprendi</string>
     <string name="menu_rumble">Vibrazione</string>
@@ -286,7 +286,7 @@
     <string name="part_lb">Dorsale sinistro</string>
     <string name="part_rb">Dorsale destro</string>
     <string name="part_rt">Grilletto destro</string>
-    <string name="part_menu">Menu e stato</string>
+    <string name="part_menu">Home e ricentra</string>
     <string name="part_system">Tasti di sistema</string>
     <string name="part_wordmark">Logo</string>
     <string name="part_lstick">Levetta sinistra</string>

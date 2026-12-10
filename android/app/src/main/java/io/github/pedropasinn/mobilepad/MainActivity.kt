@@ -453,6 +453,9 @@ class MainActivity : ComponentActivity() {
                     onClose = { showMacros = false },
                 )
             } else if (showPad) {
+                androidx.compose.runtime.LaunchedEffect(Unit) {
+                    if (!prefs.homeHintShown) { prefs.homeHintShown = true; toast(str(R.string.home_hint)) }
+                }
                 ControllerScreen(
                     input = input,
                     status = statusText,

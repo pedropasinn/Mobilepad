@@ -227,8 +227,8 @@
     <string name="ex_save">Salvar</string>
     <string name="ex_reload">Recarregar</string>
     <string name="ex_menu">Menu</string>
-    <string name="pad_menu">Menu</string>
     <string name="pad_menu_title">Menu</string>
+    <string name="home_hint">Toque na casinha para abrir o menu; segure para apertar Home no PC.</string>
     <string name="menu_recenter">Recentralizar</string>
     <string name="menu_resume">Continuar</string>
     <string name="menu_rumble">Vibração</string>
@@ -286,7 +286,7 @@
     <string name="part_lb">Ombro esquerdo</string>
     <string name="part_rb">Ombro direito</string>
     <string name="part_rt">Gatilho direito</string>
-    <string name="part_menu">Menu e status</string>
+    <string name="part_menu">Home e recentralizar</string>
     <string name="part_system">Botões de sistema</string>
     <string name="part_wordmark">Logotipo</string>
     <string name="part_lstick">Analógico esquerdo</string>

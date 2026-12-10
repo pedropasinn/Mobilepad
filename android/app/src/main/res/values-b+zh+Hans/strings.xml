@@ -227,8 +227,8 @@
     <string name="ex_save">保存</string>
     <string name="ex_reload">换弹</string>
     <string name="ex_menu">菜单</string>
-    <string name="pad_menu">Menu</string>
     <string name="pad_menu_title">菜单</string>
+    <string name="home_hint">轻点房子按钮打开菜单；长按则在电脑上按下 Home。</string>
     <string name="menu_recenter">重新居中</string>
     <string name="menu_resume">继续</string>
     <string name="menu_rumble">振动</string>
@@ -286,7 +286,7 @@
     <string name="part_lb">左肩键</string>
     <string name="part_rb">右肩键</string>
     <string name="part_rt">右扳机</string>
-    <string name="part_menu">菜单与状态</string>
+    <string name="part_menu">主页与回正</string>
     <string name="part_system">系统按键</string>
     <string name="part_wordmark">标志</string>
     <string name="part_lstick">左摇杆</string>

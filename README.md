@@ -73,13 +73,18 @@ its window. Em português: [docs/COMO-CONFIGURAR.md](docs/COMO-CONFIGURAR.md).
   [Measured results](#measured-results).
 - **Home** with a bottom dock (Connect, Controller, Motion, Settings); *Search* lists companions
   and consoles on the local network, QR code and `IP:port` still work.
-- **Layout editor**: drag, resize, change the opacity of or hide any part; landscape and portrait are
+- **HOME is the menu button**: a tap opens the in-game menu, a hold presses Home/Guide on the PC.
+  A lit ring around it shows the connection: orange by cable, teal over Wi‑Fi, blue over Bluetooth,
+  pulsing while it connects, red when it dropped.
+- **Layout editor**: drag, resize, change the opacity of or hide any part (a hidden part leaves the
+  screen and comes back from the editor's **+** list); landscape and portrait are
   saved separately (orientation: landscape, reversed, auto-rotate or a Game Boy-style vertical
   layout). Optional floating stick that centres where the thumb lands.
 - **Custom buttons**: name, icon, output and size; a button can latch after a 0.25 s hold (a tap
   stays an ordinary press), with a vibration when it locks and releases.
-- **Presets**, including a ready-made **Mario Kart Wii** layout (icon buttons, latching gas pedal,
+- **Presets**, including ready-made **Mario Kart Wii** and **Mario Kart 8 Deluxe** layouts (icon buttons, latching gas pedal,
   floating stick). Two layouts at hand: swap race ⇄ menus from the quick menu or a custom swap button.
+  A preset the PC asks for keeps the edits made to it.
 - **Skins**: built-in skins with per-button face colours, plus imported Delta skins (`.deltaskin`).
 - **Button names** per console: Auto, Xbox, PlayStation (symbols in their colours) or Nintendo.
 - **Game profiles** keep skin, layouts, button names, remap, macros and motion together; edits are

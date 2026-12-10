@@ -146,6 +146,11 @@ class Prefs(context: Context) {
         get() = prefs.getBoolean(KEY_MOTION_HINT, false)
         set(value) = prefs.edit().putBoolean(KEY_MOTION_HINT, value).apply()
 
+    /** The hint on HOME (tap for the menu, hold for Home on the PC) was shown once. */
+    var homeHintShown: Boolean
+        get() = prefs.getBoolean(KEY_HOME_HINT, false)
+        set(value) = prefs.edit().putBoolean(KEY_HOME_HINT, value).apply()
+
     /** The first-launch introduction was seen (finished or skipped). */
     var onboardingDone: Boolean
         get() = prefs.getBoolean(KEY_ONBOARDING, false)
@@ -167,6 +172,7 @@ class Prefs(context: Context) {
         const val KEY_DELTA_SKIN = "delta_skin"
         const val KEY_LANGUAGE = "language"
         const val KEY_MOTION_HINT = "motion_hint"
+        const val KEY_HOME_HINT = "home_hint_shown"
         const val KEY_RUMBLE = "rumble"
         const val KEY_MOTION = "motion"
         const val KEY_ORIGINAL_CLASS = "original_device_class"
