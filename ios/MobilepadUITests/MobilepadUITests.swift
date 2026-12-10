@@ -19,14 +19,19 @@ final class MobilepadUITests: XCTestCase {
         return app
     }
 
+    /// Pictures are a by-product: a slow simulator can time out on a screenshot, which must not fail the test.
     private func shot(_ name: String) {
-        let screenshot = XCUIScreen.main.screenshot()
-        try? FileManager.default.createDirectory(atPath: shots, withIntermediateDirectories: true)
-        try? screenshot.pngRepresentation.write(to: URL(fileURLWithPath: "\(shots)/\(name).png"))
-        let attachment = XCTAttachment(screenshot: screenshot)
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
+        let options = XCTExpectedFailure.Options()
+        options.isStrict = false
+        XCTExpectFailure("screenshot timed out", options: options) {
+            let screenshot = XCUIScreen.main.screenshot()
+            try? FileManager.default.createDirectory(atPath: shots, withIntermediateDirectories: true)
+            try? screenshot.pngRepresentation.write(to: URL(fileURLWithPath: "\(shots)/\(name).png"))
+            let attachment = XCTAttachment(screenshot: screenshot)
+            attachment.name = name
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
     }
 
     func testFirstRunGuideConnectAndPlay() {

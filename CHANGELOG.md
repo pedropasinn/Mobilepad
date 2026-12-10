@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Layout preset: Mario Kart 8 Deluxe (Switch emulators): steering stick, locking accelerator, drift,
+  item, rear view, brake and pause. Its MENUS button switches to the Nintendo Switch layout: a preset
+  the PC asks for can bring the layout its MENUS button goes to.
+- The layout picker tells presets apart by their extra buttons too.
+
 ## 0.2.1 – 2026-12-10
 
 - Wi-Fi: the app remembers the computers it has connected to and lists them on the Wi-Fi entry, so

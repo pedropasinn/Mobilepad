@@ -9,6 +9,8 @@
     <string name="preset_mkw_caption">Stick, locking gas and race buttons</string>
     <string name="preset_mkw_screen">Mario Kart Wii + panel</string>
     <string name="preset_mkw_screen_caption">Race panel (map, standings) next to the race buttons</string>
+    <string name="preset_mk8">Mario Kart 8 Deluxe</string>
+    <string name="preset_mk8_caption">Stick, locking gas and race buttons for the Switch</string>
     <string name="custom_icon">Icon</string>
     <string name="layout_swap">Switch layout</string>
     <string name="stick_floating">Floating stick</string>

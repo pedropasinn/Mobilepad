@@ -318,6 +318,7 @@
     <string name="mk_brake">煞車</string>
     <string name="mk_rear">後視</string>
     <string name="mk_menus">選單</string>
+    <string name="mk_pause">暫停</string>
     <!-- Programs the PC companion starts for the phone -->
     <string name="menu_pc">電腦上</string>
     <string name="pc_launch_started">正在電腦上開啟 %1$s…</string>

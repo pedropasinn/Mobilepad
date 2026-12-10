@@ -351,6 +351,11 @@ class MainActivity : ComponentActivity() {
                     val sc = presetScreenNow
                     layoutLand = preset.build(sc.landW, sc.landH, portrait = false); prefs.layoutLandscape = layoutLand
                     layoutPort = preset.build(sc.portW, sc.portH, portrait = true); prefs.layoutPortrait = layoutPort
+                    // A race layout brings the layout its MENUS button switches to.
+                    preset.menus?.let { menus ->
+                        altLand = menus.build(sc.landW, sc.landH, portrait = false); prefs.altLandscape = altLand
+                        altPort = menus.build(sc.portW, sc.portH, portrait = true); prefs.altPortrait = altPort
+                    }
                     android.util.Log.i("MobilepadPreset", "applied ${preset.name}")
                 }
             }

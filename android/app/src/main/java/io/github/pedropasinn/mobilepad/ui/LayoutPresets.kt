@@ -144,7 +144,7 @@ object PadGeometry {
  * is built for the size of the screen it will run on: it states where parts should land and the
  * offsets are worked out from [PadGeometry].
  */
-enum class LayoutPreset(val title: Int, val caption: Int) {
+enum class LayoutPreset(val title: Int, val caption: Int, private val menusName: String? = null) {
     DEFAULT(R.string.preset_default, R.string.preset_default_caption),
     RETRO(R.string.preset_retro, R.string.preset_retro_caption),
     RACING(R.string.preset_racing, R.string.preset_racing_caption),
@@ -153,8 +153,15 @@ enum class LayoutPreset(val title: Int, val caption: Int) {
     MINIMAL(R.string.preset_minimal, R.string.preset_minimal_caption),
     MARIO_KART(R.string.preset_mkw, R.string.preset_mkw_caption),
     MARIO_KART_SCREEN(R.string.preset_mkw_screen, R.string.preset_mkw_screen_caption),
+    MARIO_KART_8(R.string.preset_mk8, R.string.preset_mk8_caption, menusName = "NINTENDO_SWITCH"),
     NINTENDO_3DS(R.string.preset_3ds, R.string.preset_3ds_caption),
     NINTENDO_SWITCH(R.string.preset_switch, R.string.preset_switch_caption);
+
+    /**
+     * The layout this one's MENUS button should switch to: a race layout has no buttons for the
+     * game's menus, so it comes with the whole console as its other layout.
+     */
+    val menus: LayoutPreset? get() = menusName?.let { valueOf(it) }
 
     /** [w] × [h]: the controller's area in that orientation, in dp. */
     fun build(w: Float, h: Float, portrait: Boolean): PadLayout {
@@ -168,6 +175,7 @@ enum class LayoutPreset(val title: Int, val caption: Int) {
             MINIMAL -> minimal(b)
             MARIO_KART -> marioKart(b, w, h, portrait)
             MARIO_KART_SCREEN -> marioKartScreen(b, w, h, portrait)
+            MARIO_KART_8 -> marioKart8(b, w, h, portrait)
             NINTENDO_3DS -> nintendo3ds(b, w, h, portrait)
             NINTENDO_SWITCH -> nintendoSwitch(b, w, h, portrait)
         }
@@ -175,9 +183,10 @@ enum class LayoutPreset(val title: Int, val caption: Int) {
     }
 
     companion object {
-        /** Same tweaks, give or take rounding. */
+        /** Same tweaks, give or take rounding, and the same extra buttons. */
         fun sameLayout(a: PadLayout, b: PadLayout): Boolean =
-            a.tweaks.keys == b.tweaks.keys && a.tweaks.all { (k, t) ->
+            a.buttons.map { it.id to it.out } == b.buttons.map { it.id to it.out } &&
+                a.tweaks.keys == b.tweaks.keys && a.tweaks.all { (k, t) ->
                 val o = b.tweaks.getValue(k)
                 t.hidden == o.hidden && abs(t.dx - o.dx) < 0.5f && abs(t.dy - o.dy) < 0.5f &&
                     abs(t.scale - o.scale) < 0.01f && abs(t.alpha - o.alpha) < 0.01f
@@ -337,6 +346,33 @@ private fun marioKartScreen(b: PresetBuilder, w: Float, h: Float, portrait: Bool
         CustomButton("mkw_brake", str(R.string.mk_brake), CustomOut.X, x(72f), 0.91f, 48f, icon = "brake"),
         CustomButton("mkw_back", str(R.string.mk_rear), CustomOut.B, x(162f), 0.17f, 46f, icon = "rear"),
         CustomButton("mkw_swap", str(R.string.mk_menus), CustomOut.SWAP, x(34f), 0.09f, 42f, icon = "swap"),
+    )
+}
+
+/**
+ * Mario Kart 8 Deluxe in a Switch emulator: the race layout of [marioKart] without the wheelie,
+ * which the game does not have (a trick is the drift button on a ramp). Outputs follow the position
+ * of the Switch buttons on an Xbox pad, as emulators map it: A (accelerate) is the east button, B
+ * (brake) the south one, X (rear view) the north one; R drifts, L uses the item, + pauses.
+ */
+private fun marioKart8(b: PresetBuilder, w: Float, h: Float, portrait: Boolean) {
+    marioKart(b, w, h, portrait)
+    b.buttons = if (portrait) listOf(
+        CustomButton("mk8_gas", str(R.string.mk_gas), CustomOut.B, 0.78f, 0.80f, 104f, latch = true, icon = "gas"),
+        CustomButton("mk8_drift", str(R.string.mk_drift), CustomOut.RB, 0.56f, 0.88f, 78f, icon = "drift"),
+        CustomButton("mk8_item", str(R.string.mk_item), CustomOut.LB, 0.58f, 0.66f, 72f, icon = "item"),
+        CustomButton("mk8_back", str(R.string.mk_rear), CustomOut.Y, 0.80f, 0.62f, 56f, icon = "rear"),
+        CustomButton("mk8_brake", str(R.string.mk_brake), CustomOut.A, 0.92f, 0.93f, 52f, icon = "brake"),
+        CustomButton("mk8_pause", str(R.string.mk_pause), CustomOut.START, 0.72f, 0.06f, 42f, icon = "pause"),
+        CustomButton("mk8_swap", str(R.string.mk_menus), CustomOut.SWAP, 0.90f, 0.06f, 42f, icon = "swap"),
+    ) else listOf(
+        CustomButton("mk8_gas", str(R.string.mk_gas), CustomOut.B, 0.86f, 0.64f, 112f, latch = true, icon = "gas"),
+        CustomButton("mk8_drift", str(R.string.mk_drift), CustomOut.RB, 0.70f, 0.78f, 86f, icon = "drift"),
+        CustomButton("mk8_item", str(R.string.mk_item), CustomOut.LB, 0.83f, 0.28f, 76f, icon = "item"),
+        CustomButton("mk8_back", str(R.string.mk_rear), CustomOut.Y, 0.68f, 0.44f, 58f, icon = "rear"),
+        CustomButton("mk8_brake", str(R.string.mk_brake), CustomOut.A, 0.94f, 0.88f, 54f, icon = "brake"),
+        CustomButton("mk8_pause", str(R.string.mk_pause), CustomOut.START, 0.72f, 0.11f, 44f, icon = "pause"),
+        CustomButton("mk8_swap", str(R.string.mk_menus), CustomOut.SWAP, 0.94f, 0.12f, 44f, icon = "swap"),
     )
 }
 

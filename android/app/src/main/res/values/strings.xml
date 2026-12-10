@@ -318,6 +318,7 @@
     <string name="mk_brake">BRAKE</string>
     <string name="mk_rear">REAR</string>
     <string name="mk_menus">MENUS</string>
+    <string name="mk_pause">PAUSE</string>
     <!-- Programs the PC companion starts for the phone -->
     <string name="menu_pc">On the PC</string>
     <string name="pc_launch_started">Opening %1$s on the PC…</string>

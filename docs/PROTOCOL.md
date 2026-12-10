@@ -155,7 +155,7 @@ Over the control channel (TCP), only between the Mobilepad app and the Mobilepad
 | 31 | PC → phone | UTF‑8 JSON array of `{ "id", "name", "layout"? }` |
 | 32 | phone → PC | UTF‑8 `id` of the entry to start |
 | 33 | PC → phone | u8 `1` started / `0` failed, then the UTF‑8 `id` |
-| 34 | PC → phone | UTF‑8 name of a controller layout to switch to (`NINTENDO_3DS`, `MARIO_KART`…) |
+| 34 | PC → phone | UTF‑8 name of a controller layout to switch to (`NINTENDO_3DS`, `MARIO_KART`, `MARIO_KART_8`…) |
 
 The phone only names an `id`; the command behind it comes from `launchers.json` on the PC and is
 never sent or received. `layout` is the layout that suits the entry: the app switches to it when it
