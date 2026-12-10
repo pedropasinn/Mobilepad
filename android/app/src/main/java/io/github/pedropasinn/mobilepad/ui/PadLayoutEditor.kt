@@ -149,8 +149,9 @@ fun PadLayoutEditor(
 
         val selected = scope.selected
         val selBox = selected?.let { scope.bounds[it] }?.translate(-origin)
-        // Top by default; at the bottom when the picked part is up there.
-        val onTop = selBox == null || selBox.top > with(density) { 110.dp.toPx() }
+        // Over the band with fewer parts under it; with a part picked, away from it.
+        val band = with(density) { 110.dp.toPx() }
+        val onTop = toolbarOnTop(scope.bounds.values.map { it.translate(-origin) }, selBox, with(density) { maxHeight.toPx() }, band)
         val narrow = maxWidth < 600.dp
         Column(
             Modifier

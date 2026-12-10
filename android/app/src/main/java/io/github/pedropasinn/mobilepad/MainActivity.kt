@@ -477,6 +477,7 @@ class MainActivity : ComponentActivity() {
                         else motion.recenter()
                     },
                     motionSensor = motionSettings.gyro,
+                    motionReachesTarget = onSwitch,
                     onMotionSensor = if (motion.hasGyro) ({
                         motion.update { it.copy(gyro = !it.gyro) }
                         if (motion.settings.value.gyro && !prefs.motionHintShown) {
