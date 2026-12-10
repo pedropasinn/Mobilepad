@@ -4,6 +4,10 @@
 //      captura <monitor> -t       idem, com o instante de cada quadro em stderr
 //      captura <monitor> -x264    codifica em H.264 no próprio processo; stdout recebe
 //                                 [u32 tamanho][u64 instante da captura, ns][unidade de acesso]
+//      captura <monitor> -x264 N  idem, sem as N linhas de cima (forma antiga, ainda aceita)
+//      captura <monitor> -x264 [-r X,Y,LxA] [-g 0|90|180|270]
+//                                 idem, só o retângulo X,Y,LxA do monitor, girado no sentido
+//                                 horário (quadro.h); stderr diz "saida LxA" já girado
 #define _GNU_SOURCE
 #include <stdio.h>
 #include <stdlib.h>
@@ -18,6 +22,7 @@
 #include <wayland-client.h>
 #include "capture-source.h"
 #include "copy-capture.h"
+#include "quadro.h"
 
 static struct wl_shm *shm;
 static struct ext_output_image_capture_source_manager_v1 *src_mgr;
@@ -70,7 +75,18 @@ static void put_be(uint8_t *p, uint64_t v, int n) { for (int i = 0; i < n; i++) 
 static int escrever(const void *p, size_t n) { size_t off = 0; while (off < n) { ssize_t k = write(1, (const char *)p + off, n - off); if (k <= 0) return 0; off += k; } return 1; }
 
 int main(int argc, char **argv) {
-    if (argc < 2) { fprintf(stderr, "uso: captura <monitor> [-x264 [linhas a recortar em cima]]\n"); return 2; }
+    if (argc < 2) { fprintf(stderr, "uso: captura <monitor> [-x264 [linhas a recortar em cima] [-r X,Y,LxA] [-g graus]]\n"); return 2; }
+    int codificar = argc > 2 && !strcmp(argv[2], "-x264");
+    quadro_recorte rec = { 0, 0, 0, 0 }; int rot = 0; unsigned topo = 0;
+    for (int i = 3; codificar && i < argc; i++) {
+        if (!strcmp(argv[i], "-r") && i + 1 < argc) {
+            if (sscanf(argv[++i], "%u,%u,%ux%u", &rec.x, &rec.y, &rec.l, &rec.a) != 4) { fprintf(stderr, "recorte invalido: %s\n", argv[i]); return 2; }
+        } else if (!strcmp(argv[i], "-g") && i + 1 < argc) {
+            rot = quadro_rotacao(atoi(argv[++i]));
+            if (rot < 0) { fprintf(stderr, "rotacao invalida: %s\n", argv[i]); return 2; }
+        } else if (i == 3 && argv[i][0] != '-') topo = (unsigned)atoi(argv[i]);
+        else { fprintf(stderr, "argumento desconhecido: %s\n", argv[i]); return 2; }
+    }
     struct wl_display *dpy = wl_display_connect(NULL);
     if (!dpy) { fprintf(stderr, "sem Wayland\n"); return 1; }
     struct wl_registry *reg = wl_display_get_registry(dpy);
@@ -91,19 +107,22 @@ int main(int argc, char **argv) {
     buffer = wl_shm_pool_create_buffer(pool, 0, W, H, W * 4, FMT);
     fprintf(stderr, "tamanho %ux%u formato %u\n", W, H, FMT); fflush(stderr);
     fcntl(1, 1031, 1 << 20); // F_SETPIPE_SZ: cano de 1 MiB
-    int codificar = argc > 2 && !strcmp(argv[2], "-x264");
-    // recorte: linhas de cima do monitor que não entram no vídeo (ex.: barra de menu do programa)
-    unsigned topo = argc > 3 ? (unsigned)atoi(argv[3]) : 0; if (topo >= H) topo = 0;
-    unsigned HC = (H - topo) & ~1u;
+    // recorte: a forma antiga (N linhas de cima fora) vira o retângulo 0,N,W×(H−N)
+    if (topo && !rec.l) { if (topo >= H) topo = 0; rec = (quadro_recorte){ 0, topo, W, H - topo }; }
+    if (!quadro_ajustar(W, H, &rec)) { fprintf(stderr, "recorte vazio\n"); return 1; }
+    unsigned LS, AS; quadro_saida(&rec, rot, &LS, &AS);
+    // sem rotação o sws_scale lê direto do buffer da captura; com rotação, de um buffer intermediário
+    uint8_t *girado = rot ? malloc((size_t)LS * AS * 4) : NULL;
+    if (codificar) { fprintf(stderr, "saida %ux%u recorte %u,%u,%ux%u rotacao %d\n", LS, AS, rec.x, rec.y, rec.l, rec.a, rot); fflush(stderr); }
     x264_t *enc = NULL; x264_picture_t pic; struct SwsContext *sws = NULL; int64_t pts = 0;
     if (codificar) {
         x264_param_t par; x264_param_default_preset(&par, "ultrafast", "zerolatency");
-        par.i_csp = X264_CSP_I420; par.i_width = W; par.i_height = HC; par.i_fps_num = 60; par.i_fps_den = 1;
+        par.i_csp = X264_CSP_I420; par.i_width = LS; par.i_height = AS; par.i_fps_num = 60; par.i_fps_den = 1;
         par.i_keyint_max = 120; par.b_repeat_headers = 1; par.b_annexb = 1;
         par.rc.i_rc_method = X264_RC_CRF; par.rc.f_rf_constant = 23; par.i_log_level = X264_LOG_WARNING;
         x264_param_apply_profile(&par, "baseline");
-        enc = x264_encoder_open(&par); x264_picture_alloc(&pic, X264_CSP_I420, W, HC);
-        sws = sws_getContext(W, HC, AV_PIX_FMT_BGR0, W, HC, AV_PIX_FMT_YUV420P, SWS_POINT, NULL, NULL, NULL);
+        enc = x264_encoder_open(&par); x264_picture_alloc(&pic, X264_CSP_I420, LS, AS);
+        sws = sws_getContext(LS, AS, AV_PIX_FMT_BGR0, LS, AS, AV_PIX_FMT_YUV420P, SWS_POINT, NULL, NULL, NULL);
         if (!enc || !sws) { fprintf(stderr, "codificador nao abriu\n"); return 1; }
     }
     while (!stopped) {
@@ -117,8 +136,10 @@ int main(int argc, char **argv) {
         ext_image_copy_capture_frame_v1_destroy(fr);
         if (frame_state == 1 && codificar) {
             struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts);
-            const uint8_t *src[1] = { (const uint8_t *)pixels + (size_t)topo * W * 4 }; int stride[1] = { (int)W * 4 };
-            sws_scale(sws, src, stride, 0, HC, pic.img.plane, pic.img.i_stride);
+            const uint8_t *src[1]; int stride[1];
+            if (rot) { quadro_recortar_girar(pixels, W * 4, &rec, rot, girado, LS * 4); src[0] = girado; stride[0] = (int)LS * 4; }
+            else { src[0] = (const uint8_t *)pixels + (size_t)rec.y * W * 4 + (size_t)rec.x * 4; stride[0] = (int)W * 4; }
+            sws_scale(sws, src, stride, 0, AS, pic.img.plane, pic.img.i_stride);
             pic.i_pts = pts++;
             x264_nal_t *nal; int nn; x264_picture_t saida;
             int tam = x264_encoder_encode(enc, &nal, &nn, &pic, &saida);

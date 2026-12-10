@@ -6,8 +6,10 @@ Cria um monitor virtual, captura-o, codifica em H.264 e envia ao celular pelo ca
 eco do código de barras de cada quadro decodificado, com o qual mede o atraso.
 
 Uso: servidor.py [--segundos N] [--saida resultado.json] [--diag]
+           [--recorte X,Y,LxA | --recorte-topo N] [--rotacao 0|90|180|270] [--teste padrao|alvos]
 """
 import argparse, collections, fcntl, json, os, select, signal, socket, struct, subprocess, sys, threading, time
+import mapa
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 MON, FPS, PORTA = 'mp-aux', 60, 47810
@@ -64,11 +66,20 @@ def main():
     ap.add_argument('--app', default='', help='programa a abrir em tela cheia no monitor virtual (em vez da janela de teste)')
     ap.add_argument('--rede', default='', help='aceitar o celular também pela rede: endereços IP e/ou MAC do celular, separados por vírgula; sem isto, só pelo cabo')
     ap.add_argument('--recorte-topo', type=int, default=0, help='linhas no alto do monitor virtual que ficam fora da imagem (ex.: a barra de menu do programa); o monitor fica essa altura maior que --tamanho')
+    ap.add_argument('--recorte', default='', help='só o retângulo X,Y,LxA do monitor virtual vai ao celular (ex.: a tela de baixo de um emulador que desenha as duas numa janela só); coordenadas do monitor de --tamanho')
+    ap.add_argument('--rotacao', type=int, default=0, choices=mapa.ROTACOES, help='gira a imagem enviada no sentido horário; o toque volta desgirado')
+    ap.add_argument('--teste', default='padrao', choices=('padrao', 'alvos'), help='janela de teste aberta sem --app: padrao.py (atraso) ou alvos.py (alvos com coordenadas, erro de cada toque)')
     ap.add_argument('--tamanho', default='1280x720', help='tamanho do monitor virtual, por exemplo 960x720 para telas 4:3')
     a = ap.parse_args()
     global W, H
     W, H = (int(v) for v in a.tamanho.lower().split('x'))
+    if a.recorte and a.recorte_topo: ap.error('use --recorte ou --recorte-topo, não os dois')
     TOPO = max(0, a.recorte_topo); HM = H + TOPO   # altura do monitor virtual
+    # recorte no monitor virtual W×HM: --recorte-topo é o retângulo 0,TOPO,W×H
+    RECORTE = mapa.ajustar(W, HM, mapa.ler_recorte(a.recorte) if a.recorte else (0, TOPO, W, H))
+    ROT = a.rotacao
+    LS, AS = mapa.tamanho_enviado(W, HM, RECORTE, ROT)   # imagem enviada, já girada
+    print('imagem enviada:', f'{LS}x{AS}', 'recorte', RECORTE, 'rotação', ROT, flush=True)
     procs, toque, parar, aux_janela = [], None, threading.Event(), None
     captura = {'p': None}
     def pedir_parada(*_):
@@ -95,7 +106,7 @@ def main():
         toque = Toque(); time.sleep(0.8)
         print('toque:', hypr_eval(f'hl.device({{ name = "mobilepad-touch", output = "{MON}" }})'), flush=True)
         if not a.sem_janela and not a.app:
-            procs.append(subprocess.Popen([sys.executable, os.path.join(AQUI, 'padrao.py'), MON], stderr=open(os.path.join(AQUI, 'padrao.err'), 'w')))
+            procs.append(subprocess.Popen([sys.executable, os.path.join(AQUI, a.teste + '.py'), MON], stderr=open(os.path.join(AQUI, a.teste + '.err'), 'w')))
             time.sleep(1.5)
         if a.app:
             import shlex
@@ -133,8 +144,8 @@ def main():
             fcntl.fcntl(cap.stdout.fileno(), 1031, 1 << 20)
             atrasos, inter, t_ant, fim_d = [], [], None, time.monotonic() + 6
             while time.monotonic() < fim_d:
-                q = cap.stdout.read(W * H * 4); agora = time.monotonic()
-                if len(q) < W * H * 4: break
+                q = cap.stdout.read(W * HM * 4); agora = time.monotonic()
+                if len(q) < W * HM * 4: break
                 v = [q[(24 * W + k * 58 + 29) * 4 + 1] for k in range(22)]
                 bits = 0
                 for x in v: bits = (bits << 1) | (1 if x > 127 else 0)
@@ -164,7 +175,8 @@ def main():
                 print('recusado (endereço fora da lista):', quem[0], flush=True); cli.close(); continue
             cli.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1); cli.settimeout(None)
             print('celular conectado', '(cabo)' if quem[0].startswith('127.') else '(rede, %s)' % quem[0], flush=True)
-            cap = subprocess.Popen([os.path.join(AQUI, 'captura'), MON, '-x264', str(TOPO)], stdout=subprocess.PIPE, stderr=open(os.path.join(AQUI, 'captura.err'), 'w'))
+            rx, ry, rl, ra = RECORTE
+            cap = subprocess.Popen([os.path.join(AQUI, 'captura'), MON, '-x264', '-r', f'{rx},{ry},{rl}x{ra}', '-g', str(ROT)], stdout=subprocess.PIPE, stderr=open(os.path.join(AQUI, 'captura.err'), 'w'))
             captura['p'] = cap
             enviados, foco = {}, {'de': antes}
             vivo = threading.Event(); vivo.set()
@@ -200,7 +212,7 @@ def main():
                         elif tipo == b'T':
                             n = f.read(1)[0]; pts = {}
                             for _ in range(n):
-                                i, x, y = struct.unpack('>BHH', f.read(5)); pts[i] = (x / 65535, (TOPO + y / 65535 * H) / HM)
+                                i, x, y = struct.unpack('>BHH', f.read(5)); pts[i] = mapa.toque_para_monitor(x / 65535, y / 65535, W, HM, RECORTE, ROT)
                             # um toque dá o foco do teclado à janela tocada: lembra onde ele estava quando o
                             # primeiro dedo desce e devolve quando o último sobe (devolver antes cancela o toque)
                             if pts and not toque.ativos:
@@ -219,7 +231,7 @@ def main():
                 toque.aplicar({})   # nenhum dedo fica preso na tela
                 cap.kill()          # solta o laço de envio mesmo com a imagem parada
             threading.Thread(target=leitor, daemon=True).start()
-            cli.sendall(struct.pack('>IBI', 5, ord('H'), (W << 16) | H))   # tamanho da imagem
+            cli.sendall(struct.pack('>IBI', 5, ord('H'), (LS << 16) | AS))   # tamanho da imagem enviada (já recortada e girada)
             threading.Thread(target=batimento, daemon=True).start()
             seq = 0; med['t0'] = time.monotonic(); ultimo = time.monotonic()
             try:
@@ -243,7 +255,7 @@ def main():
             print('celular desconectado; aguardando de novo', flush=True)
     finally:
         dt = (time.monotonic() - med['t0']) if med['t0'] else 0
-        r = {'hz': a.hz, 'resolucao': f'{W}x{H}', 'segundos': round(dt, 1), 'quadros': med['quadros'],
+        r = {'hz': a.hz, 'resolucao': f'{W}x{H}', 'imagem_enviada': f'{LS}x{AS}', 'recorte': list(RECORTE), 'rotacao': ROT, 'segundos': round(dt, 1), 'quadros': med['quadros'],
              'quadros_por_s': round(med['quadros'] / dt, 1) if dt else 0, 'mbit_s': round(med['bytes'] * 8 / dt / 1e6, 2) if dt else 0,
              'total_ms': resumo(med['total']), 'capturado_ate_codificado_ms': resumo(med['codif']), 'ida_volta_cabo_ms': resumo(med['ida_volta']), 'decodificacao_ms': resumo(med['decod']),
              'eventos_de_toque': med['toques'], 'foco_devolvido': med['foco_devolvido'], 'leituras_invalidas': med['invalidos'], 'pedacos_orfaos': med['orfaos']}
