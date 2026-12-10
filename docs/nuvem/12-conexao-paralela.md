@@ -23,7 +23,7 @@ percebeu a colisão. Para não sobrescrever nem criar dois protocolos incompatí
 | E4 | **Entrada mantida some na reconexão**: a nova sessão começava enviando NEUTRO até a próxima mudança | `net/WifiConnection.kt` | `sendLoop` começa com o último estado entregue a `send()` |
 | E5 | Contador de sequência viraria negativo após 2³¹ pacotes | `net/WifiConnection.kt` | contador módulo 65535 |
 
-Ensaio: `android/app/src/test/.../net/ReconnectTest.kt` (JVM, loopback; derruba o socket com A e
+Ensaio: `android/app/src/test/.../net/ReconnectTest.kt` (JVM, loopback; 87/87 testes do app passam; derruba o socket com A e
 uma tecla pressionados e verifica a retomada). E1/E2 dependem de toque real; o roteiro manual está abaixo.
 
 ## Receptor alternativo (commit `c9f4efc`) — achados que confirmam os da outra sessão
@@ -52,11 +52,15 @@ Método: `pc-companion/Bench` (escrita no socket → `pad.Update`, USB/TCP em lo
 
 | Revisão | Carga | p50 | p90 | p99 | máx |
 |---|---|---|---|---|---|
-| 7999ac4 (+ correção IPv4 só para rodar) | ociosa | 0,08–0,18 ms | 0,13–0,38 | 2,5–3,4 | 4,5–19 |
-| 7999ac4 | CPU saturada (1 thread girando por núcleo) | 0,08–3,6 ms | 4,0–5,4 | 9,8–10,8 | 16–28 |
-| esta branch | ociosa / saturada | ver `tools/ensaio/resultados-paralela.txt` | | | |
+| 7999ac4 (+ correção IPv4 só para rodar) | ociosa | 0,21–0,22 ms | 0,29–0,31 | 0,73–1,36 | 3,6–9,6 |
+| 7999ac4 | CPU saturada (1 thread girando por núcleo) | 0,05–0,09 ms | 3,6–4,0 | 4,07–4,10 | 5,9–8,1 |
+| 5d375ed (esta branch) | ociosa | 0,21–0,24 ms | 0,29–0,32 | 0,63–1,13 | 5,0–6,3 |
+| 5d375ed | CPU saturada | 0,04–0,06 ms | 3,6–3,9 | 4,03–4,08 | 5,8–8,0 |
 
-Leitura: atraso do receptor é desprezível ocioso; **a variação sob carga (p99 ~10 ms) domina** —
+Os consertos não mudam o atraso. Uma primeira medição "antes" (p99 ~10 ms sob carga) foi
+descartada: rodou junto com a compilação do Gradle. Saída bruta: `tools/ensaio/resultados-paralela.txt`.
+
+Leitura: atraso do receptor é desprezível ocioso; **sob carga a variação salta para ~4 ms (um quantum do escalonador)** —
 no Linux `ThreadPriority.Highest` não tem efeito sem privilégio; no Windows o comportamento pode ser
 outro. Consumo (CPU/bateria) em repouso × uso: **não medível aqui** (sem celular, sem medidor).
 

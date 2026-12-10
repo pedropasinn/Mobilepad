@@ -1,0 +1,8 @@
+# 2026-12-10T20:38:07Z 5d375ed 4 vCPU
+Passed!  - Failed:     0, Passed:    40, Skipped:     0, Total:    40, Duration: 4 s - Mobilepad.Companion.Tests.dll (net8.0)
+idle   mean 0.266 ms  p50 0.236  p90 0.316  p99 1.133  max 5.033 ms
+idle   mean 0.226 ms  p50 0.205  p90 0.289  p99 0.629  max 5.250 ms
+idle   mean 0.227 ms  p50 0.205  p90 0.291  p99 0.777  max 6.343 ms
+--load   mean 0.571 ms  p50 0.044  p90 3.575  p99 4.033  max 5.821 ms
+--load   mean 0.758 ms  p50 0.063  p90 3.935  p99 4.077  max 6.581 ms
+--load   mean 0.642 ms  p50 0.060  p90 3.914  p99 4.079  max 7.957 ms
