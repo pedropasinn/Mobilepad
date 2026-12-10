@@ -163,7 +163,7 @@ public sealed class PhoneSession : IDisposable
             {
                 _udp = BindInputUdp();
                 udpPort = (ushort)((IPEndPoint)_udp.Client.LocalEndPoint!).Port;
-                _ = ReceiveUdpAsync(_udp, _cts.Token);
+                StartUdpReceiver(_udp);
             }
 
             var reply = new List<byte>();
@@ -214,6 +214,7 @@ public sealed class PhoneSession : IDisposable
         var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var thread = new Thread(() =>
         {
+            ThreadBoost.RaiseCurrentThread();
             try
             {
                 var header = new byte[2];
@@ -248,28 +249,43 @@ public sealed class PhoneSession : IDisposable
         return done.Task;
     }
 
-    private async Task ReceiveUdpAsync(UdpClient udp, CancellationToken token)
+    /// <summary>
+    /// States over Wi‑Fi, on their own raised thread with blocking receives, like the TCP channel
+    /// (a thread-pool continuation waits behind a busy game). Ends when the socket is disposed.
+    /// </summary>
+    private void StartUdpReceiver(UdpClient udp)
     {
-        try
+        new Thread(() =>
         {
-            while (!token.IsCancellationRequested)
+            ThreadBoost.RaiseCurrentThread();
+            var from = new IPEndPoint(IPAddress.Any, 0);
+            try
             {
-                var result = await udp.ReceiveAsync(token);
-                // Accept states only from the phone that opened the TCP session.
-                if (!result.RemoteEndPoint.Address.Equals(Remote.Address)) continue;
-                if (!Protocol.TryParse(result.Buffer, out var message)) continue;
-                // Datagrams can arrive out of order or twice: an older state must not undo a newer one.
-                if (message.Type == Protocol.TypeState)
+                while (!_cts.IsCancellationRequested)
                 {
-                    if (Protocol.IsStale(_lastUdpSeq, message.Sequence)) { Interlocked.Increment(ref _staleDropped); continue; }
-                    _lastUdpSeq = message.Sequence;
+                    var buffer = udp.Receive(ref from);
+                    // Accept states only from the phone that opened the TCP session.
+                    var address = from.Address.IsIPv4MappedToIPv6 ? from.Address.MapToIPv4() : from.Address;
+                    if (!address.Equals(Remote.Address)) continue;
+                    if (!Protocol.TryParse(buffer, out var message)) continue;
+                    // Datagrams can arrive out of order or twice: an older state must not undo a newer one.
+                    if (message.Type == Protocol.TypeState)
+                    {
+                        if (Protocol.IsStale(_lastUdpSeq, message.Sequence)) { Interlocked.Increment(ref _staleDropped); continue; }
+                        _lastUdpSeq = message.Sequence;
+                    }
+                    Handle(message);
                 }
-                Handle(message);
             }
-        }
-        catch (Exception e) when (e is SocketException or OperationCanceledException or ObjectDisposedException)
+            catch (Exception e) when (e is SocketException or ObjectDisposedException)
+            {
+            }
+        })
         {
-        }
+            IsBackground = true,
+            Name = "Mobilepad phone input (UDP)",
+            Priority = ThreadPriority.Highest,
+        }.Start();
     }
 
     private long _staleDropped;
