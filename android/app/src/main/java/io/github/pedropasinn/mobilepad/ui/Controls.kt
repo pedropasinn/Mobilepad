@@ -123,9 +123,14 @@ fun PadButton(
                     pressed = true
                     callback(true)
                     view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-                    waitForUpOrCancellation()
-                    pressed = false
-                    callback(false)
+                    // finally: a button removed while held (rotation, layout swap) is cancelled
+                    // mid-gesture and must still be released, or it stays pressed on the PC.
+                    try {
+                        waitForUpOrCancellation()
+                    } finally {
+                        pressed = false
+                        callback(false)
+                    }
                 }
             },
         contentAlignment = Alignment.Center,
@@ -195,10 +200,13 @@ fun Stick(
                     val down = awaitFirstDown(requireUnconsumed = false)
                     held = true
                     update(down.position)
-                    drag(down.id) { change -> update(change.position) }
-                    held = false
-                    knob = Offset.Zero
-                    callback(0f, 0f)
+                    try {
+                        drag(down.id) { change -> update(change.position) }
+                    } finally { // also when the stick leaves the screen while held
+                        held = false
+                        knob = Offset.Zero
+                        callback(0f, 0f)
+                    }
                 }
             },
     ) {
@@ -278,9 +286,12 @@ fun DPad(
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     update(down.position)
-                    drag(down.id) { change -> update(change.position) }
-                    current = 0
-                    callback(0)
+                    try {
+                        drag(down.id) { change -> update(change.position) }
+                    } finally { // also when the D-pad leaves the screen while held
+                        current = 0
+                        callback(0)
+                    }
                 }
             },
     ) {

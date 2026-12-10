@@ -41,11 +41,32 @@ import java.util.concurrent.atomic.AtomicInteger
 
 sealed interface ConnectionStatus {
     data object Idle : ConnectionStatus
-    data class Connecting(val target: String) : ConnectionStatus
+    /**
+     * [attempt] 0 is the first try; from 1 up the link was up, dropped and is being re-established by
+     * itself ([lastError] says why it dropped). See docs/ESTADO-CONEXAO.md.
+     */
+    data class Connecting(val target: String, val attempt: Int = 0, val lastError: String? = null) : ConnectionStatus
     /** [host] is the address that answered, of the several a target may list ("127.0.0.1" over USB). */
     data class Connected(val target: String, val pcOs: String, val host: String = "") : ConnectionStatus
     data class Failed(val reason: String) : ConnectionStatus
 }
+
+/**
+ * Health of the current link, next to [ConnectionStatus] (docs/ESTADO-CONEXAO.md).
+ * [heartbeat] is true once the host sent its first heartbeat (Mobilepad companion 0.3+): only then
+ * are [rttMs] and [hostStalled] meaningful and a silent host is detected within [WifiConnection.HEARTBEAT_TIMEOUT_MS].
+ */
+data class LinkHealth(
+    val heartbeat: Boolean = false,
+    /** Control-channel round trip measured by the host, ms. */
+    val rttMs: Float? = null,
+    /** The host has had no state from us for a while and set its pad to neutral. */
+    val hostStalled: Boolean = false,
+    /** Monotonic ms (System.nanoTime / 1e6) of the last message from the host, 0 when none. */
+    val lastHostMessageAt: Long = 0,
+    /** Reconnections since [WifiConnection.connect] (drops the user did not ask for). */
+    val reconnects: Int = 0,
+)
 
 /**
  * Wi-Fi link to the PC: a TCP control channel (handshake, feedback) plus UDP for
@@ -79,6 +100,15 @@ class WifiConnection(private val deviceId: Long) {
     private val _status = MutableStateFlow<ConnectionStatus>(ConnectionStatus.Idle)
     val status: StateFlow<ConnectionStatus> = _status
 
+    private val _health = MutableStateFlow(LinkHealth())
+    val health: StateFlow<LinkHealth> = _health
+
+    /** Last state handed to [send]: a new or re-established link starts from it, not from neutral. */
+    @Volatile private var latest = ControllerState.NEUTRAL
+    /** Last PC-key state from macros, re-sent when the link is re-established. */
+    @Volatile private var latestKeys = KeyboardState()
+    @Volatile private var lastHeartbeatAt = 0L
+
     private val _feedback = MutableSharedFlow<Feedback>(extraBufferCapacity = 8)
     val feedback: SharedFlow<Feedback> = _feedback
 
@@ -106,8 +136,10 @@ class WifiConnection(private val deviceId: Long) {
             // still reports the error, as before.
             var wasConnected = false
             var retry = 0
+            var dropReason: String? = null
+            _health.value = LinkHealth()
             while (isActive) {
-                _status.value = ConnectionStatus.Connecting(label)
+                _status.value = ConnectionStatus.Connecting(label, retry, dropReason)
                 var lastError = str(R.string.no_address)
                 var ended = false
                 for (host in target.hosts) {
@@ -121,13 +153,14 @@ class WifiConnection(private val deviceId: Long) {
                         closeSockets()
                     }
                 }
-                if (ended) { wasConnected = true; retry = 0 }
+                if (ended) { wasConnected = true; retry = 0; dropReason = lastDrop ?: str(R.string.pc_closed) } else dropReason = lastError
                 if (!wasConnected) {
                     _status.value = ConnectionStatus.Failed(lastError)
                     return@launch
                 }
                 closeSockets()
                 retry++
+                _health.value = _health.value.copy(heartbeat = false, rttMs = null, hostStalled = false, reconnects = _health.value.reconnects + (if (retry == 1) 1 else 0))
                 delay(if (retry <= 10) RECONNECT_FAST_MS else RECONNECT_SLOW_MS)
                 Log.i(TAG, "reconnecting to $label (attempt $retry)")
             }
@@ -139,6 +172,8 @@ class WifiConnection(private val deviceId: Long) {
         sessionId = id
         statesSent.set(0)
         motionSent.set(0)
+        lastHeartbeatAt = 0L
+        lastDrop = null
         Log.i(TAG, "connessione $id: verso $host:${target.port}")
         val address = withContext(Dispatchers.IO) { InetAddress.getByName(host) }
         val socket = Socket().apply {
@@ -178,6 +213,9 @@ class WifiConnection(private val deviceId: Long) {
         tcpWriter = if (companion) ::writeTcp else null
 
         scope.launch { receiveTcp(input, socket) }
+        scope.launch { watchHeartbeat(socket) }
+        // Keys held by a macro when the link dropped are pressed again on the new one.
+        if (companion && (latestKeys.modifiers != 0 || latestKeys.keys.isNotEmpty())) keyboard.trySend(latestKeys)
         if (companion) scope.launch {
             for (state in keyboard) {
                 val payload = byteArrayOf(state.modifiers.toByte(), state.keys.size.toByte()) +
@@ -202,17 +240,24 @@ class WifiConnection(private val deviceId: Long) {
         }
     }
 
-    /** Sends every new state immediately and repeats the last one as a keep-alive. */
+    /**
+     * Sends every new state immediately and repeats the last one as a keep-alive. The first packet
+     * is the current state: after a reconnection a held button or latched accelerator is pressed
+     * again at once (before, the loop started from neutral and waited for the next change).
+     */
     private suspend fun sendLoop(send: (ByteArray) -> Unit) {
-        var last = ControllerState.NEUTRAL
+        outgoing.tryReceive() // already covered by [latest]
+        var last = latest
         val id = sessionId
         var reportAt = System.nanoTime()
+        var first = true
         while (scope.isActive && tcp?.isClosed == false) {
             if (System.nanoTime() - reportAt > 5_000_000_000L) {
                 reportAt = System.nanoTime()
                 Log.i(TAG, "connessione $id: stati ${statesSent.get()}, movimento ${motionSent.get()}")
             }
-            last = withTimeoutOrNull(KEEPALIVE_MS) { outgoing.receive() } ?: last
+            if (!first) last = withTimeoutOrNull(KEEPALIVE_MS) { outgoing.receive() } ?: last
+            first = false
             val packet = Wire.frame(Wire.TYPE_STATE, sequence.getAndIncrement(), last.encode())
             try {
                 send(packet)
@@ -227,6 +272,28 @@ class WifiConnection(private val deviceId: Long) {
         }
         Log.i(TAG, "connessione $id: invio stati terminato (attiva ${scope.isActive}, tcp ${tcp?.isClosed}, connessione corrente ${sessionId})")
     }
+
+    /**
+     * A host that sends heartbeats and then falls silent is gone (Wi‑Fi lost, PC asleep, cable
+     * pulled behind adb): TCP alone may never notice, since over Wi‑Fi the phone writes nothing on it.
+     */
+    private suspend fun watchHeartbeat(socket: Socket) {
+        while (scope.isActive && tcp === socket) {
+            delay(HEARTBEAT_CHECK_MS)
+            val at = lastHeartbeatAt
+            if (at != 0L && nowMs() - at > HEARTBEAT_TIMEOUT_MS && tcp === socket) {
+                Log.w(TAG, "connessione $sessionId: nessun heartbeat da ${HEARTBEAT_TIMEOUT_MS} ms")
+                lastDrop = str(R.string.pc_closed)
+                fail(str(R.string.pc_closed))
+                return
+            }
+        }
+    }
+
+    @Volatile private var lastDrop: String? = null
+
+    /** Monotonic ms (System.nanoTime, so that it also runs in JVM tests). */
+    private fun nowMs() = System.nanoTime() / 1_000_000
 
     private suspend fun receiveTcp(input: DataInputStream, socket: Socket) {
         try {
@@ -252,6 +319,24 @@ class WifiConnection(private val deviceId: Long) {
 
     private fun handleIncoming(message: Message) {
         val feedback = Feedback.from(message)
+        val now = nowMs()
+        if (message.type == Wire.TYPE_HEARTBEAT && message.payload.size >= 7) {
+            lastHeartbeatAt = now
+            val body = message.payloadBuffer()
+            val stamp = body.int
+            val rtt = body.short.toInt() and 0xFFFF
+            val flags = body.get().toInt() and 0xFF
+            _health.value = _health.value.copy(
+                heartbeat = true,
+                rttMs = if (rtt == 0xFFFF) null else rtt / 10f,
+                hostStalled = flags and Wire.HEARTBEAT_STALLED != 0,
+                lastHostMessageAt = now,
+            )
+            val echo = ByteBuffer.allocate(4).order(java.nio.ByteOrder.LITTLE_ENDIAN).putInt(stamp).array()
+            tcpWriter?.let { w -> runCatching { w(Wire.frame(Wire.TYPE_HEARTBEAT_ECHO, sequence.getAndIncrement(), echo)) } }
+            return
+        }
+        if (_health.value.heartbeat) _health.value = _health.value.copy(lastHostMessageAt = now)
         when {
             feedback != null -> _feedback.tryEmit(feedback)
             message.type >= FIRST_HOST_MESSAGE_TYPE -> _hostMessages.tryEmit(message)
@@ -273,6 +358,7 @@ class WifiConnection(private val deviceId: Long) {
     }
 
     fun send(state: ControllerState) {
+        latest = state
         outgoing.trySend(state)
     }
 
@@ -310,6 +396,7 @@ class WifiConnection(private val deviceId: Long) {
 
     /** PC keys from macros; only our companion understands them. */
     fun sendKeys(state: KeyboardState) {
+        latestKeys = state
         if (companion && _status.value is ConnectionStatus.Connected) keyboard.trySend(state)
     }
 
@@ -321,19 +408,34 @@ class WifiConnection(private val deviceId: Long) {
 
     fun disconnect() {
         if (tcp != null) Log.i(TAG, "connessione $sessionId: chiusa dall'app")
+        // A Mobilepad host is told this is on purpose, so it unplugs the pad now instead of keeping
+        // it for a reconnection. Off the caller's thread (often the main one); the sockets close after.
+        val goodbye = if (companion) tcpWriter else null
         companion = false
         session?.cancel()
         session = null
-        closeSockets()
+        closeSockets(goodbye)
         _status.value = ConnectionStatus.Idle
+        _health.value = LinkHealth()
     }
 
-    private fun closeSockets() {
+    private fun closeSockets(goodbye: ((ByteArray) -> Unit)? = null) {
         tcpWriter = null
-        runCatching { tcp?.close() }
-        runCatching { udp?.close() }
+        val t = tcp
+        val u = udp
         tcp = null
         udp = null
+        lastHeartbeatAt = 0L
+        if (goodbye == null) {
+            runCatching { t?.close() }
+            runCatching { u?.close() }
+            return
+        }
+        Thread({
+            runCatching { goodbye(Wire.frame(Wire.TYPE_GOODBYE, sequence.getAndIncrement(), ByteArray(0))) }
+            runCatching { t?.close() }
+            runCatching { u?.close() }
+        }, "mobilepad-goodbye").start()
     }
 
     fun release() {
@@ -359,5 +461,8 @@ class WifiConnection(private val deviceId: Long) {
         const val RECONNECT_FAST_MS = 1_000L
         const val RECONNECT_SLOW_MS = 3_000L
         private const val KEEPALIVE_MS = 200L
+        /** Host heartbeats come every 500 ms: four missed ones mean the host is gone. */
+        const val HEARTBEAT_TIMEOUT_MS = 2_000L
+        private const val HEARTBEAT_CHECK_MS = 250L
     }
 }

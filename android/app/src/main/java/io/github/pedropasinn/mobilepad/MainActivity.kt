@@ -464,7 +464,7 @@ class MainActivity : ComponentActivity() {
                     onDisconnect = {
                         connection.disconnect()
                         bluetooth.disconnectHost()
-                        input.resetTouch()
+                        input.releaseAll()
                         showPad = false
                     },
                     onRadialTap = macros::tapSlice,
@@ -634,7 +634,9 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onPause() {
-        input.resetTouch()
+        // Finger-up and controller key-up events never reach a paused activity: let go of
+        // everything now (touch, latched buttons, physical controller), or it stays pressed on the PC.
+        input.releaseAll()
         motion.pause()
         super.onPause()
     }
