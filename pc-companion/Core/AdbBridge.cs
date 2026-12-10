@@ -97,10 +97,25 @@ public sealed class AdbBridge : IDisposable
             UseShellExecute = false,
             CreateNoWindow = true,
         })!;
-        var output = await process.StandardOutput.ReadToEndAsync(_cts.Token);
-        await process.WaitForExitAsync(_cts.Token);
-        return output;
+        // A wedged adb (flaky cable, device stuck in a half-authorised state) must not freeze the
+        // poll: USB would then never be restored after a re-plug.
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(_cts.Token);
+        limit.CancelAfter(AdbTimeoutMs);
+        try
+        {
+            var output = await process.StandardOutput.ReadToEndAsync(limit.Token);
+            await process.WaitForExitAsync(limit.Token);
+            return output;
+        }
+        catch (OperationCanceledException) when (!_cts.IsCancellationRequested)
+        {
+            try { process.Kill(entireProcessTree: true); } catch (InvalidOperationException) { }
+            Log.Write($"ADB: adb {arguments} > {AdbTimeoutMs / 1000} s");
+            return "";
+        }
     }
+
+    private const int AdbTimeoutMs = 10_000;
 
     private static string? FindAdb()
     {
