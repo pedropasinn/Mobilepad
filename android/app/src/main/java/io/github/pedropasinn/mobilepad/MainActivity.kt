@@ -87,6 +87,8 @@ class MainActivity : ComponentActivity() {
     private var showPad by mutableStateOf(false)
     /** A layout preset asked for over ADB (`--es preset NINTENDO_SWITCH`), applied once the screen size is known. */
     private val presetRequests = kotlinx.coroutines.channels.Channel<String>(kotlinx.coroutines.channels.Channel.UNLIMITED)
+    /** Programs the connected PC offers to start (empty: none, or not a Mobilepad companion). */
+    private var pcLaunchers by mutableStateOf<List<io.github.pedropasinn.mobilepad.net.PcLauncher>>(emptyList())
     private var rumbleOn by mutableStateOf(true)
     private var orientation by mutableStateOf(ScreenOrientation.LANDSCAPE)
     private var theme by mutableStateOf(io.github.pedropasinn.mobilepad.ui.AppTheme.DARK)
@@ -278,6 +280,9 @@ class MainActivity : ComponentActivity() {
             connection.status.collect { status ->
                 if (status is ConnectionStatus.Connected) wifiLock.acquire() else if (wifiLock.isHeld) wifiLock.release()
                 if (status is ConnectionStatus.Connected) showPad = true
+                // What the PC can start for us; a host that does not know the request ignores it.
+                if (status is ConnectionStatus.Connected) connection.sendControl(Wire.TYPE_LAUNCH_LIST_REQUEST, ByteArray(0))
+                else pcLaunchers = emptyList()
                 // The second screen comes from the same PC as the controller's link.
                 (status as? ConnectionStatus.Connected)?.let {
                     io.github.pedropasinn.mobilepad.auxscreen.AuxScreenClient.host =
@@ -297,6 +302,19 @@ class MainActivity : ComponentActivity() {
             },
             ContextCompat.RECEIVER_EXPORTED,
         )
+        lifecycleScope.launch {
+            connection.hostMessages.collect { m ->
+                when (m.type) {
+                    Wire.TYPE_LAUNCH_LIST -> pcLaunchers = io.github.pedropasinn.mobilepad.net.PcLauncher.parseList(m.payload)
+                    Wire.TYPE_LAUNCH_RESULT -> if (m.payload.firstOrNull() != 1.toByte()) {
+                        val id = String(m.payload, 1, (m.payload.size - 1).coerceAtLeast(0), Charsets.UTF_8)
+                        toast(str(R.string.pc_launch_failed, pcLaunchers.firstOrNull { it.id == id }?.name ?: id))
+                    }
+                    // A game launcher on the PC picks the layout that suits what it is opening.
+                    Wire.TYPE_LAYOUT -> presetRequests.trySend(String(m.payload, Charsets.UTF_8).trim())
+                }
+            }
+        }
         if (prefs.bluetoothEnabled && hasBluetoothPermission()) enableBluetooth()
         if (BuildConfig.DEBUG) applyTestExtras()
         startLatencyTest(intent)
@@ -452,6 +470,12 @@ class MainActivity : ComponentActivity() {
                     editingLayout = editLayout,
                     onEditLayout = { editLayout = true },
                     onSwapLayout = ::swapLayouts,
+                    pcLaunchers = pcLaunchers,
+                    onPcLaunch = { launcher ->
+                        connection.sendControl(Wire.TYPE_LAUNCH, launcher.id.toByteArray(Charsets.UTF_8))
+                        if (launcher.layout.isNotEmpty()) presetRequests.trySend(launcher.layout)
+                        toast(str(R.string.pc_launch_started, launcher.name))
+                    },
                     onEditLayoutDone = {
                         editLayout = false
                         if (editFromHome) { editFromHome = false; showPad = false }

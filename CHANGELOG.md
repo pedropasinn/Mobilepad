@@ -15,6 +15,9 @@
   picture (a program's menu bar), touch included; keep-alive every 2 s; `--rede` accepts a MAC.
 - `MainActivity` is `singleTop`: an intent sent to the open app reaches it instead of being dropped
   or stacking a second copy.
+- Start games from the phone: the in-game menu lists the programs the PC companion offers
+  (`launchers.json`: a game library, single games) and starts one with a tap.
+- The PC can choose the phone's layout over the connection (`layout-request`), cable or Wi-Fi.
 - Removed: amiibo (emuiibo) support and the Extras page.
 
 ## 0.1.0 – 2026-12-03

@@ -145,6 +145,24 @@ Phone → console over TCP, no payload, sent by ◎ while the motion sensor is o
 integrated from the position the phone had when the controller was created and games read it as the
 controller's orientation; this message resets it, so the current position becomes neutral.
 
+### 30–34 – Programs on the PC and layout (Mobilepad extension, companion)
+
+Over the control channel (TCP), only between the Mobilepad app and the Mobilepad companion.
+
+| Type | Direction | Payload |
+| --- | --- | --- |
+| 30 | phone → PC | empty: asks for the programs the PC offers to start |
+| 31 | PC → phone | UTF‑8 JSON array of `{ "id", "name", "layout"? }` |
+| 32 | phone → PC | UTF‑8 `id` of the entry to start |
+| 33 | PC → phone | u8 `1` started / `0` failed, then the UTF‑8 `id` |
+| 34 | PC → phone | UTF‑8 name of a controller layout to switch to (`NINTENDO_3DS`, `MARIO_KART`…) |
+
+The phone only names an `id`; the command behind it comes from `launchers.json` on the PC and is
+never sent or received. `layout` is the layout that suits the entry: the app switches to it when it
+starts the entry. Type 34 is sent when a script on the PC writes a layout name into the
+`layout-request` file next to `launchers.json` (a game launcher choosing the layout for what it
+opens); a phone that connects within a minute of the write gets it too.
+
 ## LAN discovery
 
 The phone sends the ASCII datagram `MBP-DISCOVER` to UDP port **47801**, both to the subnet broadcast

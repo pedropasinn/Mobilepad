@@ -317,4 +317,8 @@
     <string name="mk_brake">ブレーキ</string>
     <string name="mk_rear">うしろ</string>
     <string name="mk_menus">メニュー</string>
+    <!-- Programs the PC companion starts for the phone -->
+    <string name="menu_pc">PC で開く</string>
+    <string name="pc_launch_started">PC で %1$s を開いています…</string>
+    <string name="pc_launch_failed">PC で %1$s を開けませんでした</string>
 </resources>

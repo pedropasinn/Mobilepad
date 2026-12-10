@@ -82,6 +82,10 @@ class WifiConnection(private val deviceId: Long) {
     private val _feedback = MutableSharedFlow<Feedback>(extraBufferCapacity = 8)
     val feedback: SharedFlow<Feedback> = _feedback
 
+    /** Other host messages (Mobilepad extension types from 18 up), for whoever collects them. */
+    private val _hostMessages = MutableSharedFlow<Message>(extraBufferCapacity = 32)
+    val hostMessages: SharedFlow<Message> = _hostMessages
+
     @Volatile private var tcpWriter: ((ByteArray) -> Unit)? = null
 
     private var tcp: Socket? = null
@@ -250,6 +254,7 @@ class WifiConnection(private val deviceId: Long) {
         val feedback = Feedback.from(message)
         when {
             feedback != null -> _feedback.tryEmit(feedback)
+            message.type >= FIRST_HOST_MESSAGE_TYPE -> _hostMessages.tryEmit(message)
             else -> Log.d(TAG, "ignored $message")
         }
     }
@@ -288,8 +293,8 @@ class WifiConnection(private val deviceId: Long) {
     }
 
     /**
-     * An Mobilepad request on the control channel (motion recentre); dropped when the host is not an
-     * Mobilepad host or the link is down. Safe to call from the main thread.
+     * An Mobilepad request on the control channel (such as the motion recentre); dropped when the host is
+     * not an Mobilepad host or the link is down. Safe to call from the main thread.
      */
     fun sendControl(type: Int, payload: ByteArray) {
         val writer = tcpWriter ?: return
@@ -347,6 +352,8 @@ class WifiConnection(private val deviceId: Long) {
 
     companion object {
         private const val TAG = "WifiConnection"
+        /** Host messages with this type or above go to [hostMessages]. */
+        private const val FIRST_HOST_MESSAGE_TYPE = 18
         private const val CONNECT_TIMEOUT_MS = 4000
         private const val HANDSHAKE_TIMEOUT_MS = 5000
         const val RECONNECT_FAST_MS = 1_000L

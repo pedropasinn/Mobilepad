@@ -27,6 +27,7 @@ public sealed class CompanionServer : IDisposable
         _listener = Bind(preferredPort) ?? Bind(0)!;
         Port = ((IPEndPoint)_listener.LocalEndpoint).Port;
         _ = AcceptLoopAsync();
+        _ = LayoutRequestLoopAsync();
         if (discovery) _ = DiscoveryLoopAsync();
     }
 
@@ -62,6 +63,38 @@ public sealed class CompanionServer : IDisposable
         }
     }
 
+    private string _layout = "";
+    private DateTime _layoutAt = DateTime.MinValue;
+
+    /// <summary>
+    /// Scripts on this computer (a game launcher) choose the phone's layout by writing its name
+    /// into <see cref="Launchers.LayoutRequestPath"/>: each new write goes to every connected
+    /// phone. A file because it needs nothing but a shell redirect and works on every system.
+    /// </summary>
+    private async Task LayoutRequestLoopAsync()
+    {
+        string path = Launchers.LayoutRequestPath;
+        DateTime seen = File.Exists(path) ? File.GetLastWriteTimeUtc(path) : DateTime.MinValue;
+        while (!_cts.IsCancellationRequested)
+        {
+            try
+            {
+                await Task.Delay(300, _cts.Token);
+                if (!File.Exists(path)) continue;
+                var written = File.GetLastWriteTimeUtc(path);
+                if (written == seen) continue;
+                seen = written;
+                string name = File.ReadAllText(path).Trim();
+                if (name.Length is 0 or >= 64) continue;
+                _layout = name;
+                _layoutAt = DateTime.UtcNow;
+                foreach (var session in _sessions.Keys) session.SendLayout(name);
+            }
+            catch (OperationCanceledException) { return; }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        }
+    }
+
     private static TcpListener? Bind(int port)
     {
         try
@@ -88,6 +121,8 @@ public sealed class CompanionServer : IDisposable
             var session = new PhoneSession(client, _platform);
             _sessions[session] = 0;
             session.Changed += _ => SessionsChanged?.Invoke();
+            // A phone that connects just after a script asked for a layout still gets it.
+            session.Ready += s => { if (DateTime.UtcNow - _layoutAt < TimeSpan.FromSeconds(60)) s.SendLayout(_layout); };
             session.Closed += s =>
             {
                 _sessions.TryRemove(s, out _);

@@ -317,4 +317,8 @@
     <string name="mk_brake">FRENA</string>
     <string name="mk_rear">DIETRO</string>
     <string name="mk_menus">MENU</string>
+    <!-- Programs the PC companion starts for the phone -->
+    <string name="menu_pc">Sul PC</string>
+    <string name="pc_launch_started">Apertura di %1$s sul PC…</string>
+    <string name="pc_launch_failed">Il PC non è riuscito ad aprire %1$s</string>
 </resources>

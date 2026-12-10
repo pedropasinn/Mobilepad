@@ -51,6 +51,7 @@ import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material.icons.rounded.CenterFocusStrong
 import androidx.compose.material.icons.rounded.DirectionsCar
+import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.OpenWith
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -156,6 +157,9 @@ fun ControllerScreen(
     onEditLayoutDone: () -> Unit = {},
     /** Switches to the other saved layout (race ⇄ menus); null hides the menu entry. */
     onSwapLayout: (() -> Unit)? = null,
+    /** Programs the PC offers to start, listed in the menu (empty hides the tab). */
+    pcLaunchers: List<io.github.pedropasinn.mobilepad.net.PcLauncher> = emptyList(),
+    onPcLaunch: (io.github.pedropasinn.mobilepad.net.PcLauncher) -> Unit = {},
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     // Back never leaves the controller by accident mid-game: it opens the pause menu, where
@@ -239,7 +243,7 @@ fun ControllerScreen(
                 RadialMenuOverlay(it, nintendoLayout = nintendoLayout, onTap = onRadialTap, onBack = onRadialBack)
             }
             AnimatedVisibility(menuOpen, enter = fadeIn(), exit = fadeOut()) {
-                ControllerMenu(status, statusKind, actions, macroConfig, onEditMacros, onOpenWheel, onEditLayout, onSwapLayout, onClose = { menuOpen = false })
+                ControllerMenu(status, statusKind, actions, macroConfig, onEditMacros, onOpenWheel, onEditLayout, onSwapLayout, pcLaunchers, onPcLaunch, onClose = { menuOpen = false })
             }
         }
     }
@@ -579,6 +583,8 @@ private fun ControllerMenu(
     onOpenWheel: ((String) -> Unit)?,
     onEditLayout: (() -> Unit)?,
     onSwapLayout: (() -> Unit)?,
+    pcLaunchers: List<io.github.pedropasinn.mobilepad.net.PcLauncher>,
+    onPcLaunch: (io.github.pedropasinn.mobilepad.net.PcLauncher) -> Unit,
     onClose: () -> Unit,
 ) {
     val p = LocalPalette.current
@@ -620,11 +626,21 @@ private fun ControllerMenu(
         }
         val tabs: @Composable ColumnScope.() -> Unit = {
             Segmented(
-                listOf("quick" to str(R.string.menu_quick), "macros" to str(R.string.nav_macros)),
+                buildList {
+                    add("quick" to str(R.string.menu_quick)); add("macros" to str(R.string.nav_macros))
+                    // What the PC can start: the game library first, so the phone alone gets a session going.
+                    if (pcLaunchers.isNotEmpty()) add("pc" to str(R.string.menu_pc))
+                },
                 tab, { tab = it }, Modifier.fillMaxWidth(),
             )
             FadingColumn(Modifier.fillMaxWidth().weight(1f), spacing = 8.dp) {
-                if (tab == "quick") QuickSettings(a) else MacroReference(macros, onOpenWheel?.let { open -> { id: String -> onClose(); open(id) } })
+                when {
+                    tab == "pc" && pcLaunchers.isNotEmpty() -> pcLaunchers.forEach { l ->
+                        ActionRow(Icons.Rounded.SportsEsports, Hue.VIOLET, l.name) { onClose(); onPcLaunch(l) }
+                    }
+                    tab == "macros" -> MacroReference(macros, onOpenWheel?.let { open -> { id: String -> onClose(); open(id) } })
+                    else -> QuickSettings(a)
+                }
             }
         }
 

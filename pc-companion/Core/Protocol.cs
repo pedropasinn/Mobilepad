@@ -23,6 +23,17 @@ public static class Protocol
     /// <summary>Mobilepad extension: phone motion sample. Xbox 360 has no gyro, so the companion ignores it.</summary>
     public const byte TypeMotion = 17;
 
+    /// <summary>Mobilepad extension, phone → PC, empty: asks for the programs it may start.</summary>
+    public const byte TypeLaunchListRequest = 30;
+    /// <summary>PC → phone: UTF-8 JSON array of { id, name, layout? } (see <see cref="Launchers"/>).</summary>
+    public const byte TypeLaunchList = 31;
+    /// <summary>Phone → PC: UTF-8 id of the entry to start.</summary>
+    public const byte TypeLaunch = 32;
+    /// <summary>PC → phone: u8 1 started / 0 failed, then the UTF-8 id.</summary>
+    public const byte TypeLaunchResult = 33;
+    /// <summary>PC → phone: UTF-8 name of the controller layout to switch to.</summary>
+    public const byte TypeLayout = 34;
+
     public const byte OsWindows = 1;
     public const byte OsLinux = 2;
     public const byte OsMac = 3;

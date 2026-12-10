@@ -317,4 +317,8 @@
     <string name="mk_brake">刹车</string>
     <string name="mk_rear">后视</string>
     <string name="mk_menus">菜单</string>
+    <!-- Programs the PC companion starts for the phone -->
+    <string name="menu_pc">电脑上</string>
+    <string name="pc_launch_started">正在电脑上打开 %1$s…</string>
+    <string name="pc_launch_failed">电脑无法打开 %1$s</string>
 </resources>

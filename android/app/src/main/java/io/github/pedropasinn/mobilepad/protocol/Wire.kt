@@ -25,6 +25,16 @@ object Wire {
     const val TYPE_MOTION = 17
     /** Motion sensor: the controller's current position becomes neutral (angle reset). */
     const val TYPE_MOTION_RECENTER = 23
+    /** Programs the PC companion can start for the phone: see [io.github.pedropasinn.mobilepad.net.PcLauncher]. */
+    const val TYPE_LAUNCH_LIST_REQUEST = 30
+    /** Host → phone: UTF-8 JSON array of { id, name, layout? }. */
+    const val TYPE_LAUNCH_LIST = 31
+    /** Phone → host: UTF-8 id of the entry to start. */
+    const val TYPE_LAUNCH = 32
+    /** Host → phone: u8 1 started / 0 failed, then the UTF-8 id. */
+    const val TYPE_LAUNCH_RESULT = 33
+    /** Host → phone: UTF-8 name of the controller layout to switch to. */
+    const val TYPE_LAYOUT = 34
 
     /** Appended to hello and reply when both sides are Mobilepad. */
     val EXTENSION_MAGIC = "MBP".toByteArray(Charsets.US_ASCII)

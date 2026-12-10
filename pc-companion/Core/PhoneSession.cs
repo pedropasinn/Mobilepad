@@ -56,6 +56,8 @@ public sealed class PhoneSession : IDisposable
 
     public event Action<PhoneSession>? Closed;
     public event Action<PhoneSession>? Changed;
+    /// <summary>Raised once, after the handshake: the phone can be sent messages from here on.</summary>
+    public event Action<PhoneSession>? Ready;
 
     public PhoneSession(TcpClient tcp, IPlatform platform)
     {
@@ -126,6 +128,7 @@ public sealed class PhoneSession : IDisposable
             // The pad may report LED/rumble before the reply is out: deliver it now.
             if (Interlocked.Exchange(ref _pendingFeedback, null) is { } pending) await SendAsync(pending);
             Changed?.Invoke(this);
+            Ready?.Invoke(this);
 
             await ReceiveTcpOnOwnThread();
         }
@@ -213,6 +216,24 @@ public sealed class PhoneSession : IDisposable
             _keyboard.Apply(message.Payload);
             return;
         }
+        if (message.Type == Protocol.TypeLaunchListRequest && IsMobilepad)
+        {
+            _ = SendAsync(Protocol.Frame(Protocol.TypeLaunchList, Launchers.ListJson(Launchers.Load())));
+            return;
+        }
+        if (message.Type == Protocol.TypeLaunch && IsMobilepad)
+        {
+            // Off the input thread: starting a process must not hold back controller states.
+            string id = Launchers.Utf8(message.Payload);
+            _ = Task.Run(() =>
+            {
+                bool ok = Launchers.Start(id);
+                var reply = new List<byte> { (byte)(ok ? 1 : 0) };
+                reply.AddRange(System.Text.Encoding.UTF8.GetBytes(id));
+                return SendAsync(Protocol.Frame(Protocol.TypeLaunchResult, reply.ToArray()));
+            });
+            return;
+        }
         // Everything else is ignored, including motion (TypeMotion): the virtual pads have no gyro.
         if (message.Type != Protocol.TypeState || _pad is null) return;
         if (!ControllerState.TryDecode(message.Payload, out var s)) return;
@@ -238,6 +259,13 @@ public sealed class PhoneSession : IDisposable
         var packet = Protocol.Frame(Protocol.TypeFeedback, [largeMotor, smallMotor, led]);
         if (_handshakeDone) _ = SendAsync(packet);
         else _pendingFeedback = packet;
+    }
+
+    /// <summary>Asks the app to switch to a controller layout (a LayoutPreset name); other apps never get it.</summary>
+    public void SendLayout(string name)
+    {
+        if (IsMobilepad && _handshakeDone && name.Length is > 0 and < 64)
+            _ = SendAsync(Protocol.Frame(Protocol.TypeLayout, System.Text.Encoding.UTF8.GetBytes(name)));
     }
 
     private async Task SendAsync(byte[] packet)

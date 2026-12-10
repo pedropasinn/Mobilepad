@@ -52,6 +52,26 @@ games are forwarded to the phone.
 - **USB**: enable USB debugging and plug the phone in; the companion keeps
   `adb reverse tcp:47800 tcp:47800` in place by itself. In the app tap *Connect via USB*.
 
+## Starting games from the phone
+
+The app's in-game menu gets a tab, *On the PC*, listing what this computer offers to start. The
+list is `launchers.json` in the companion's configuration folder (`~/.config/mobilepad/` on Linux
+and macOS, `%APPDATA%\Mobilepad\` on Windows); without the file there is no tab.
+
+```json
+[
+  { "id": "es-de", "name": "ES-DE", "command": "es-de", "layout": "DEFAULT" },
+  { "id": "kart", "name": "Mario Kart", "command": "/path/to/launcher.sh \"/path/to/game\"", "layout": "MARIO_KART" }
+]
+```
+
+`command` runs in a shell, detached from the companion. The phone can only pick an `id` from this
+file: it cannot send a command. Anyone who can reach the companion's port can start what is listed,
+so list only what you would let a guest on your network open. `layout` is optional.
+
+A script can also set the layout of every connected phone, with or without a cable:
+`echo NINTENDO_3DS > ~/.config/mobilepad/layout-request`.
+
 ## Lab
 
 The **Lab** button in the header opens the measurement screen: pick a test, the link and its
