@@ -23,6 +23,7 @@ public sealed class PhoneSession : IDisposable
     private readonly PadParking? _parking;
     private System.Threading.Timer? _watchdog;
     private int _lastUdpSeq = -1;
+    private byte[] _lastUdpPayload = [];
     private long _lastStateAt;
     private long _lastMessageAt = Environment.TickCount64;
     private volatile bool _goodbye;
@@ -272,7 +273,10 @@ public sealed class PhoneSession : IDisposable
                     if (message.Type == Protocol.TypeState)
                     {
                         if (Protocol.IsStale(_lastUdpSeq, message.Sequence)) { Interlocked.Increment(ref _staleDropped); continue; }
+                        // The same datagram twice (same sequence, same state): nothing to apply.
+                        if (message.Sequence == _lastUdpSeq && message.Payload.AsSpan().SequenceEqual(_lastUdpPayload)) { Interlocked.Increment(ref _staleDropped); continue; }
                         _lastUdpSeq = message.Sequence;
+                        _lastUdpPayload = message.Payload;
                     }
                     Handle(message);
                 }
@@ -290,7 +294,7 @@ public sealed class PhoneSession : IDisposable
 
     private long _staleDropped;
 
-    /// <summary>UDP states dropped because a newer one had already been applied (reordered or repeated datagrams).</summary>
+    /// <summary>UDP states dropped: older than one already applied (reordered) or the same datagram again (duplicated).</summary>
     public long StaleDropped => Interlocked.Read(ref _staleDropped);
 
     private void Handle(PhoneMessage message)

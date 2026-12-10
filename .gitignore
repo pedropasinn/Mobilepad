@@ -22,3 +22,6 @@ keystore.properties
 
 # Python
 __pycache__/
+
+# Ensaio: rodadas locais (as de referência ficam em tools/ensaio/historico/)
+tools/ensaio/resultados/
