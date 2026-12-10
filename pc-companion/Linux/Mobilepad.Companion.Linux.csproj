@@ -8,7 +8,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>mobilepad-companion</AssemblyName>
     <RootNamespace>Mobilepad.Companion</RootNamespace>
-    <Version>0.2.0</Version>
+    <Version>0.2.1</Version>
     <Product>Mobilepad Companion</Product>
     <Description>Turns the Mobilepad Android app into a virtual Xbox 360 controller on Linux (uinput), with a window and the Lab.</Description>
     <Copyright>Mobilepad contributors · MIT License</Copyright>

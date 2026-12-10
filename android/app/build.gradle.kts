@@ -23,8 +23,8 @@ android {
         applicationId = "io.github.pedropasinn.mobilepad"
         minSdk = 28
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.2.1"
         // Commit the app was built from, written by the Lab into done.json.
         buildConfigField("String", "GIT_COMMIT", "\"$gitCommit\"")
     }

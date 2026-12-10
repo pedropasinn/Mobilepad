@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.1 – 2026-12-10
 
 - Wi-Fi: the app remembers the computers it has connected to and lists them on the Wi-Fi entry, so
   connecting again is one tap; when a remembered computer changed address, a search finds it by name.
