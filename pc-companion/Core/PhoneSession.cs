@@ -21,7 +21,7 @@ public sealed class PhoneSession : IDisposable
     private volatile bool _handshakeDone;
     private byte[]? _pendingFeedback;
     private readonly PadParking? _parking;
-    private Timer? _watchdog;
+    private System.Threading.Timer? _watchdog;
     private int _lastUdpSeq = -1;
     private long _lastStateAt;
     private long _lastMessageAt = Environment.TickCount64;
@@ -182,7 +182,7 @@ public sealed class PhoneSession : IDisposable
             // A kept pad will not report its player LED again: tell the phone (no rumble).
             else if (Resumed && _led != 255) await SendAsync(Protocol.Frame(Protocol.TypeFeedback, [0, 0, _led]));
             _lastMessageAt = Environment.TickCount64;
-            _watchdog = new Timer(_ => Watch(), null, WatchTickMs, WatchTickMs);
+            _watchdog = new System.Threading.Timer(_ => Watch(), null, WatchTickMs, WatchTickMs);
             Changed?.Invoke(this);
             Ready?.Invoke(this);
 

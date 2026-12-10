@@ -11,7 +11,7 @@ public sealed class PadParking : IDisposable
     private sealed record Entry(IVirtualPad Pad, byte Led, long ParkedAt);
 
     private readonly Dictionary<ulong, Entry> _parked = new();
-    private readonly Timer _sweep;
+    private readonly System.Threading.Timer _sweep;
     private bool _disposed;
 
     public TimeSpan Hold { get; }
@@ -22,7 +22,7 @@ public sealed class PadParking : IDisposable
     public PadParking(TimeSpan hold)
     {
         Hold = hold;
-        _sweep = new Timer(_ => Sweep(), null, 1000, 1000);
+        _sweep = new System.Threading.Timer(_ => Sweep(), null, 1000, 1000);
     }
 
     public int Count { get { lock (_parked) return _parked.Count; } }
