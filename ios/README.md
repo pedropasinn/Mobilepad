@@ -11,7 +11,8 @@ Android app.
   code with the Camera app opens Mobilepad and connects.
 - Rumble becomes haptic taps on the phone.
 - Dark theme, or OLED black (pure black) under *Appearance* on the connection screen.
-- English, Italian, Chinese (simplified and traditional) and Japanese, picked from the system language
+- *How to set up*: shown on first launch and kept on the connection screen; it explains the companion.
+- English, Portuguese (Brazil), Italian, Chinese (simplified and traditional) and Japanese, picked from the system language
   (English otherwise).
 
 Not available on iOS: Bluetooth HID mode (iOS apps cannot act as a Bluetooth gamepad), panel off,
@@ -43,3 +44,21 @@ xcodebuild -project Mobilepad.xcodeproj -scheme Mobilepad -configuration Release
 mkdir -p Payload && cp -R build/Build/Products/Release-iphoneos/Mobilepad.app Payload/
 zip -qr Mobilepad.ipa Payload
 ```
+
+## Tests
+
+`MobilepadUITests` drives the app in the simulator against `tests/mock_companion.py`, a small host
+that speaks the phone protocol and writes every controller state it receives: first-run guide,
+connection, buttons, trigger and stick reaching the host, disconnect, and the message for a refused
+connection. CI runs it on every push (job `ios-test`) and keeps the screenshots as an artifact.
+
+```sh
+python3 tests/mock_companion.py --log /tmp/mock.jsonl &
+xcodebuild test -project Mobilepad.xcodeproj -scheme Mobilepad \
+  -destination 'platform=iOS Simulator,name=iPhone 16' CODE_SIGNING_ALLOWED=NO
+python3 tests/mock_companion.py --check /tmp/mock.jsonl
+```
+
+What the simulator cannot show, and needs a real iPhone: the Local Network permission prompt,
+searching the network, the QR code opened from the Camera, haptics, physical controllers and
+latency over real Wi‑Fi.
