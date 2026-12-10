@@ -19,6 +19,11 @@ class Prefs(context: Context) {
         get() = prefs.getString(KEY_LAST_TARGET, "") ?: ""
         set(value) = prefs.edit().putString(KEY_LAST_TARGET, value).apply()
 
+    /** See [io.github.pedropasinn.mobilepad.net.KnownHosts]. */
+    var knownHosts: String
+        get() = prefs.getString(KEY_KNOWN_HOSTS, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_KNOWN_HOSTS, value).apply()
+
     var macroJson: String
         get() = prefs.getString(KEY_MACROS, null) ?: io.github.pedropasinn.mobilepad.macro.MacroConfig.EXAMPLE
         set(value) = prefs.edit().putString(KEY_MACROS, value).apply()
@@ -147,6 +152,7 @@ class Prefs(context: Context) {
         const val KEY_MACROS = "macros_v2"
         const val KEY_DEVICE_ID = "device_id"
         const val KEY_LAST_TARGET = "last_target"
+        const val KEY_KNOWN_HOSTS = "known_hosts"
     }
 }
 

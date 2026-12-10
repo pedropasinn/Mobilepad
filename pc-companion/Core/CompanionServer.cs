@@ -95,6 +95,42 @@ public sealed class CompanionServer : IDisposable
         }
     }
 
+    /// <summary>
+    /// TCP port of a companion already running on this computer, asked over its LAN discovery; null when
+    /// there is none. A second copy would get a random port, which the QR code would then advertise and
+    /// a firewall opened for the usual one would block.
+    /// </summary>
+    public static int? RunningPort(int timeoutMs = 400)
+    {
+        try
+        {
+            using var udp = new UdpClient(AddressFamily.InterNetwork);
+            udp.Client.ReceiveTimeout = timeoutMs;
+            var request = System.Text.Encoding.ASCII.GetBytes("MBP-DISCOVER");
+            udp.Send(request, request.Length, new IPEndPoint(IPAddress.Loopback, DiscoveryPort));
+            var from = new IPEndPoint(IPAddress.Any, 0);
+            return ParseDiscoveryAnswer(System.Text.Encoding.ASCII.GetString(udp.Receive(ref from)));
+        }
+        catch (SocketException)
+        {
+            return null;
+        }
+    }
+
+    internal static int? ParseDiscoveryAnswer(string answer)
+    {
+        var parts = answer.Split(' ');
+        return parts.Length >= 2 && parts[0] == "MBP-HERE" && int.TryParse(parts[1], out int port) && port is > 0 and < 65536 ? port : null;
+    }
+
+    /// <summary>What a second copy says instead of starting: where the running one listens.</summary>
+    public static string AlreadyRunningMessage(int port) => L.T(
+        $"Il companion è già in esecuzione su questo computer (porta {port}). Nell'app usa \"Cerca\" oppure inserisci l'indirizzo qui sotto.",
+        $"The companion is already running on this computer (port {port}). In the app use \"Search\", or enter the address below.",
+        $"伴侣程序已在这台电脑上运行（端口 {port}）。在应用中使用“搜索”，或输入下面的地址。",
+        $"伴侶程式已在這台電腦上執行（連接埠 {port}）。在 App 中使用「搜尋」，或輸入下方的位址。",
+        $"コンパニオンはこのコンピューターですでに実行中です（ポート {port}）。アプリで「検索」を使うか、下のアドレスを入力してください。");
+
     private static TcpListener? Bind(int port)
     {
         try

@@ -40,7 +40,7 @@ object Discovery {
             val tcp = async { probeTcp() }
             val named = udp.await().associateBy { it.host }
             // Hosts that only answered on TCP have no name: the list shows them with their address.
-            (named.values + tcp.await().filter { it !in named }.map { FoundHost("Mobilepad", it, TCP_PORT) })
+            (named.values + tcp.await().filter { it !in named }.map { FoundHost(KnownHosts.UNNAMED, it, TCP_PORT) })
                 .sortedBy { it.host }
         }
     }

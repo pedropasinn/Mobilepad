@@ -187,6 +187,7 @@
     <string name="error">エラー：%1$s</string>
     <string name="switch_needs_shizuku">Switch には Shizuku の起動が必要です。ないと本体がスマホを拒否します</string>
     <string name="none_found">ネットワーク上に Mobilepad 機器が見つかりません</string>
+    <string name="known_host_missing">%1$s がこのネットワークで見つかりません</string>
     <string name="qr_prompt">PC アプリに表示された QR コードを写してください</string>
     <string name="bad_format">認識できない形式：%1$s</string>
     <string name="not_connected">未接続</string>

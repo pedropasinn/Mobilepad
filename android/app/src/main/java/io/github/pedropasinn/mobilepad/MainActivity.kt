@@ -40,9 +40,11 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import io.github.pedropasinn.mobilepad.bt.BluetoothGamepad
 import io.github.pedropasinn.mobilepad.bt.BluetoothKeepAliveService
 import io.github.pedropasinn.mobilepad.bt.GenericGamepadProfile
@@ -119,6 +121,8 @@ class MainActivity : ComponentActivity() {
     private var showJson by mutableStateOf(false)
     private var foundHosts by mutableStateOf(emptyList<io.github.pedropasinn.mobilepad.net.FoundHost>())
     private var searching by mutableStateOf(false)
+    /** Computers connected to before over Wi-Fi, most recent first. */
+    private var knownHosts by mutableStateOf(emptyList<io.github.pedropasinn.mobilepad.net.FoundHost>())
     private var macroConfig by mutableStateOf(MacroConfig.EMPTY)
     private var shizukuState by mutableStateOf(ShizukuScreen.Availability.NOT_RUNNING)
     private var playerLed by mutableStateOf(0)
@@ -203,6 +207,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
+        knownHosts = io.github.pedropasinn.mobilepad.net.KnownHosts.decode(prefs.knownHosts)
         connection = WifiConnection(prefs.deviceId)
         shizuku = ShizukuScreen(this)
         bluetooth = (application as MobilepadApp).bluetooth
@@ -287,6 +292,7 @@ class MainActivity : ComponentActivity() {
             connection.status.collect { status ->
                 if (status is ConnectionStatus.Connected) wifiLock.acquire() else if (wifiLock.isHeld) wifiLock.release()
                 if (status is ConnectionStatus.Connected) showPad = true
+                if (status is ConnectionStatus.Connected && status.target != "USB") rememberHost(status.host)
                 // What the PC can start for us; a host that does not know the request ignores it.
                 if (status is ConnectionStatus.Connected) connection.sendControl(Wire.TYPE_LAUNCH_LIST_REQUEST, ByteArray(0))
                 else pcLaunchers = emptyList()
@@ -503,13 +509,10 @@ class MainActivity : ComponentActivity() {
                     statusKind = statusKind,
                     initialTarget = prefs.lastTarget,
                     onScan = ::scan,
-                    found = foundHosts,
+                    found = io.github.pedropasinn.mobilepad.net.KnownHosts.merge(knownHosts, foundHosts),
                     searching = searching,
                     onSearch = ::searchLan,
-                    onFound = { host ->
-                        prefs.lastTarget = "${host.host}:${host.port}"
-                        connection.connect(host.target())
-                    },
+                    onFound = ::connectHost,
                     onUsb = { connection.connect(ConnectTarget.usb()) },
                     onConnect = ::connectTo,
                     onPlay = { showPad = true },
@@ -852,8 +855,52 @@ class MainActivity : ComponentActivity() {
             toast(str(R.string.bad_format, raw))
             return
         }
-        if (!target.usb) prefs.lastTarget = "${target.hosts.first()}:${target.port}"
         connection.connect(target)
+    }
+
+    /**
+     * A tap on a computer of the Wi-Fi list. One remembered from before may have changed address:
+     * when it does not answer where it was, a search looks for it by name.
+     */
+    private fun connectHost(host: io.github.pedropasinn.mobilepad.net.FoundHost) {
+        if (host !in knownHosts) {
+            connection.connect(host.target())
+            return
+        }
+        searching = true
+        lifecycleScope.launch {
+            val there = withContext(Dispatchers.IO) {
+                runCatching {
+                    java.net.Socket().use { it.connect(java.net.InetSocketAddress(host.host, host.port), 700) }
+                }.isSuccess
+            }
+            val now = if (there) host else {
+                foundHosts = runCatching { io.github.pedropasinn.mobilepad.net.Discovery.search() }.getOrDefault(emptyList())
+                io.github.pedropasinn.mobilepad.net.KnownHosts.locate(host, foundHosts)
+            }
+            searching = false
+            if (now == null) toast(str(R.string.known_host_missing, host.name)) else connection.connect(now.target())
+        }
+    }
+
+    /** The Wi-Fi connection to [address] worked: it goes to the top of the remembered computers. */
+    private fun rememberHost(address: String) {
+        val port = connection.lastTarget?.port ?: return
+        if (address.isEmpty()) return
+        prefs.lastTarget = "$address:$port"
+        val hosts = io.github.pedropasinn.mobilepad.net.KnownHosts
+        fun save(name: String) {
+            knownHosts = hosts.remember(knownHosts, io.github.pedropasinn.mobilepad.net.FoundHost(name, address, port))
+            prefs.knownHosts = hosts.encode(knownHosts)
+        }
+        val name = foundHosts.firstOrNull { it.host == address && it.port == port }?.name ?: hosts.UNNAMED
+        save(name)
+        // Reached by QR or a typed address: ask the network for the computer's name.
+        if (knownHosts.first().name == hosts.UNNAMED) lifecycleScope.launch {
+            runCatching { io.github.pedropasinn.mobilepad.net.Discovery.search() }.getOrNull()
+                ?.firstOrNull { it.host == address && it.port == port && it.name != hosts.UNNAMED }
+                ?.let { save(it.name) }
+        }
     }
 
     private fun onFeedback(feedback: Feedback) {

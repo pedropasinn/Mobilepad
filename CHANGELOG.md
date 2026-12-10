@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Wi-Fi: the app remembers the computers it has connected to and lists them on the Wi-Fi entry, so
+  connecting again is one tap; when a remembered computer changed address, a search finds it by name.
+  The address field keeps the last address that worked, not the last one tried.
+- Companion: a second copy no longer starts on a random port (its QR code then pointed to a port
+  that firewalls block); it says the companion is already running and where it listens.
+
 ## 0.2.0 – 2026-12-10
 
 - Setup guide: the app explains on first launch that a cable or Wi-Fi connection needs the companion

@@ -187,6 +187,7 @@
     <string name="error">Error: %1$s</string>
     <string name="switch_needs_shizuku">The Switch needs Shizuku running: without it the console rejects the phone</string>
     <string name="none_found">No Mobilepad device found on the network</string>
+    <string name="known_host_missing">%1$s was not found on this network</string>
     <string name="qr_prompt">Frame the QR code shown by the PC app</string>
     <string name="bad_format">Unrecognised format: %1$s</string>
     <string name="not_connected">Not connected</string>

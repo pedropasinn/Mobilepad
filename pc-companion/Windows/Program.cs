@@ -26,6 +26,16 @@ internal static class Program
             return;
         }
 
+        if (CompanionServer.RunningPort() is int running)
+        {
+            vigem.Dispose();
+            MessageBox.Show(
+                CompanionServer.AlreadyRunningMessage(running) + "\n\n" +
+                string.Join("\n", CompanionServer.LocalAddresses().Select(a => $"{a}:{running}")),
+                "Mobilepad Companion", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+
         using (vigem)
         using (var server = new CompanionServer(new WindowsPlatform(vigem)))
         using (var adb = new AdbBridge(server.Port, () => server.Sessions.Any(s => s.IsUsb)))

@@ -87,3 +87,18 @@ public class SetupGuideTests
         }
     }
 }
+
+public class DiscoveryAnswerTests
+{
+    [Theory]
+    [InlineData("MBP-HERE 47800 galaxybook", 47800)]
+    [InlineData("MBP-HERE 51234 my pc", 51234)]
+    public void ReadsThePort(string answer, int port) => Assert.Equal(port, Mobilepad.Companion.CompanionServer.ParseDiscoveryAnswer(answer));
+
+    [Theory]
+    [InlineData("MBP-HERE")]
+    [InlineData("MBP-HERE x name")]
+    [InlineData("HELLO 47800")]
+    [InlineData("MBP-HERE 0 name")]
+    public void RejectsAnythingElse(string answer) => Assert.Null(Mobilepad.Companion.CompanionServer.ParseDiscoveryAnswer(answer));
+}

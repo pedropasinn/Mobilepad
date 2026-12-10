@@ -33,6 +33,7 @@ internal static class Program
             accessError = e.Message;
         }
 
+        if (CompanionServer.RunningPort() is int running) return AlreadyRunning(running, terminal, args);
         if (terminal) return RunTerminal(accessError);
         return RunWindow(args, accessError);
     }
@@ -70,6 +71,26 @@ internal static class Program
         using var adb = new AdbBridge(server.Port, () => server.Sessions.Any(s => s.IsUsb));
         App.CreateMainWindow = () => new CompanionWindow(server, adb, args);
         return Builder().StartWithClassicDesktopLifetime(args);
+    }
+
+    /// <summary>A second copy does not start: it shows how to reach the one that is running.</summary>
+    private static int AlreadyRunning(int port, bool terminal, string[] args)
+    {
+        var addresses = CompanionServer.LocalAddresses();
+        string message = CompanionServer.AlreadyRunningMessage(port);
+        string list = string.Join("\n", addresses.Select(a => $"{a}:{port}"));
+        if (!terminal)
+        {
+            App.CreateMainWindow = () => new MessageWindow("Mobilepad Companion", message, list);
+            Builder().StartWithClassicDesktopLifetime(args);
+            return 0;
+        }
+        Console.WriteLine(message);
+        Console.WriteLine();
+        using (var qr = QRCodeGenerator.GenerateQrCode($"mobilepad://connect?c={string.Join("_", addresses)}_{port}", QRCodeGenerator.ECCLevel.M))
+            Console.WriteLine(new AsciiQRCode(qr).GetGraphicSmall());
+        Console.WriteLine(list);
+        return 0;
     }
 
     private static int RunTerminal(string? accessError)

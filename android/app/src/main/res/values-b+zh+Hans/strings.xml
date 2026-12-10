@@ -187,6 +187,7 @@
     <string name="error">错误：%1$s</string>
     <string name="switch_needs_shizuku">Switch 需要 Shizuku 运行：否则主机会拒绝手机</string>
     <string name="none_found">网络上未找到 Mobilepad 设备</string>
+    <string name="known_host_missing">在此网络上未找到 %1$s</string>
     <string name="qr_prompt">对准电脑应用显示的二维码</string>
     <string name="bad_format">无法识别的格式：%1$s</string>
     <string name="not_connected">未连接</string>
