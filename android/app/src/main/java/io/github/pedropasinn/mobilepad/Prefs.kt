@@ -19,6 +19,29 @@ class Prefs(context: Context) {
         get() = prefs.getString(KEY_LAST_TARGET, "") ?: ""
         set(value) = prefs.edit().putString(KEY_LAST_TARGET, value).apply()
 
+    /** Preset the layouts in use came from by a PC's request ("" when picked or reset by hand). */
+    var presetName: String
+        get() = prefs.getString("preset_name", "") ?: ""
+        set(value) = prefs.edit().putString("preset_name", value).apply()
+
+    /** The same for the other layout (the one MENUS / "switch layout" goes to). */
+    var altPresetName: String
+        get() = prefs.getString("alt_preset_name", "") ?: ""
+        set(value) = prefs.edit().putString("alt_preset_name", value).apply()
+
+    /** A requested preset as the user left it after editing; null when it was never edited. */
+    fun editedPreset(name: String, portrait: Boolean): io.github.pedropasinn.mobilepad.ui.PadLayout? =
+        prefs.getString(editedKey(name, portrait), null)?.let { io.github.pedropasinn.mobilepad.ui.PadLayout.decode(it) }
+
+    fun setEditedPreset(name: String, portrait: Boolean, layout: io.github.pedropasinn.mobilepad.ui.PadLayout) =
+        prefs.edit().putString(editedKey(name, portrait), layout.encode()).apply()
+
+    fun forgetEditedPreset(name: String) {
+        if (name.isNotEmpty()) prefs.edit().remove(editedKey(name, false)).remove(editedKey(name, true)).apply()
+    }
+
+    private fun editedKey(name: String, portrait: Boolean) = "preset_edit_${name}_${if (portrait) "port" else "land"}"
+
     /** See [io.github.pedropasinn.mobilepad.net.KnownHosts]. */
     var knownHosts: String
         get() = prefs.getString(KEY_KNOWN_HOSTS, "") ?: ""

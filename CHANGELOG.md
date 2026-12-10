@@ -6,6 +6,10 @@
   item, rear view, brake and pause. Its MENUS button switches to the Nintendo Switch layout: a preset
   the PC asks for can bring the layout its MENUS button goes to.
 - The layout picker tells presets apart by their extra buttons too.
+- A layout the PC asked for keeps what the user changed in it: asking again for the preset in use
+  changes nothing, asking for the other layout switches to it, and an edited preset comes back as it
+  was left (before, every request rebuilt the preset and the edits were lost). Picking the preset by
+  hand in the app gives a fresh copy.
 
 ## 0.2.1 – 2026-12-10
 

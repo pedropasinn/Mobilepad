@@ -349,14 +349,29 @@ class MainActivity : ComponentActivity() {
                 for (wanted in presetRequests) {
                     val preset = io.github.pedropasinn.mobilepad.ui.LayoutPreset.entries.firstOrNull { it.name.equals(wanted, ignoreCase = true) } ?: continue
                     val sc = presetScreenNow
-                    layoutLand = preset.build(sc.landW, sc.landH, portrait = false); prefs.layoutLandscape = layoutLand
-                    layoutPort = preset.build(sc.portW, sc.portH, portrait = true); prefs.layoutPortrait = layoutPort
-                    // A race layout brings the layout its MENUS button switches to.
-                    preset.menus?.let { menus ->
-                        altLand = menus.build(sc.landW, sc.landH, portrait = false); prefs.altLandscape = altLand
-                        altPort = menus.build(sc.portW, sc.portH, portrait = true); prefs.altPortrait = altPort
+                    // What the user changed in a preset is theirs: a request for the preset already in
+                    // use changes nothing, one for the other layout switches to it, and a preset that
+                    // was edited before comes back as it was left.
+                    val how = when (preset.name) {
+                        prefs.presetName -> "kept"
+                        prefs.altPresetName -> { swapLayouts(); "switched to" }
+                        else -> {
+                            fun layout(p: io.github.pedropasinn.mobilepad.ui.LayoutPreset, portrait: Boolean) =
+                                prefs.editedPreset(p.name, portrait)
+                                    ?: if (portrait) p.build(sc.portW, sc.portH, true) else p.build(sc.landW, sc.landH, false)
+                            layoutLand = layout(preset, false); prefs.layoutLandscape = layoutLand
+                            layoutPort = layout(preset, true); prefs.layoutPortrait = layoutPort
+                            prefs.presetName = preset.name
+                            // A race layout brings the layout its MENUS button switches to.
+                            preset.menus?.let { menus ->
+                                altLand = layout(menus, false); prefs.altLandscape = altLand
+                                altPort = layout(menus, true); prefs.altPortrait = altPort
+                                prefs.altPresetName = menus.name
+                            }
+                            "applied"
+                        }
                     }
-                    android.util.Log.i("MobilepadPreset", "applied ${preset.name}")
+                    android.util.Log.i("MobilepadPreset", "$how ${preset.name}")
                 }
             }
             io.github.pedropasinn.mobilepad.ui.MobilepadTheme(theme) {
@@ -484,6 +499,8 @@ class MainActivity : ComponentActivity() {
                     portraitLayout = layoutPort,
                     onLayout = { portrait, l ->
                         if (portrait) { layoutPort = l; prefs.layoutPortrait = l } else { layoutLand = l; prefs.layoutLandscape = l }
+                        // An edit to a preset the PC asked for is kept for the next time it asks.
+                        if (prefs.presetName.isNotEmpty()) prefs.setEditedPreset(prefs.presetName, portrait, l)
                     },
                     editingLayout = editLayout,
                     onEditLayout = { editLayout = true },
@@ -569,11 +586,14 @@ class MainActivity : ComponentActivity() {
                         onResetLayout = {
                             layoutLand = io.github.pedropasinn.mobilepad.ui.PadLayout(); prefs.layoutLandscape = layoutLand
                             layoutPort = io.github.pedropasinn.mobilepad.ui.PadLayout(); prefs.layoutPortrait = layoutPort
+                            prefs.forgetEditedPreset(prefs.presetName); prefs.presetName = ""
                         },
                         portraitLayout = layoutPort,
                         onLayoutPreset = { land, port ->
                             layoutLand = land; prefs.layoutLandscape = land
                             layoutPort = port; prefs.layoutPortrait = port
+                            // Picked by hand: a fresh copy, and no longer the one the PC asked for.
+                            prefs.forgetEditedPreset(prefs.presetName); prefs.presetName = ""
                         },
                     ),
                     settings = io.github.pedropasinn.mobilepad.ui.SettingsPanel(
@@ -664,11 +684,14 @@ class MainActivity : ComponentActivity() {
         altLand = l; altPort = p
         prefs.layoutLandscape = layoutLand; prefs.layoutPortrait = layoutPort
         prefs.altLandscape = altLand; prefs.altPortrait = altPort
+        val name = prefs.presetName; prefs.presetName = prefs.altPresetName; prefs.altPresetName = name
         input.resetTouch()
     }
 
     /** Puts a profile's whole setup to use and makes it the active one. */
     private fun applyProfile(p: GameProfile) {
+        // A profile's layouts are its own, not a preset the PC asked for.
+        prefs.presetName = ""; prefs.altPresetName = ""
         skin = runCatching { io.github.pedropasinn.mobilepad.ui.SkinId.valueOf(p.skin) }.getOrDefault(skin); prefs.skin = skin
         deltaSkinId = p.deltaSkin; prefs.deltaSkin = deltaSkinId
         layoutLand = io.github.pedropasinn.mobilepad.ui.PadLayout.decode(p.layoutLand); prefs.layoutLandscape = layoutLand
