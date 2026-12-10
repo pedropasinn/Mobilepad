@@ -276,6 +276,9 @@
     <string name="layout_size">大小</string>
     <string name="layout_opacity">不透明度</string>
     <string name="layout_visible">顯示</string>
+    <string name="layout_add">新增</string>
+    <string name="layout_hide">隱藏</string>
+    <string name="layout_hidden_parts">已隱藏：</string>
     <string name="layout_reset_part">還原</string>
     <string name="layout_note">以編輯模式開啟手把：拖曳任何部件、調整大小與不透明度，或將其隱藏。橫向與直向分開儲存。</string>
     <string name="remap_functions">按鍵送出的內容</string>

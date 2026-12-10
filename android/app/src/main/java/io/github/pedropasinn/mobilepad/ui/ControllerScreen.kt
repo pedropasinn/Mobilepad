@@ -354,7 +354,10 @@ private fun ScreenPart(w: Dp, h: Dp, portrait: Boolean, live: Boolean) {
         return
     }
     val t = scope.layout[PadPart.SCREEN]
-    if (t.hidden && !scope.editing) return
+    if (t.hidden) {
+        if (PadPart.SCREEN in scope.bounds) androidx.compose.runtime.SideEffect { scope.bounds.remove(PadPart.SCREEN) }
+        return
+    }
     val b = PadGeometry.defaults(w.value, h.value, portrait).getValue(PadPart.SCREEN).tweaked(t)
     val place = Modifier.offset(b.x.dp, b.y.dp).size(b.w.dp, b.h.dp)
     if (live && !scope.editing) {
@@ -362,7 +365,7 @@ private fun ScreenPart(w: Dp, h: Dp, portrait: Boolean, live: Boolean) {
     } else {
         // The stand-in has the picture's own shape (the last one the PC announced), as the live one.
         val shape = io.github.pedropasinn.mobilepad.auxscreen.AuxScreenClient.lastSize
-        Box(place.graphicsLayer { alpha = if (t.hidden) 0.25f else 1f }, contentAlignment = Alignment.Center) {
+        Box(place, contentAlignment = Alignment.Center) {
             Box(
                 Modifier.aspectRatio(shape.width.toFloat() / shape.height.coerceAtLeast(1))
                     .then(if (scope.editing) Modifier.onGloballyPositioned { scope.bounds[PadPart.SCREEN] = it.boundsInRoot() } else Modifier)

@@ -276,6 +276,9 @@
     <string name="layout_size">サイズ</string>
     <string name="layout_opacity">不透明度</string>
     <string name="layout_visible">表示</string>
+    <string name="layout_add">追加</string>
+    <string name="layout_hide">非表示にする</string>
+    <string name="layout_hidden_parts">非表示：</string>
     <string name="layout_reset_part">戻す</string>
     <string name="layout_note">コントローラーを編集モードで開きます。パーツの移動、サイズと不透明度の変更、非表示ができます。横向きと縦向きは別々に保存されます。</string>
     <string name="remap_functions">ボタンの送信内容</string>

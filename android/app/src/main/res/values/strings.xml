@@ -276,6 +276,9 @@
     <string name="layout_size">Size</string>
     <string name="layout_opacity">Opacity</string>
     <string name="layout_visible">Visible</string>
+    <string name="layout_add">Add</string>
+    <string name="layout_hide">Hide</string>
+    <string name="layout_hidden_parts">Hidden:</string>
     <string name="layout_reset_part">Reset</string>
     <string name="layout_note">Opens the controller in edit mode: drag any part, change its size and opacity, or hide it. Landscape and portrait are saved separately.</string>
     <string name="remap_functions">What the buttons send</string>

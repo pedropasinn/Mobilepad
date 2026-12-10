@@ -1,6 +1,8 @@
 package io.github.pedropasinn.mobilepad.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material.icons.rounded.Delete
@@ -68,7 +70,9 @@ import kotlin.math.roundToInt
 
 /**
  * Layout editing on top of the controller: tap a part to pick it, drag it anywhere, then set its
- * size and opacity or hide it in the toolbar. The controls underneath get no input meanwhile.
+ * size and opacity or hide it in the toolbar. A hidden part leaves the screen; the + button lists
+ * the hidden parts to put back, next to a new custom button. The controls underneath get no input
+ * meanwhile.
  * The toolbar moves to the half of the screen the picked part is not in.
  */
 @Composable
@@ -86,6 +90,7 @@ fun PadLayoutEditor(
     var toolDrag by remember { mutableStateOf(Offset.Zero) }
     var dragging by remember { mutableStateOf(false) }
     var confirmReset by remember { mutableStateOf(false) }
+    var adding by remember { mutableStateOf(false) }
 
     BoxWithConstraints(
         Modifier
@@ -101,6 +106,7 @@ fun PadLayoutEditor(
                         .filter { it.value.inflate(8.dp.toPx()).contains(at) }
                         .minByOrNull { it.value.width * it.value.height }?.key
                     select(hit)
+                    adding = false
                     down.consume()
                     if (hit == null) return@awaitEachGesture
                     while (true) {
@@ -171,10 +177,9 @@ fun PadLayoutEditor(
                 )
             }
             val finish: @Composable () -> Unit = {
-                IconButton(onClick = {
-                    val nb = CustomButton(CustomButton.newId(), str(R.string.custom_new_label), CustomOut.A, 0.5f, 0.55f)
-                    onChange(scope.layout.plusButton(nb)); onSelect(nb.key)
-                }) { Icon(Icons.Rounded.AddCircle, str(R.string.custom_add), tint = AccentBright) }
+                IconButton(onClick = { adding = !adding }) {
+                    Icon(Icons.Rounded.AddCircle, str(R.string.layout_add), tint = if (adding) p.text else AccentBright)
+                }
                 // Two taps: a stray touch must not wipe the whole layout.
                 if (confirmReset) {
                     androidx.compose.material3.TextButton(onClick = { confirmReset = false; onChange(PadLayout()); onSelect(null) }) {
@@ -218,10 +223,10 @@ fun PadLayoutEditor(
                         }
                     }
                     // MENU can only be brought back here: a preset hides it when HOME takes its place.
-                    if (PadPart.canHide(selected) || t.hidden) {
-                        IconButton(onClick = { set(t.copy(hidden = !t.hidden)) }) {
-                            Icon(if (t.hidden) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility, str(R.string.layout_visible),
-                                tint = if (t.hidden) Warning else p.text)
+                    // Hiding takes the part off the screen; it comes back from the + list.
+                    if (PadPart.canHide(selected)) {
+                        IconButton(onClick = { set(t.copy(hidden = true)); onSelect(null) }) {
+                            Icon(Icons.Rounded.VisibilityOff, str(R.string.layout_hide), tint = p.text)
                         }
                     }
                     IconButton(onClick = { set(ElementTweak()) }, enabled = !t.isDefault) {
@@ -243,7 +248,41 @@ fun PadLayoutEditor(
                         finish()
                     }
                 }
-                scope.layout.button(selected)?.let { cb -> CustomButtonRow(cb, { onChange(scope.layout.withButton(it)) }, { onChange(scope.layout.minusButton(cb.key)); onSelect(null) }) }
+                if (!adding) scope.layout.button(selected)?.let { cb -> CustomButtonRow(cb, { onChange(scope.layout.withButton(it)) }, { onChange(scope.layout.minusButton(cb.key)); onSelect(null) }) }
+            }
+            if (adding) AddRow(
+                scope.layout,
+                onNew = {
+                    val nb = CustomButton(CustomButton.newId(), str(R.string.custom_new_label), CustomOut.A, 0.5f, 0.55f)
+                    onChange(scope.layout.plusButton(nb)); onSelect(nb.key); adding = false
+                },
+                onShow = { key ->
+                    onChange(scope.layout.with(key, scope.layout[key].copy(hidden = false))); onSelect(key); adding = false
+                },
+            )
+        }
+    }
+}
+
+/** What can be put on the controller: a new custom button and every part that is hidden now. */
+@Composable
+private fun AddRow(layout: PadLayout, onNew: () -> Unit, onShow: (String) -> Unit) {
+    val p = LocalPalette.current
+    // The second screen is listed only where the layout has one.
+    val hidden = PadPart.all.filter { layout[it].hidden && (it != PadPart.SCREEN || it in layout.tweaks) } +
+        layout.buttons.map { it.key }.filter { layout[it].hidden }
+    Row(
+        Modifier.padding(start = 8.dp, bottom = 4.dp).horizontalScroll(rememberScrollState()),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Button(onClick = onNew, contentPadding = PaddingValues(horizontal = 12.dp)) {
+            Text(str(R.string.custom_add), fontFamily = Rounded, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+        }
+        if (hidden.isNotEmpty()) Text(str(R.string.layout_hidden_parts), color = p.muted, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = Rounded, maxLines = 1)
+        hidden.forEach { key ->
+            OutlinedButton(onClick = { onShow(key) }, contentPadding = PaddingValues(horizontal = 12.dp)) {
+                Text(layout.button(key)?.label ?: str(PadPart.name(key)), fontFamily = Rounded, fontWeight = FontWeight.Bold, maxLines = 1)
             }
         }
     }

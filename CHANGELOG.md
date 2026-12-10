@@ -6,6 +6,8 @@
   item, rear view, brake and pause. Its MENUS button switches to the Nintendo Switch layout: a preset
   the PC asks for can bring the layout its MENUS button goes to.
 - The layout picker tells presets apart by their extra buttons too.
+- Layout editor: a hidden part leaves the screen instead of staying as a faint ghost; the + button
+  lists the hidden parts to put back, next to "Add a button".
 - A layout the PC asked for keeps what the user changed in it: asking again for the preset in use
   changes nothing, asking for the other layout switches to it, and an edited preset comes back as it
   was left (before, every request rebuilt the preset and the edits were lost). Picking the preset by

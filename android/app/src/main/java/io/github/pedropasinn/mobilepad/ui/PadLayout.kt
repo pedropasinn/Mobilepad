@@ -103,6 +103,9 @@ object PadPart {
 
     fun isCustom(key: String) = key.startsWith("c:")
 
+    /** Every built-in part, in the order the editor lists them. */
+    val all = listOf(LT, LB, RB, RT, LSTICK, RSTICK, DPAD, FACE, L3, R3, SYSTEM, MENU, WORDMARK, SCREEN)
+
     fun name(key: String): Int = when (key) {
         LT -> R.string.part_lt
         LB -> R.string.part_lb
@@ -134,14 +137,16 @@ val LocalPadLayout = compositionLocalOf<PadLayoutScope?> { null }
 
 /**
  * Applies the user's tweak of [key] to a part of the controller: moved, scaled from its centre,
- * faded. A hidden part takes no space and no touches; while editing it stays, faint, so it can be
- * brought back. Transforms apply to touches too, so a bigger button is also easier to hit.
+ * faded. A hidden part is not drawn and takes no touches, in the editor too: it comes back from the
+ * editor's list of parts to add. Transforms apply to touches too, so a bigger button is also easier to hit.
  */
 @Composable
 fun Modifier.tweak(key: String): Modifier {
     val scope = LocalPadLayout.current ?: return this
     val t = scope.layout[key]
-    val hiddenNow = t.hidden && !scope.editing
+    val hiddenNow = t.hidden
+    // No outline and no picking for a part that is not there.
+    if (hiddenNow && key in scope.bounds) androidx.compose.runtime.SideEffect { scope.bounds.remove(key) }
     return this
         .offset(t.dx.dp, t.dy.dp)
         .then(
@@ -155,9 +160,9 @@ fun Modifier.tweak(key: String): Modifier {
             scaleX = t.scale
             scaleY = t.scale
             // A floating stick away under the thumb leaves its home empty: one stick on screen.
-            alpha = if (t.hidden) 0.25f else if (t.floating && !scope.editing && FloatingHeld[key] == true) 0f else t.alpha
+            alpha = if (t.floating && !scope.editing && FloatingHeld[key] == true) 0f else t.alpha
         }
-        .then(if (scope.editing) Modifier.onGloballyPositioned { scope.bounds[key] = it.boundsInRoot() } else Modifier)
+        .then(if (scope.editing && !hiddenNow) Modifier.onGloballyPositioned { scope.bounds[key] = it.boundsInRoot() } else Modifier)
 }
 
 /** Floating sticks currently held somewhere else than their home, by part key. */

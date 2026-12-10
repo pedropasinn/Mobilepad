@@ -276,6 +276,9 @@
     <string name="layout_size">Tamanho</string>
     <string name="layout_opacity">Opacidade</string>
     <string name="layout_visible">Visível</string>
+    <string name="layout_add">Adicionar</string>
+    <string name="layout_hide">Ocultar</string>
+    <string name="layout_hidden_parts">Ocultos:</string>
     <string name="layout_reset_part">Restaurar</string>
     <string name="layout_note">Abre o controle em modo de edição: arraste qualquer peça, mude o tamanho e a opacidade ou esconda. Deitado e em pé são salvos separadamente.</string>
     <string name="remap_functions">O que cada botão envia</string>

@@ -276,6 +276,9 @@
     <string name="layout_size">Dimensione</string>
     <string name="layout_opacity">Opacità</string>
     <string name="layout_visible">Visibile</string>
+    <string name="layout_add">Aggiungi</string>
+    <string name="layout_hide">Nascondi</string>
+    <string name="layout_hidden_parts">Nascosti:</string>
     <string name="layout_reset_part">Ripristina</string>
     <string name="layout_note">Apre il controller in modifica: trascina ogni elemento, cambia dimensione e opacità o nascondilo. Orizzontale e verticale sono salvati a parte.</string>
     <string name="remap_functions">Cosa inviano i tasti</string>
