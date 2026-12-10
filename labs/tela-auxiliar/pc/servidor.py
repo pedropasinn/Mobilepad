@@ -153,7 +153,7 @@ def main():
             if quem[0] not in permitidos and not (macs and e_conhecido(quem[0])):
                 print('recusado (endereço fora da lista):', quem[0], flush=True); cli.close(); continue
             cli.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1); cli.settimeout(None)
-            print('celular conectado', flush=True)
+            print('celular conectado', '(cabo)' if quem[0].startswith('127.') else '(rede, %s)' % quem[0], flush=True)
             cap = subprocess.Popen([os.path.join(AQUI, 'captura'), MON, '-x264', str(TOPO)], stdout=subprocess.PIPE, stderr=open(os.path.join(AQUI, 'captura.err'), 'w'))
             captura['p'] = cap
             enviados, foco = {}, {'de': antes}
