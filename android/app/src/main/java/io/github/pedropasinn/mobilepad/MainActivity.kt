@@ -352,24 +352,24 @@ class MainActivity : ComponentActivity() {
                     // What the user changed in a preset is theirs: a request for the preset already in
                     // use changes nothing, one for the other layout switches to it, and a preset that
                     // was edited before comes back as it was left.
+                    fun layout(p: io.github.pedropasinn.mobilepad.ui.LayoutPreset, portrait: Boolean) =
+                        prefs.editedPreset(p.name, portrait)
+                            ?: if (portrait) p.build(sc.portW, sc.portH, true) else p.build(sc.landW, sc.landH, false)
                     val how = when (preset.name) {
                         prefs.presetName -> "kept"
                         prefs.altPresetName -> { swapLayouts(); "switched to" }
                         else -> {
-                            fun layout(p: io.github.pedropasinn.mobilepad.ui.LayoutPreset, portrait: Boolean) =
-                                prefs.editedPreset(p.name, portrait)
-                                    ?: if (portrait) p.build(sc.portW, sc.portH, true) else p.build(sc.landW, sc.landH, false)
                             layoutLand = layout(preset, false); prefs.layoutLandscape = layoutLand
                             layoutPort = layout(preset, true); prefs.layoutPortrait = layoutPort
                             prefs.presetName = preset.name
-                            // A race layout brings the layout its MENUS button switches to.
-                            preset.menus?.let { menus ->
-                                altLand = layout(menus, false); prefs.altLandscape = altLand
-                                altPort = layout(menus, true); prefs.altPortrait = altPort
-                                prefs.altPresetName = menus.name
-                            }
                             "applied"
                         }
+                    }
+                    // A race layout brings the layout its MENUS button switches to.
+                    preset.menus?.takeIf { it.name != prefs.altPresetName }?.let { menus ->
+                        altLand = layout(menus, false); prefs.altLandscape = altLand
+                        altPort = layout(menus, true); prefs.altPortrait = altPort
+                        prefs.altPresetName = menus.name
                     }
                     android.util.Log.i("MobilepadPreset", "$how ${preset.name}")
                 }
