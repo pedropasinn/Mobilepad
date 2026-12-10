@@ -46,7 +46,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * width << 16 | height, sent once), `V` (field = sequence, payload = one H.264 access unit) and `K`
  * (keep-alive, every couple of seconds while the picture stands still).
  * Phone → PC: `A` + u32 sequence (frame received), `T` + u8 count + count × (u8 id, u16 x, u16 y),
- * the fingers now down, x and y as fractions of the picture.
+ * the fingers now down, x and y as fractions of the picture (see [AuxTouchMap]).
  */
 class AuxScreenClient {
     /** Picture size announced by the PC; 4:3 until it says otherwise. */
@@ -76,22 +76,39 @@ class AuxScreenClient {
         connected.value = false
     }
 
-    /** The fingers on [view] right now, as fractions of it; none once the last one lifts. */
+    /** Fingers that landed on the picture (not on a bar around it): only these go to the PC. UI thread only. */
+    private val onPicture = HashSet<Int>()
+
+    /**
+     * The fingers on [view] right now, as fractions of the picture shown in it ([AuxTouchMap]); none
+     * once the last one lifts. A finger that lands on a bar around the picture is never sent.
+     */
     fun touch(view: View, e: MotionEvent) {
         val action = e.actionMasked
         // Same as the controller's own parts: no waiting for the next frame to see a touch.
         // (Android 11 on; before it the touch simply arrives with the frame.)
         if (action == MotionEvent.ACTION_DOWN && android.os.Build.VERSION.SDK_INT >= 30) view.requestUnbufferedDispatch(InputDevice.SOURCE_CLASS_POINTER)
-        val lifted = if (action == MotionEvent.ACTION_POINTER_UP) e.actionIndex else -1
-        val over = action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL
-        val count = if (over) 0 else e.pointerCount - (if (lifted >= 0) 1 else 0)
-        val m = ByteBuffer.allocate(2 + count * 5).put('T'.code.toByte()).put(count.toByte())
-        if (!over) for (i in 0 until e.pointerCount) {
-            if (i == lifted) continue
-            val x = (e.getX(i) / view.width * 65535).toInt().coerceIn(0, 65535)
-            val y = (e.getY(i) / view.height * 65535).toInt().coerceIn(0, 65535)
-            m.put(e.getPointerId(i).toByte()).putShort(x.toShort()).putShort(y.toShort())
+        val picture = size.value
+        val vw = view.width.toFloat()
+        val vh = view.height.toFloat()
+        when (action) {
+            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
+                if (action == MotionEvent.ACTION_DOWN) onPicture.clear()
+                val i = e.actionIndex
+                if (AuxTouchMap.toPicture(e.getX(i), e.getY(i), vw, vh, picture.width, picture.height, landed = true) != null) onPicture.add(e.getPointerId(i))
+            }
+            MotionEvent.ACTION_POINTER_UP -> onPicture.remove(e.getPointerId(e.actionIndex))
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> onPicture.clear()
         }
+        val fingers = ArrayList<Triple<Int, Int, Int>>(e.pointerCount)
+        for (i in 0 until e.pointerCount) {
+            val id = e.getPointerId(i)
+            if (id !in onPicture) continue
+            val (x, y) = AuxTouchMap.toPicture(e.getX(i), e.getY(i), vw, vh, picture.width, picture.height, landed = false) ?: continue
+            fingers.add(Triple(id, x, y))
+        }
+        val m = ByteBuffer.allocate(2 + fingers.size * 5).put('T'.code.toByte()).put(fingers.size.toByte())
+        for ((id, x, y) in fingers) m.put(id.toByte()).putShort(x.toShort()).putShort(y.toShort())
         if (connected.value) outbox.offer(m.array())
     }
 
