@@ -10,6 +10,10 @@ import io.github.pedropasinn.mobilepad.ui.editor.MacroRow
 import io.github.pedropasinn.mobilepad.ui.editor.WheelRow
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.foundation.border
+import kotlinx.coroutines.launch
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -169,12 +173,14 @@ fun ControllerScreen(
     var selectedPart by remember { mutableStateOf<String?>(null) }
     val partBounds = remember { androidx.compose.runtime.mutableStateMapOf<String, androidx.compose.ui.geometry.Rect>() }
     var portraitNow by remember { mutableStateOf(false) }
-    // A layout may hide MENU: the HOME button then opens the menu instead of pressing Guide. Never
-    // both gone: without the system buttons MENU shows whatever the layout says.
+    // HOME is the menu button: a tap opens the menu, holding it presses Guide on the PC. A layout
+    // without the system buttons gets a HOME of its own in the MENU part, which is never hidden then.
     val layoutNow = (if (portraitNow) portraitLayout else landscapeLayout).let {
         if (it[PadPart.MENU].hidden && it[PadPart.SYSTEM].hidden) it.with(PadPart.MENU, it[PadPart.MENU].copy(hidden = false)) else it
     }
-    val menuInHome = layoutNow[PadPart.MENU].hidden
+    val systemShown = !layoutNow[PadPart.SYSTEM].hidden
+    val holdScope = androidx.compose.runtime.rememberCoroutineScope()
+    val guideHold = remember { GuideHold() }
     // The PC's second screen is a part of the layout; the menu switch shows or hides it.
     val auxScreen = PadPart.SCREEN in layoutNow.tweaks && !layoutNow[PadPart.SCREEN].hidden
     val onAuxScreen = { onLayout(portraitNow, layoutNow.with(PadPart.SCREEN, layoutNow[PadPart.SCREEN].copy(hidden = auxScreen))) }
@@ -187,15 +193,27 @@ fun ControllerScreen(
         axisPreset, onAxisPreset, rumble, onRumble, onRecenter, auxScreen, onAuxScreen,
     )
     fun button(mask: Int): (Boolean) -> Unit =
-        if (mask == Buttons.GUIDE && menuInHome) { down -> if (down) menuOpen = true }
+        if (mask == Buttons.GUIDE) { down ->
+            if (down) {
+                guideHold.sent = false
+                guideHold.job?.cancel()
+                guideHold.job = holdScope.launch {
+                    kotlinx.coroutines.delay(GUIDE_HOLD_MS)
+                    guideHold.sent = true
+                    input.touch { it.with(Buttons.GUIDE, true) }
+                }
+            } else {
+                guideHold.job?.cancel()
+                if (guideHold.sent) input.touch { it.with(Buttons.GUIDE, false) } else menuOpen = true
+            }
+        }
         else { down -> input.touch { it.with(mask, down) } }
     val labels = ActiveButtonNames.value.labels()
     val shell = style.colors
 
     CompositionLocalProvider(
         LocalSkin provides shell, LocalSkinParts provides style.parts, LocalPadLayout provides layoutScope,
-        // With MENU hidden its connection icon is gone too: HOME carries the state as a dot.
-        LocalHomeStatus provides statusKind.takeIf { menuInHome },
+        LocalHomeStatus provides HomeStatus(statusKind, link, status),
     ) {
         Box(
             Modifier
@@ -204,7 +222,7 @@ fun ControllerScreen(
         ) {
             BoxWithConstraints(Modifier.fillMaxSize().cutoutPadding()) {
                 val menuBlock: @Composable () -> Unit = {
-                    MenuBlock(status, statusKind, link, recenter = steering || motionSensor, onMenu = { menuOpen = true }, onRecenter = onRecenter)
+                    MenuBlock(labels.guide, home = !systemShown, recenter = steering || motionSensor, onHome = button(Buttons.GUIDE), onRecenter = onRecenter)
                 }
                 val portrait = maxHeight > maxWidth
                 // Floating sticks: their halves of the screen, under every control.
@@ -249,34 +267,75 @@ fun ControllerScreen(
     }
 }
 
-/** MENU, the recenter shortcut while motion is on, and the status line. */
+/** How long HOME is held before it presses Guide on the PC instead of opening the menu. */
+private const val GUIDE_HOLD_MS = 450L
+
+private class GuideHold { var job: kotlinx.coroutines.Job? = null; var sent = false }
+
+/**
+ * The MENU part: HOME where the layout has no system buttons, and the recenter shortcut while
+ * motion is on. With neither it draws nothing and leaves no outline in the layout editor.
+ */
 @Composable
-private fun MenuBlock(status: String, statusKind: StatusKind, link: Link, recenter: Boolean, onMenu: () -> Unit, onRecenter: () -> Unit) {
-    val shell = LocalSkin.current
-    Column(Modifier.tweak(PadPart.MENU), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                PadButton(str(R.string.pad_menu), { if (it) onMenu() }, Modifier.width(64.dp).height(26.dp), PillShape, fontSize = 11, part = Part.MENU)
-            }
-            if (recenter) {
-                // As tall as MENU: the block keeps its height (the presets and a hidden MENU count
-                // on it), so the system buttons under it never move when motion is switched on.
-                PadButton(str(R.string.menu_recenter), { if (it) onRecenter() }, Modifier.size(26.dp),
-                    icon = Icons.Rounded.CenterFocusStrong, fontSize = 12, selected = true)
+private fun MenuBlock(guide: SysKey, home: Boolean, recenter: Boolean, onHome: (Boolean) -> Unit, onRecenter: () -> Unit) {
+    val scope = LocalPadLayout.current
+    if (!home && !recenter) {
+        androidx.compose.runtime.SideEffect { scope?.bounds?.remove(PadPart.MENU) }
+        return
+    }
+    // The height the presets count on, whatever is inside.
+    Row(
+        Modifier.tweak(PadPart.MENU).height(56.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (home) {
+            HomeRing(CircleShape) {
+                PadButton(guide.name, onHome, Modifier.size(38.dp), fontSize = guide.font, icon = guide.icon ?: Icons.Rounded.Home, part = Buttons.GUIDE)
             }
         }
-        // The connection as an icon: its kind, coloured by its state; the words stay for screen readers.
-        Box(
-            Modifier.size(24.dp).clip(CircleShape).background(shell.shellInk.copy(alpha = 0.12f))
-                .semantics { contentDescription = status },
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                linkIcon(statusKind, link), null, modifier = Modifier.size(15.dp),
-                tint = if (statusKind == StatusKind.IDLE) shell.shellInk.copy(alpha = 0.6f) else statusColor(statusKind),
-            )
+        if (recenter) {
+            PadButton(str(R.string.menu_recenter), { if (it) onRecenter() }, Modifier.size(26.dp),
+                icon = Icons.Rounded.CenterFocusStrong, fontSize = 12, selected = true)
         }
     }
+}
+
+/** The connection, as HOME shows it: its kind picks the colour of the ring, its state how it glows. */
+internal class HomeStatus(val kind: StatusKind, val link: Link, val words: String)
+
+internal fun linkColor(kind: StatusKind, link: Link) = when {
+    kind == StatusKind.ERROR -> Danger
+    kind == StatusKind.IDLE || link == Link.NONE -> Color(0xFF8E89A3)
+    link == Link.USB -> Color(0xFFFF9A4D)
+    link == Link.BLUETOOTH -> Color(0xFF5AA2FF)
+    else -> Color(0xFF2FE0B5)
+}
+
+/**
+ * The lit ring around HOME: one colour for each kind of connection (orange by cable, teal over
+ * Wi-Fi, blue over Bluetooth), steady while connected, pulsing while it connects, red when it
+ * dropped, grey with no connection. The words stay for screen readers.
+ */
+@Composable
+private fun HomeRing(shape: androidx.compose.ui.graphics.Shape, content: @Composable () -> Unit) {
+    val st = LocalHomeStatus.current
+    if (st == null) { content(); return }
+    val color = linkColor(st.kind, st.link)
+    val pulse by androidx.compose.animation.core.rememberInfiniteTransition(label = "home").animateFloat(
+        1f, 0.25f,
+        androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(650), androidx.compose.animation.core.RepeatMode.Reverse),
+        label = "home",
+    )
+    val glow = when (st.kind) { StatusKind.BUSY -> pulse; StatusKind.IDLE -> 0.45f; else -> 1f }
+    Box(
+        Modifier
+            .border(5.dp, color.copy(alpha = 0.22f * glow), shape)
+            .padding(2.dp)
+            .border(2.5.dp, color.copy(alpha = glow), shape)
+            .padding(4.5.dp)
+            .semantics { contentDescription = st.words },
+        contentAlignment = Alignment.Center,
+    ) { content() }
 }
 
 /** Landscape layout; also drawn, scaled down, by [ControllerPreview]. */
@@ -402,7 +461,7 @@ fun ControllerPreview(
                         .background(Brush.verticalGradient(listOf(style.colors.shellTop, style.colors.shellBottom))),
                 ) {
                     ScreenPart(screen.width, screen.height, false, live = false)
-                    LandscapeLayout(input, ActiveButtonNames.value.labels(), screen.height, { MenuBlock("Mobilepad", StatusKind.CONNECTED, Link.WIFI, false, {}, {}) }) { { } }
+                    LandscapeLayout(input, ActiveButtonNames.value.labels(), screen.height, { MenuBlock(ActiveButtonNames.value.labels().guide, false, false, {}, {}) }) { { } }
                     CustomButtonsLayer(layout.buttons, input, screen.width, screen.height)
                 }
             }
@@ -478,24 +537,19 @@ private fun FaceButtons(labels: PadLabels, face: Dp, button: (Int) -> (Boolean) 
     }
 }
 
-/** The connection state to mark on HOME while it stands in for a hidden MENU; null otherwise. */
-private val LocalHomeStatus = androidx.compose.runtime.compositionLocalOf<StatusKind?> { null }
+/** The connection HOME shows as its ring; null where there is none (the layout preview). */
+private val LocalHomeStatus = androidx.compose.runtime.compositionLocalOf<HomeStatus?> { null }
 
 /** Back / Guide / Start shaped and marked like the chosen console's, the mark inside the button. */
 @Composable
 private fun SystemButtons(labels: PadLabels, button: (Int) -> (Boolean) -> Unit) {
-    val homeStatus = LocalHomeStatus.current
     Row(Modifier.tweak(PadPart.SYSTEM), horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
         for ((key, mask) in listOf(labels.back to Buttons.BACK, labels.guide to Buttons.GUIDE, labels.start to Buttons.START)) {
-            Box {
-                PadButton(
-                    key.name, button(mask), Modifier.size(key.w.dp, key.h.dp), if (key.round) CircleShape else PillShape,
-                    fontSize = key.font, icon = key.icon, part = mask,
-                )
-                if (mask == Buttons.GUIDE && homeStatus != null) {
-                    Box(Modifier.align(Alignment.TopEnd).size(8.dp).clip(CircleShape).background(statusColor(homeStatus)))
-                }
+            val shape = if (key.round) CircleShape else PillShape
+            val key0: @Composable () -> Unit = {
+                PadButton(key.name, button(mask), Modifier.size(key.w.dp, key.h.dp), shape, fontSize = key.font, icon = key.icon, part = mask)
             }
+            if (mask == Buttons.GUIDE) HomeRing(shape, key0) else key0()
         }
     }
 }
