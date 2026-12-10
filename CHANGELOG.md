@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- iOS: computers connected to before are listed on the connection screen, one tap to reconnect.
 - HOME is the menu button: a tap opens the menu, holding it presses Guide on the PC. A lit ring around it shows the connection: orange by cable, teal over Wi-Fi, blue over Bluetooth; pulsing while connecting, red when it dropped. Connected, the house itself lights up in that colour too. The separate Menu button and connection icon are gone.
 - The recenter shortcut shows only when it does something: with tilt steering on, or with the motion sensor on while connected to a Switch (the PC ignores motion).
 - Layout editor: with nothing picked, its toolbar opens over whichever of the top and bottom edges has fewer controls under it.

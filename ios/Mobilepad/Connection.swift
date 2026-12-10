@@ -17,6 +17,8 @@ final class GamepadConnection: ObservableObject {
     var onFeedback: (@MainActor (Feedback) -> Void)?
 
     private var link: Link?
+    /// Name of the host being connected to, when it came from a search: remembered with it.
+    private var pendingName: String?
 
     var isConnected: Bool {
         if case .connected = status { return true }
@@ -28,7 +30,8 @@ final class GamepadConnection: ObservableObject {
         return false
     }
 
-    func connect(_ target: ConnectTarget) {
+    func connect(_ target: ConnectTarget, name: String? = nil) {
+        pendingName = name
         link?.stop()
         player = 0
         status = .connecting(target.description)
@@ -38,6 +41,9 @@ final class GamepadConnection: ObservableObject {
             Task { @MainActor in
                 guard let self, let link, self.link === link else { return }
                 self.status = status
+                if case .connected(let address, let kind) = status {
+                    KnownHosts.rememberConnection(address: address, name: self.pendingName, hostKind: kind)
+                }
             }
         }
         link.onFeedback = { [weak self] feedback in

@@ -41,6 +41,8 @@ struct ConnectView: View {
     @AppStorage("lastTarget") private var address = ""
     @AppStorage(Palette.oledKey) private var oled = false
     @State private var found: [FoundHost] = []
+    /// Computers connected to before, kept by [GamepadConnection] on each connection.
+    @AppStorage(KnownHosts.storageKey) private var knownText = ""
     @State private var searching = false
     @State private var showGuide = false
 
@@ -83,10 +85,10 @@ struct ConnectView: View {
                 .buttonStyle(OutlineButtonStyle())
                 .disabled(searching)
 
-                ForEach(found) { host in
+                ForEach(KnownHosts.merge(KnownHosts.decode(knownText), found)) { host in
                     Button {
                         address = "\(host.host):\(host.port)"
-                        connection.connect(host.target)
+                        connection.connect(host.target, name: host.name == KnownHosts.unnamed ? nil : host.name)
                     } label: {
                         HStack {
                             Image(systemName: host.name == "Nintendo Switch" ? "gamecontroller" : "desktopcomputer")
@@ -102,7 +104,7 @@ struct ConnectView: View {
                     }
                     .foregroundColor(palette.text)
                 }
-                if !searching && found.isEmpty {
+                if !searching && found.isEmpty && knownText.isEmpty {
                     Text("Needs the companion (Windows, Linux) or the Switch sysmodule on the same Wi‑Fi network.")
                         .font(.footnote).foregroundColor(palette.muted)
                 }
