@@ -115,6 +115,16 @@ def main():
                 hypr_eval(f"hl.dispatch(hl.dsp.window.fullscreen({{ window = 'address:{nova}' }}))"); time.sleep(0.4)
             print('programa no monitor virtual:', nova, 'workspace', ws, flush=True)
             aux_janela = nova
+            # A janela principal do programa (a do jogo) fica com o foco. Devolver o foco a quem
+            # lançou deixava a biblioteca de jogos, já escurecida, por cima do emulador.
+            info = {c['address']: c for c in json.loads(sh('hyprctl', 'clients', '-j').stdout)}
+            principais = sorted(e for e in info if e not in tinha and e != nova)
+            if principais:
+                p = principais[0]
+                if info.get(antes, {}).get('class') == 'es-de' and not info[p].get('fullscreen'):
+                    hypr_eval(f"hl.dispatch(hl.dsp.window.fullscreen({{ window = 'address:{p}' }}))"); time.sleep(0.4)
+                print('foco no programa:', p, hypr_eval(f'hl.dispatch(hl.dsp.focus({{ window = "address:{p}" }}))'), flush=True)
+                antes = None
         if antes:
             print('foco de volta:', hypr_eval(f'hl.dispatch(hl.dsp.focus({{ window = "address:{antes}" }}))'), flush=True)
             x, y = cur.split(','); print('cursor de volta:', hypr_eval(f'hl.dispatch(hl.dsp.cursor.move({{ x = {x}, y = {y} }}))'), flush=True)
