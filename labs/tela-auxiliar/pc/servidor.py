@@ -51,6 +51,38 @@ def janela_ativa():
     try: return json.loads(sh('hyprctl', 'activewindow', '-j').stdout or '{}').get('address')
     except ValueError: return None
 
+def donos_da_porta(porta):
+    """PIDs que escutam em porta TCP (ss -ltnp), sem este processo."""
+    import re
+    o = sh('ss', '-ltnpH', f'sport = :{porta}').stdout
+    return {int(p) for p in re.findall(r'pid=(\d+)', o)} - {os.getpid()}
+
+def e_servidor(pid):
+    try: cmd = open(f'/proc/{pid}/cmdline', 'rb').read().split(b'\0')
+    except OSError: return False
+    return any(c.endswith(b'servidor.py') for c in cmd)
+
+def liberar_porta(porta, espera=8.0):
+    """Uma sessão anterior que não terminou ainda segura a porta (e o monitor virtual): pede que
+    pare e, se não parar, encerra à força. Só mexe em outro servidor.py; devolve se a porta ficou livre."""
+    antigos = {p for p in donos_da_porta(porta) if e_servidor(p)}
+    for pid in antigos:
+        print('sessão anterior ainda aberta (pid', pid, '): encerrando', flush=True)
+        try: os.kill(pid, signal.SIGINT)
+        except OSError: pass
+    limite = time.monotonic() + espera
+    while antigos and time.monotonic() < limite:
+        antigos = {p for p in antigos if os.path.exists(f'/proc/{p}')}
+        time.sleep(0.2)
+    for pid in antigos:
+        try: os.kill(pid, signal.SIGKILL)
+        except OSError: pass
+    if antigos:
+        time.sleep(0.5); sh('hyprctl', 'output', 'remove', MON)
+    outros = donos_da_porta(porta)
+    if outros: print('porta', porta, 'ocupada por outro programa (pid', sorted(outros), ')', flush=True)
+    return not outros
+
 def janela_principal(info, tinha, aux, antes):
     """Entre as janelas que o programa abriu (as de info que não estavam em tinha), a principal:
     a que não foi para o monitor virtual (aux). Devolve (endereço ou None, pôr em tela cheia?):
@@ -89,6 +121,7 @@ def main():
     for sinal in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP): signal.signal(sinal, pedir_parada)
     jan = lambda: collections.deque(maxlen=3600)   # janela deslizante: sessão longa não acumula nem engasga
     med = {'total': jan(), 'ida_volta': jan(), 'decod': jan(), 'codif': jan(), 'bytes': 0, 'quadros': 0, 'toques': 0, 'foco_devolvido': 0, 'invalidos': 0, 'orfaos': 0, 't0': None}
+    if not liberar_porta(PORTA): return 1
     try:
         # janela que tinha o foco: criar o monitor e abrir a janela de teste levam foco e cursor embora
         antes = json.loads(sh('hyprctl', 'activewindow', '-j').stdout or '{}').get('address')
