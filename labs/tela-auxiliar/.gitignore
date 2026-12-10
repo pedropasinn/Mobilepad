@@ -5,3 +5,4 @@ pc/foreign-toplevel.*
 pc/*.log
 pc/*.err
 pc/__pycache__/
+pc/*.log.anterior
