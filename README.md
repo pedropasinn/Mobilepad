@@ -20,10 +20,12 @@
   <img src="docs/images/controller.png" width="720" alt="Controller screen">
 </p>
 
+https://github.com/user-attachments/assets/23830aa1-3279-40f5-998a-7bd0f6a0e140
+
 <p align="center">
-  <a href="docs/video/mobilepad-lancamento.mp4"><img src="docs/video/poster.jpg" width="720" alt="Launch video"></a><br>
-  <a href="docs/video/mobilepad-lancamento.mp4">▶ Launch video</a> (90 s, in Portuguese; made with Remotion, source in
-  <a href="video-lancamento/">video-lancamento/</a>)
+  Launch video (90 s, with sound, in Portuguese). Also in the repository as
+  <a href="docs/video/mobilepad-lancamento.mp4">docs/video/mobilepad-lancamento.mp4</a>; made with Remotion, source in
+  <a href="video-lancamento/">video-lancamento/</a>.
 </p>
 
 ## How it works: what to install where

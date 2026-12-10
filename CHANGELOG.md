@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 – 2026-12-10
 
 - Setup guide: the app explains on first launch that a cable or Wi-Fi connection needs the companion
   on the computer and that only Bluetooth needs nothing there, asks where you want to play (Windows,
