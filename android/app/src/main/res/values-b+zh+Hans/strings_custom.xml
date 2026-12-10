@@ -7,6 +7,8 @@
     <string name="custom_delete">删除按键</string>
     <string name="preset_mkw">马力欧卡丁车 Wii</string>
     <string name="preset_mkw_caption">摇杆、可锁定油门和赛车按键</string>
+    <string name="preset_mkw_screen">马力欧卡丁车 Wii + 面板</string>
+    <string name="preset_mkw_screen_caption">比赛面板（地图、排名）显示在按键旁</string>
     <string name="custom_icon">图标</string>
     <string name="layout_swap">切换布局</string>
     <string name="stick_floating">浮动摇杆</string>

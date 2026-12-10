@@ -12,7 +12,9 @@ All integers are **little‑endian**, except the 64‑bit device id in the hello
 | Wi‑Fi | TCP, phone connects to the PC | UDP, phone → PC port announced in the hello reply |
 | USB | TCP to `127.0.0.1:47800` on the phone, forwarded to the PC with `adb reverse` | TCP (same connection) |
 
-The Mobilepad Companion listens on TCP port **47800** (or a random port if busy).
+The Mobilepad Companion listens on TCP port **47800** (or a random port if busy). Controller
+states over Wi‑Fi arrive on UDP **47802–47805**, one port per connected phone (a random port only
+if all four are taken), so a firewall can open a fixed range. UDP **47801** is discovery.
 
 ### QR code
 

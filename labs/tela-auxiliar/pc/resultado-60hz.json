@@ -1,0 +1,39 @@
+{
+ "hz": 60,
+ "resolucao": "1280x720",
+ "segundos": 21.4,
+ "quadros": 1272,
+ "quadros_por_s": 59.3,
+ "mbit_s": 1.94,
+ "total_ms": {
+  "n": 1271,
+  "mediana": 29,
+  "p90": 31,
+  "p99": 39,
+  "pior": 73
+ },
+ "capturado_ate_codificado_ms": {
+  "n": 1272,
+  "mediana": 4.55,
+  "p90": 6.09,
+  "p99": 11.75,
+  "pior": 48.82
+ },
+ "ida_volta_cabo_ms": {
+  "n": 1271,
+  "mediana": 2.04,
+  "p90": 2.72,
+  "p99": 3.92,
+  "pior": 9.16
+ },
+ "decodificacao_ms": {
+  "n": 1271,
+  "mediana": 5.26,
+  "p90": 5.96,
+  "p99": 6.65,
+  "pior": 10.27
+ },
+ "eventos_de_toque": 0,
+ "leituras_invalidas": 0,
+ "pedacos_orfaos": 0
+}

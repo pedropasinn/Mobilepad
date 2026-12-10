@@ -10,18 +10,25 @@
     <RootNamespace>Mobilepad.Companion</RootNamespace>
     <Version>0.1.0</Version>
     <Product>Mobilepad Companion</Product>
-    <Description>Turns the Mobilepad Android app into a virtual Xbox 360 controller on Linux (uinput).</Description>
+    <Description>Turns the Mobilepad Android app into a virtual Xbox 360 controller on Linux (uinput), with a window and the Lab.</Description>
     <Copyright>Mobilepad contributors · MIT License</Copyright>
     <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Skia and HarfBuzz ship native libraries: unpack them next to the single file on first run. -->
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
   </PropertyGroup>
 
   <ItemGroup>
     <Compile Include="..\Core\**\*.cs" />
     <None Include="70-mobilepad-uinput.rules" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <AvaloniaResource Include="Gui\Assets\**" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="QRCoder" Version="1.6.0" />
+    <PackageReference Include="Avalonia" Version="11.3.*" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.*" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.*" />
   </ItemGroup>
 
 </Project>

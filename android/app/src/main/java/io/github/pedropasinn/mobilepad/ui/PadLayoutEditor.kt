@@ -208,7 +208,8 @@ fun PadLayoutEditor(
                 }
                 val sliders: @Composable (Modifier) -> Unit = { m ->
                     MiniSlider(str(R.string.layout_size), "${(t.scale * 100).roundToInt()}%", t.scale, 0.5f..2f, m) { set(t.copy(scale = it)) }
-                    MiniSlider(str(R.string.layout_opacity), "${(t.alpha * 100).roundToInt()}%", t.alpha, 0.15f..1f, m) { set(t.copy(alpha = it)) }
+                    // The second screen is video under the controls: it has a size, not an opacity.
+                    if (selected != PadPart.SCREEN) MiniSlider(str(R.string.layout_opacity), "${(t.alpha * 100).roundToInt()}%", t.alpha, 0.15f..1f, m) { set(t.copy(alpha = it)) }
                 }
                 val partActions: @Composable () -> Unit = {
                     if (selected == PadPart.LSTICK || selected == PadPart.RSTICK) {
@@ -216,7 +217,8 @@ fun PadLayoutEditor(
                             Icon(Icons.Rounded.TouchApp, str(R.string.stick_floating), tint = if (t.floating) AccentBright else p.faint)
                         }
                     }
-                    if (PadPart.canHide(selected)) {
+                    // MENU can only be brought back here: a preset hides it when HOME takes its place.
+                    if (PadPart.canHide(selected) || t.hidden) {
                         IconButton(onClick = { set(t.copy(hidden = !t.hidden)) }) {
                             Icon(if (t.hidden) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility, str(R.string.layout_visible),
                                 tint = if (t.hidden) Warning else p.text)

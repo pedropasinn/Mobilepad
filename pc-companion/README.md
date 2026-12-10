@@ -48,7 +48,7 @@ games are forwarded to the phone.
 ## Use
 
 - **Wi‑Fi**: phone and host on the same network; in the app use *Search*, scan the QR code or type
-  `IP:47800`. Firewall: TCP 47800, UDP 47800 (states) and 47801 (discovery).
+  `IP:47800`. Firewall: TCP 47800, UDP 47801 (discovery) and UDP 47802–47805 (controller states, one port per phone).
 - **USB**: enable USB debugging and plug the phone in; the companion keeps
   `adb reverse tcp:47800 tcp:47800` in place by itself. In the app tap *Connect via USB*.
 

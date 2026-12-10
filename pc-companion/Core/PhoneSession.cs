@@ -28,6 +28,32 @@ public sealed class PhoneSession : IDisposable
     public int PlayerIndex { get; private set; } = -1;
     public DateTime LastInput { get; private set; } = DateTime.Now;
 
+    /// <summary>Last controller state the phone sent (for the input tester); default until the first one.</summary>
+    public ControllerState State { get; private set; }
+
+    /// <summary>True once the phone has sent at least one controller state.</summary>
+    public bool HasState { get; private set; }
+
+    /// <summary>First of the fixed UDP ports the controller states arrive on, one per phone.</summary>
+    public const int InputPortFirst = 47802;
+
+    /// <summary>How many of them: a firewall can open exactly this range.</summary>
+    public const int InputPortCount = 4;
+
+    /// <summary>
+    /// A known port, so that a firewall rule can let it through; any free port only when all of
+    /// them are taken (more phones than ports), which a strict firewall will then block.
+    /// </summary>
+    private static UdpClient BindInputUdp()
+    {
+        for (int port = InputPortFirst; port < InputPortFirst + InputPortCount; port++)
+        {
+            try { return new UdpClient(new IPEndPoint(IPAddress.Any, port)); }
+            catch (System.Net.Sockets.SocketException) { }
+        }
+        return new UdpClient(new IPEndPoint(IPAddress.Any, 0));
+    }
+
     public event Action<PhoneSession>? Closed;
     public event Action<PhoneSession>? Changed;
 
@@ -81,7 +107,7 @@ public sealed class PhoneSession : IDisposable
             ushort udpPort = 0;
             if (!IsUsb)
             {
-                _udp = new UdpClient(new IPEndPoint(IPAddress.Any, 0));
+                _udp = BindInputUdp();
                 udpPort = (ushort)((IPEndPoint)_udp.Client.LocalEndPoint!).Port;
                 _ = ReceiveUdpAsync(_udp, _cts.Token);
             }
@@ -191,6 +217,8 @@ public sealed class PhoneSession : IDisposable
         if (message.Type != Protocol.TypeState || _pad is null) return;
         if (!ControllerState.TryDecode(message.Payload, out var s)) return;
         LastInput = DateTime.Now;
+        State = s;
+        HasState = true;
         // Lab stages recv/submit (labs/SPEC.md): one volatile read when no lab run is active.
         if (Lab.LabLog.Active) Lab.LabLog.Record(Lab.LabLog.StageRecv, s);
         lock (_pad)

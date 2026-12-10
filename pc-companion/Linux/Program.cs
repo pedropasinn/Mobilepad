@@ -1,24 +1,65 @@
+using Avalonia;
+using Mobilepad.Companion.Gui;
 using QRCoder;
 
 namespace Mobilepad.Companion;
 
 internal static class Program
 {
-    private static int Main()
+    private static int Main(string[] args)
     {
         Console.OutputEncoding = System.Text.Encoding.UTF8;
+        // A window on a desktop; the terminal version with --terminal, over SSH or without a display.
+        bool desktop = Environment.GetEnvironmentVariable("WAYLAND_DISPLAY") is { Length: > 0 } || Environment.GetEnvironmentVariable("DISPLAY") is { Length: > 0 };
+        bool terminal = args.Contains("--terminal") || !desktop;
+
+        string? accessError = null;
         try
         {
             LinuxPlatform.CheckAccess();
         }
         catch (IOException e)
         {
-            Console.Error.WriteLine(Paint(Red, e.Message));
+            accessError = e.Message;
+        }
+
+        if (terminal) return RunTerminal(accessError);
+        return RunWindow(args, accessError);
+    }
+
+    private static string AccessHelp() => string.Join("\n",
+        L.T("Per dare accesso a uinput:", "To give access to uinput:", "授予 uinput 访问权限：", "授予 uinput 存取權限：", "uinput へのアクセスを許可するには："),
+        "  sudo modprobe uinput",
+        "  sudo cp 70-mobilepad-uinput.rules /etc/udev/rules.d/ && sudo udevadm control --reload && sudo udevadm trigger",
+        L.T("  sudo usermod -aG input $USER   (poi esci e rientra)", "  sudo usermod -aG input $USER   (then log out and back in)", "  sudo usermod -aG input $USER   （然后注销并重新登录）", "  sudo usermod -aG input $USER   （然後登出並重新登入）", "  sudo usermod -aG input $USER   （その後ログアウトして再ログイン）"));
+
+    private static AppBuilder Builder() => AppBuilder.Configure<App>()
+        .UsePlatformDetect()
+        // The window class matches mobilepad-companion.desktop, so the launcher and the dock show our icon.
+        .With(new X11PlatformOptions { WmClass = "mobilepad-companion" })
+        .LogToTrace();
+
+    private static int RunWindow(string[] args, string? accessError)
+    {
+        if (accessError is not null)
+        {
+            App.CreateMainWindow = () => new MessageWindow("Mobilepad Companion", accessError, AccessHelp());
+            Builder().StartWithClassicDesktopLifetime(args);
+            return 1;
+        }
+        using var server = new CompanionServer(new LinuxPlatform());
+        using var adb = new AdbBridge(server.Port, () => server.Sessions.Any(s => s.IsUsb));
+        App.CreateMainWindow = () => new CompanionWindow(server, adb, args);
+        return Builder().StartWithClassicDesktopLifetime(args);
+    }
+
+    private static int RunTerminal(string? accessError)
+    {
+        if (accessError is not null)
+        {
+            Console.Error.WriteLine(Paint(Red, accessError));
             Console.Error.WriteLine();
-            Console.Error.WriteLine(L.T("Per dare accesso a uinput:", "To give access to uinput:", "授予 uinput 访问权限：", "授予 uinput 存取權限：", "uinput へのアクセスを許可するには："));
-            Console.Error.WriteLine("  sudo modprobe uinput");
-            Console.Error.WriteLine("  sudo cp 70-mobilepad-uinput.rules /etc/udev/rules.d/ && sudo udevadm control --reload && sudo udevadm trigger");
-            Console.Error.WriteLine(L.T("  sudo usermod -aG input $USER   (poi esci e rientra)", "  sudo usermod -aG input $USER   (then log out and back in)", "  sudo usermod -aG input $USER   （然后注销并重新登录）", "  sudo usermod -aG input $USER   （然後登出並重新登入）", "  sudo usermod -aG input $USER   （その後ログアウトして再ログイン）"));
+            Console.Error.WriteLine(AccessHelp());
             return 1;
         }
 

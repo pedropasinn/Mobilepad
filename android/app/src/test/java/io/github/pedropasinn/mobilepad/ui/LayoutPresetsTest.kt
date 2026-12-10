@@ -53,11 +53,12 @@ class LayoutPresetsTest {
     }
 
     @Test
-    fun menuIsNeverHiddenAndOnlyKnownPartsAreUsed() {
+    fun menuStaysReachableAndOnlyKnownPartsAreUsed() {
         val known = PadGeometry.defaults(780f, 360f, false).keys
         for (p in LayoutPreset.entries) for (portrait in listOf(false, true)) {
             val l = p.build(780f, 360f, portrait)
-            assertFalse("$p hides MENU", l[PadPart.MENU].hidden)
+            // Hidden MENU means HOME opens the menu, so the system buttons must be there.
+            assertFalse("$p leaves no way to the menu", l[PadPart.MENU].hidden && l[PadPart.SYSTEM].hidden)
             assertTrue("$p uses unknown parts", known.containsAll(l.tweaks.keys))
         }
     }

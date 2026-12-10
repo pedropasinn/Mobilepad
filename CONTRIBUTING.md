@@ -13,9 +13,12 @@ Thanks for helping! Issues and pull requests are welcome, in English or Italian.
 Debug builds accept a few extras that make testing over ADB easier:
 
 ```bash
-adb shell am start -n io.github.pedropasinn.mobilepad/.MainActivity --es target 192.168.1.10:47800
-adb shell am start -n io.github.pedropasinn.mobilepad/.MainActivity --ez usb true
-adb shell am start -n io.github.pedropasinn.mobilepad/.MainActivity --es macrosFile /data/local/tmp/macros.json
+A=io.github.pedropasinn.mobilepad.dev/io.github.pedropasinn.mobilepad.MainActivity   # the debug build's id ends in .dev
+adb shell am start -n $A --es target 192.168.1.10:47800
+adb shell am start -n $A --ez usb true
+adb shell am start -n $A --es macrosFile /data/local/tmp/macros.json
+# straight to the controller, in a given layout (a LayoutPreset name); works on a running app too
+adb shell am start --activity-single-top -n $A --ez usb true --ez pad true --es preset NINTENDO_3DS
 ```
 
 `adb shell input gamepad keyevent KEYCODE_BUTTON_A` simulates a physical controller.

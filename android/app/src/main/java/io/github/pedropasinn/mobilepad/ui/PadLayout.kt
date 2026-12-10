@@ -36,9 +36,11 @@ data class PadLayout(
     /** Buttons the user added (see [CustomButton]); their key in [tweaks] is "c:<id>". */
     val buttons: List<CustomButton> = emptyList(),
 ) {
-    operator fun get(key: String) = tweaks[key] ?: ElementTweak()
+    /** The PC's second screen is the one part that is off unless the layout says otherwise. */
+    operator fun get(key: String) = tweaks[key] ?: if (key == PadPart.SCREEN) ElementTweak(hidden = true) else ElementTweak()
 
-    fun with(key: String, t: ElementTweak) = copy(tweaks = if (t.isDefault) tweaks - key else tweaks + (key to t))
+    /** The screen's entry is kept even when plain: having one is what puts the screen in the layout. */
+    fun with(key: String, t: ElementTweak) = copy(tweaks = if (t.isDefault && key != PadPart.SCREEN) tweaks - key else tweaks + (key to t))
 
     fun button(key: String) = buttons.firstOrNull { it.key == key }
 
@@ -93,6 +95,8 @@ object PadPart {
     const val FACE = "face"
     const val L3 = "l3"
     const val R3 = "r3"
+    /** The PC's second screen (video in, touches out). */
+    const val SCREEN = "screen"
 
     /** MENU can't be hidden: it is the way back to everything else. */
     fun canHide(key: String) = key != MENU
@@ -112,6 +116,7 @@ object PadPart {
         DPAD -> R.string.part_dpad
         FACE -> R.string.part_face
         L3 -> R.string.part_l3
+        SCREEN -> R.string.part_screen
         else -> R.string.part_r3
     }
 }

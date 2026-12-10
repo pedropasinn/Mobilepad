@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+- Second screen (experimental): a screen of the PC shown inside the controller, with touch sent
+  back, over USB or Wi-Fi. PC side in `labs/tela-auxiliar` (Linux/Hyprland).
+- Layout presets: Nintendo 3DS, Nintendo Switch and Mario Kart with the race panel.
+- Companion: controller states over Wi-Fi arrive on fixed UDP ports 47802–47805 (one per phone)
+  instead of a random port, so a firewall rule can let them through.
+- Mario Kart layouts: button names follow the app language.
+- With MENU hidden (3DS and Switch layouts) HOME shows the connection state as a small dot.
+- Second screen: the waiting message says where it is looking (USB or the PC's address); the layout
+  editor no longer offers an opacity that did nothing for it; the menu switch lost its "(test)".
+- Second screen, PC side: `--recorte-topo N` leaves the top N rows of the virtual monitor out of the
+  picture (a program's menu bar), touch included; keep-alive every 2 s; `--rede` accepts a MAC.
+- `MainActivity` is `singleTop`: an intent sent to the open app reaches it instead of being dropped
+  or stacking a second copy.
+
 ## 0.1.0 – 2026-12-03
 
 First version of Mobilepad: an Android phone as a game controller for PC (Windows, Linux, macOS),

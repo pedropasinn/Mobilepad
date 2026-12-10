@@ -90,6 +90,8 @@ class MainActivity : ComponentActivity() {
     private lateinit var amiibo: AmiiboController
 
     private var showPad by mutableStateOf(false)
+    /** A layout preset asked for over ADB (`--es preset NINTENDO_SWITCH`), applied once the screen size is known. */
+    private val presetRequests = kotlinx.coroutines.channels.Channel<String>(kotlinx.coroutines.channels.Channel.UNLIMITED)
     private var rumbleOn by mutableStateOf(true)
     private var orientation by mutableStateOf(ScreenOrientation.LANDSCAPE)
     private var theme by mutableStateOf(io.github.pedropasinn.mobilepad.ui.AppTheme.DARK)
@@ -302,6 +304,11 @@ class MainActivity : ComponentActivity() {
             connection.status.collect { status ->
                 if (status is ConnectionStatus.Connected) wifiLock.acquire() else if (wifiLock.isHeld) wifiLock.release()
                 if (status is ConnectionStatus.Connected) showPad = true
+                // The second screen comes from the same PC as the controller's link.
+                (status as? ConnectionStatus.Connected)?.let {
+                    io.github.pedropasinn.mobilepad.auxscreen.AuxScreenClient.host =
+                        if (it.target == "USB") "127.0.0.1" else it.host.ifEmpty { it.target.substringBeforeLast(':') }
+                }
                 // Stick moves reach the PC as soon as the screen samples them (not once per frame).
                 io.github.pedropasinn.mobilepad.ui.TouchDispatch.unbuffered = status is ConnectionStatus.Connected
                 amiibo.available = status is ConnectionStatus.Connected &&
@@ -332,6 +339,18 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) startLab(intent)
 
         setContent {
+            val presetScreen = io.github.pedropasinn.mobilepad.ui.rememberPresetScreen()
+            val presetScreenNow by androidx.compose.runtime.rememberUpdatedState(presetScreen)
+            // A queue, not a state: every request is applied, in order, even two in a row.
+            androidx.compose.runtime.LaunchedEffect(Unit) {
+                for (wanted in presetRequests) {
+                    val preset = io.github.pedropasinn.mobilepad.ui.LayoutPreset.entries.firstOrNull { it.name.equals(wanted, ignoreCase = true) } ?: continue
+                    val sc = presetScreenNow
+                    layoutLand = preset.build(sc.landW, sc.landH, portrait = false); prefs.layoutLandscape = layoutLand
+                    layoutPort = preset.build(sc.portW, sc.portH, portrait = true); prefs.layoutPortrait = layoutPort
+                    android.util.Log.i("MobilepadPreset", "applied ${preset.name}")
+                }
+            }
             io.github.pedropasinn.mobilepad.ui.MobilepadTheme(theme) {
                 // A new language rebuilds the screens, so every text is read again.
                 androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
@@ -859,12 +878,14 @@ class MainActivity : ComponentActivity() {
 
     /**
      * Debug builds only, for testing over ADB:
-     *   --es target IP:PORT | --ez usb true | --es macrosFile /data/local/tmp/macros.json
+     *   --es target IP:PORT | --ez usb true | --es macrosFile /data/local/tmp/macros.json |
+     *   --es preset NINTENDO_SWITCH | --ez pad true
      */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         startLatencyTest(intent)
         startLab(intent)
+        if (BuildConfig.DEBUG) { setIntent(intent); applyTestExtras() }
     }
 
     /** Small "Lab" tag at the top while a lab run drives the input. */
@@ -978,7 +999,8 @@ class MainActivity : ComponentActivity() {
 
     private fun applyTestExtras() {
         intent.getStringExtra("target")?.let(::connectTo)
-        if (intent.getBooleanExtra("usb", false)) connection.connect(ConnectTarget.usb())
+        if (intent.getBooleanExtra("usb", false) && connection.status.value !is ConnectionStatus.Connected) connection.connect(ConnectTarget.usb())
+        intent.getStringExtra("preset")?.let { presetRequests.trySend(it) }
         intent.getStringExtra("macrosFile")?.let { path ->
             runCatching { applyMacros(MacroConfig.parse(java.io.File(path).readText()), save = false) }
                 .onFailure { toast("Macro di test non caricate: ${it.message}") }
@@ -992,7 +1014,9 @@ class MainActivity : ComponentActivity() {
         ConnectionStatus.Idle -> str(R.string.not_connected)
         is ConnectionStatus.Connecting -> str(R.string.connecting_to, status.target.toString())
         is ConnectionStatus.Connected ->
-            str(R.string.connected_os, status.target.toString(), status.pcOs) +
+            // Only the system's name: what follows the comma (the companion's details) made the line too
+            // long for the status pill and was cut mid-word.
+            str(R.string.connected_os, status.target.toString(), status.pcOs.substringBefore(',').trim()) +
                 if (playerLed > 0) " · " + str(R.string.player, playerLed) else ""
         is ConnectionStatus.Failed -> str(R.string.error, status.reason)
     }

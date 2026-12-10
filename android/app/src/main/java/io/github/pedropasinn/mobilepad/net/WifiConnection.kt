@@ -42,7 +42,8 @@ import java.util.concurrent.atomic.AtomicInteger
 sealed interface ConnectionStatus {
     data object Idle : ConnectionStatus
     data class Connecting(val target: String) : ConnectionStatus
-    data class Connected(val target: String, val pcOs: String) : ConnectionStatus
+    /** [host] is the address that answered, of the several a target may list ("127.0.0.1" over USB). */
+    data class Connected(val target: String, val pcOs: String, val host: String = "") : ConnectionStatus
     data class Failed(val reason: String) : ConnectionStatus
 }
 
@@ -189,12 +190,12 @@ class WifiConnection(private val deviceId: Long) {
         }
         if (target.usb || udpPort == 0) {
             // adb reverse carries only TCP: states go on the control channel.
-            _status.value = ConnectionStatus.Connected(label, "$pcName, TCP")
+            _status.value = ConnectionStatus.Connected(label, "$pcName, TCP", host)
             withContext(sendDispatcher) { sendLoop(::writeTcp) }
         } else {
             val datagram = DatagramSocket().apply { connect(InetSocketAddress(address, udpPort)) }
             udp = datagram
-            _status.value = ConnectionStatus.Connected(label, pcName)
+            _status.value = ConnectionStatus.Connected(label, pcName, host)
             scope.launch { receiveUdp(datagram) }
             withContext(sendDispatcher) { sendLoop { packet -> datagram.send(DatagramPacket(packet, packet.size)) } }
         }

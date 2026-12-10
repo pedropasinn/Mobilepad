@@ -48,6 +48,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material.icons.rounded.CenterFocusStrong
 import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.Nfc
@@ -83,7 +84,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInRoot
 import io.github.pedropasinn.mobilepad.R
+import io.github.pedropasinn.mobilepad.auxscreen.AuxScreenView
 import io.github.pedropasinn.mobilepad.input.GamepadInput
 import io.github.pedropasinn.mobilepad.macro.RadialView
 import io.github.pedropasinn.mobilepad.motion.AxisPreset
@@ -106,6 +110,8 @@ private class MenuActions(
     val onRumble: (() -> Unit)?,
     val onRecenter: () -> Unit,
     val onAmiibo: (() -> Unit)?,
+    val auxScreen: Boolean = false,
+    val onAuxScreen: (() -> Unit)? = null,
 )
 
 /**
@@ -163,19 +169,34 @@ fun ControllerScreen(
     var selectedPart by remember { mutableStateOf<String?>(null) }
     val partBounds = remember { androidx.compose.runtime.mutableStateMapOf<String, androidx.compose.ui.geometry.Rect>() }
     var portraitNow by remember { mutableStateOf(false) }
+    // A layout may hide MENU: the HOME button then opens the menu instead of pressing Guide. Never
+    // both gone: without the system buttons MENU shows whatever the layout says.
+    val layoutNow = (if (portraitNow) portraitLayout else landscapeLayout).let {
+        if (it[PadPart.MENU].hidden && it[PadPart.SYSTEM].hidden) it.with(PadPart.MENU, it[PadPart.MENU].copy(hidden = false)) else it
+    }
+    val menuInHome = layoutNow[PadPart.MENU].hidden
+    // The PC's second screen is a part of the layout; the menu switch shows or hides it.
+    val auxScreen = PadPart.SCREEN in layoutNow.tweaks && !layoutNow[PadPart.SCREEN].hidden
+    val onAuxScreen = { onLayout(portraitNow, layoutNow.with(PadPart.SCREEN, layoutNow[PadPart.SCREEN].copy(hidden = auxScreen))) }
     val layoutScope = PadLayoutScope(
-        if (portraitNow) portraitLayout else landscapeLayout,
+        layoutNow,
         editingLayout, selectedPart.takeIf { editingLayout }, partBounds,
     )
     val actions = MenuActions(
         onDisconnect, steering, onSteering, motionSensor, onMotionSensor,
-        axisPreset, onAxisPreset, rumble, onRumble, onRecenter, onAmiibo,
+        axisPreset, onAxisPreset, rumble, onRumble, onRecenter, onAmiibo, auxScreen, onAuxScreen,
     )
-    fun button(mask: Int): (Boolean) -> Unit = { down -> input.touch { it.with(mask, down) } }
+    fun button(mask: Int): (Boolean) -> Unit =
+        if (mask == Buttons.GUIDE && menuInHome) { down -> if (down) menuOpen = true }
+        else { down -> input.touch { it.with(mask, down) } }
     val labels = ActiveButtonNames.value.labels()
     val shell = style.colors
 
-    CompositionLocalProvider(LocalSkin provides shell, LocalSkinParts provides style.parts, LocalPadLayout provides layoutScope) {
+    CompositionLocalProvider(
+        LocalSkin provides shell, LocalSkinParts provides style.parts, LocalPadLayout provides layoutScope,
+        // With MENU hidden its connection icon is gone too: HOME carries the state as a dot.
+        LocalHomeStatus provides statusKind.takeIf { menuInHome },
+    ) {
         Box(
             Modifier
                 .fillMaxSize()
@@ -197,6 +218,8 @@ fun ControllerScreen(
                         input.touch { it.copy(rightX = ControllerState.axis(x), rightY = ControllerState.axis(y)) }
                     }, onHeld = { FloatingHeld[PadPart.RSTICK] = it })
                 }
+                // Above the floating zones, so a touch on the second screen goes to the PC and not to a stick.
+                ScreenPart(maxWidth, maxHeight, portrait, live = true)
                 if (portrait != portraitNow) { portraitNow = portrait; partBounds.clear(); selectedPart = null }
                 if (portrait) {
                     PortraitLayout(input, labels, maxWidth, menuBlock, ::button)
@@ -236,11 +259,10 @@ private fun MenuBlock(status: String, statusKind: StatusKind, link: Link, recent
                 PadButton(str(R.string.pad_menu), { if (it) onMenu() }, Modifier.width(64.dp).height(26.dp), PillShape, fontSize = 11, part = Part.MENU)
             }
             if (recenter) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    PadButton(str(R.string.menu_recenter), { if (it) onRecenter() }, Modifier.size(34.dp),
-                        icon = Icons.Rounded.CenterFocusStrong, fontSize = 14, selected = true)
-                    ShellLabel("◎")
-                }
+                // As tall as MENU: the block keeps its height (the presets and a hidden MENU count
+                // on it), so the system buttons under it never move when motion is switched on.
+                PadButton(str(R.string.menu_recenter), { if (it) onRecenter() }, Modifier.size(26.dp),
+                    icon = Icons.Rounded.CenterFocusStrong, fontSize = 12, selected = true)
             }
         }
         // The connection as an icon: its kind, coloured by its state; the words stay for screen readers.
@@ -319,6 +341,39 @@ private fun BoxScope.LandscapeLayout(
 }
 
 /**
+ * The PC's second screen ([AuxScreenView]) as one more part of the layout: under the controls, at
+ * its place in [PadGeometry] moved and resized by the user's tweak. It exists only in a layout that
+ * has a [PadPart.SCREEN] entry (the menu switch or a preset adds it). [live] false, and while
+ * editing, a plain panel stands in for the video.
+ */
+@Composable
+private fun ScreenPart(w: Dp, h: Dp, portrait: Boolean, live: Boolean) {
+    val scope = LocalPadLayout.current ?: return
+    if (PadPart.SCREEN !in scope.layout.tweaks) {
+        if (PadPart.SCREEN in scope.bounds) androidx.compose.runtime.SideEffect { scope.bounds.remove(PadPart.SCREEN) }
+        return
+    }
+    val t = scope.layout[PadPart.SCREEN]
+    if (t.hidden && !scope.editing) return
+    val b = PadGeometry.defaults(w.value, h.value, portrait).getValue(PadPart.SCREEN).tweaked(t)
+    val place = Modifier.offset(b.x.dp, b.y.dp).size(b.w.dp, b.h.dp)
+    if (live && !scope.editing) {
+        AuxScreenView(place)
+    } else {
+        // The stand-in has the picture's own shape (the last one the PC announced), as the live one.
+        val shape = io.github.pedropasinn.mobilepad.auxscreen.AuxScreenClient.lastSize
+        Box(place.graphicsLayer { alpha = if (t.hidden) 0.25f else 1f }, contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.aspectRatio(shape.width.toFloat() / shape.height.coerceAtLeast(1))
+                    .then(if (scope.editing) Modifier.onGloballyPositioned { scope.bounds[PadPart.SCREEN] = it.boundsInRoot() } else Modifier)
+                    .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(10.dp)),
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.Rounded.Tv, null, tint = Color.White.copy(alpha = 0.6f), modifier = Modifier.size(28.dp)) }
+        }
+    }
+}
+
+/**
  * The controller in miniature, exactly as it will look: the real landscape layout drawn at a phone
  * size ([screen], 780 × 360 dp unless known) and scaled to fit. Touches go to [onClick], never to
  * the buttons.
@@ -343,6 +398,7 @@ fun ControllerPreview(
                         .graphicsLayer { scaleX = k; scaleY = k; transformOrigin = TransformOrigin(0f, 0f) }
                         .background(Brush.verticalGradient(listOf(style.colors.shellTop, style.colors.shellBottom))),
                 ) {
+                    ScreenPart(screen.width, screen.height, false, live = false)
                     LandscapeLayout(input, ActiveButtonNames.value.labels(), screen.height, { MenuBlock("Mobilepad", StatusKind.CONNECTED, Link.WIFI, false, {}, {}) }) { { } }
                     CustomButtonsLayer(layout.buttons, input, screen.width, screen.height)
                 }
@@ -419,15 +475,24 @@ private fun FaceButtons(labels: PadLabels, face: Dp, button: (Int) -> (Boolean) 
     }
 }
 
+/** The connection state to mark on HOME while it stands in for a hidden MENU; null otherwise. */
+private val LocalHomeStatus = androidx.compose.runtime.compositionLocalOf<StatusKind?> { null }
+
 /** Back / Guide / Start shaped and marked like the chosen console's, the mark inside the button. */
 @Composable
 private fun SystemButtons(labels: PadLabels, button: (Int) -> (Boolean) -> Unit) {
+    val homeStatus = LocalHomeStatus.current
     Row(Modifier.tweak(PadPart.SYSTEM), horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
         for ((key, mask) in listOf(labels.back to Buttons.BACK, labels.guide to Buttons.GUIDE, labels.start to Buttons.START)) {
-            PadButton(
-                key.name, button(mask), Modifier.size(key.w.dp, key.h.dp), if (key.round) CircleShape else PillShape,
-                fontSize = key.font, icon = key.icon, part = mask,
-            )
+            Box {
+                PadButton(
+                    key.name, button(mask), Modifier.size(key.w.dp, key.h.dp), if (key.round) CircleShape else PillShape,
+                    fontSize = key.font, icon = key.icon, part = mask,
+                )
+                if (mask == Buttons.GUIDE && homeStatus != null) {
+                    Box(Modifier.align(Alignment.TopEnd).size(8.dp).clip(CircleShape).background(statusColor(homeStatus)))
+                }
+            }
         }
     }
 }
@@ -599,6 +664,7 @@ private fun ControllerMenu(
 @Composable
 private fun QuickSettings(a: MenuActions) {
     a.onRumble?.let { SwitchRow(Icons.Rounded.Vibration, Hue.ORANGE, str(R.string.menu_rumble), a.rumble) { it() } }
+    a.onAuxScreen?.let { SwitchRow(Icons.Rounded.Tv, Hue.TEAL, str(R.string.menu_aux), a.auxScreen) { it() } }
     a.onSteering?.let { SwitchRow(Icons.Rounded.ScreenRotation, Hue.TEAL, str(R.string.menu_steering), a.steering) { it() } }
     a.onMotionSensor?.let { SwitchRow(Icons.Rounded.Sensors, Hue.VIOLET, str(R.string.menu_sensor), a.motionSensor) { it() } }
     a.axisPreset?.let { preset ->

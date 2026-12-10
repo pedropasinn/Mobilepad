@@ -120,7 +120,7 @@ Get the latest builds from the [Releases](../../releases) page:
    sudo usermod -aG input $USER   # then log out and back in
    ```
 2. Run `./mobilepad-companion`: it prints a QR code in the terminal. Connect as on Windows
-   (QR, *Search* or `IP:47800`; USB needs `adb` in `PATH`). Open TCP 47800 and UDP 47800–47801
+   (QR, *Search* or `IP:47800`; USB needs `adb` in `PATH`). Open TCP 47800 and UDP 47801–47805
    if a firewall is active.
 
 Games see a wired Xbox 360 controller (same identity as the kernel `xpad` driver), with rumble.

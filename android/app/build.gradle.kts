@@ -49,8 +49,10 @@ android {
     buildTypes {
         // Installs next to the published app (different signature) instead of replacing it.
         debug {
-            applicationIdSuffix = ".dev"
-            manifestPlaceholders["appLabel"] = "Mobilepad Dev"
+            // -PdevSuffix=.tela -PdevLabel="Mobilepad Tela": a second debug build beside the first
+            // (another machine's debug key cannot update an installed one).
+            applicationIdSuffix = (project.findProperty("devSuffix") as String?) ?: ".dev"
+            manifestPlaceholders["appLabel"] = (project.findProperty("devLabel") as String?) ?: "Mobilepad"
         }
         release {
             manifestPlaceholders["appLabel"] = "Mobilepad"

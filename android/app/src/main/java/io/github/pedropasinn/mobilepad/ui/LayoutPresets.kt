@@ -95,6 +95,8 @@ object PadGeometry {
             PadPart.FACE to PartBox(w - 36f - face * 3, (h - face * 3) / 2 - 20f, face * 3, face * 3),
             PadPart.RSTICK to PartBox(w - face * 3 - 56f - rs, h - 12f - rs, rs, rs),
             PadPart.R3 to PartBox(w - 66f, h - 64f, 46f, 46f),
+            // 4:3 at full height, in the middle.
+            PadPart.SCREEN to PartBox(w / 2 - (h - 8f) * 2f / 3f, 4f, (h - 8f) * 4f / 3f, h - 8f),
         )
     }
 
@@ -125,6 +127,8 @@ object PadGeometry {
             PadPart.L3 to PartBox(16f, row4, 44f, 44f),
             PadPart.SYSTEM to PartBox(w / 2 - SYSTEM_W / 2, row4, SYSTEM_W, SYSTEM_H),
             PadPart.R3 to PartBox(w - 60f, row4, 44f, 44f),
+            // The free band between MENU and the wordmark.
+            PadPart.SCREEN to PartBox(12f, 14f + MENU_H + 6f, w - 24f, mark - 6f - (14f + MENU_H + 6f)),
         )
     }
 
@@ -147,7 +151,10 @@ enum class LayoutPreset(val title: Int, val caption: Int) {
     LEFTY(R.string.preset_lefty, R.string.preset_lefty_caption),
     COMPACT(R.string.preset_compact, R.string.preset_compact_caption),
     MINIMAL(R.string.preset_minimal, R.string.preset_minimal_caption),
-    MARIO_KART(R.string.preset_mkw, R.string.preset_mkw_caption);
+    MARIO_KART(R.string.preset_mkw, R.string.preset_mkw_caption),
+    MARIO_KART_SCREEN(R.string.preset_mkw_screen, R.string.preset_mkw_screen_caption),
+    NINTENDO_3DS(R.string.preset_3ds, R.string.preset_3ds_caption),
+    NINTENDO_SWITCH(R.string.preset_switch, R.string.preset_switch_caption);
 
     /** [w] × [h]: the controller's area in that orientation, in dp. */
     fun build(w: Float, h: Float, portrait: Boolean): PadLayout {
@@ -160,6 +167,9 @@ enum class LayoutPreset(val title: Int, val caption: Int) {
             COMPACT -> compact(b, w, h)
             MINIMAL -> minimal(b)
             MARIO_KART -> marioKart(b, w, h, portrait)
+            MARIO_KART_SCREEN -> marioKartScreen(b, w, h, portrait)
+            NINTENDO_3DS -> nintendo3ds(b, w, h, portrait)
+            NINTENDO_SWITCH -> nintendoSwitch(b, w, h, portrait)
         }
         return b.layout
     }
@@ -276,22 +286,151 @@ private fun marioKart(b: PresetBuilder, w: Float, h: Float, portrait: Boolean) {
     // Steering where the thumb lands.
     b.layout = b.layout.with(PadPart.LSTICK, b.layout[PadPart.LSTICK].copy(floating = true))
     b.buttons = if (portrait) listOf(
-        CustomButton("mkw_gas", "ACELERAR", CustomOut.A, 0.78f, 0.80f, 104f, latch = true, icon = "gas"),
-        CustomButton("mkw_drift", "DRIFT", CustomOut.RT, 0.56f, 0.88f, 78f, icon = "drift"),
-        CustomButton("mkw_item", "ITEM", CustomOut.LT, 0.58f, 0.66f, 72f, icon = "item"),
-        CustomButton("mkw_wheelie", "EMPINAR", CustomOut.UP, 0.80f, 0.62f, 60f, icon = "wheelie"),
-        CustomButton("mkw_brake", "FREAR", CustomOut.X, 0.92f, 0.93f, 52f, icon = "brake"),
-        CustomButton("mkw_back", "TRÁS", CustomOut.B, 0.92f, 0.52f, 50f, icon = "rear"),
-        CustomButton("mkw_swap", "MENUS", CustomOut.SWAP, 0.90f, 0.06f, 42f, icon = "swap"),
+        CustomButton("mkw_gas", str(R.string.mk_gas), CustomOut.A, 0.78f, 0.80f, 104f, latch = true, icon = "gas"),
+        CustomButton("mkw_drift", str(R.string.mk_drift), CustomOut.RT, 0.56f, 0.88f, 78f, icon = "drift"),
+        CustomButton("mkw_item", str(R.string.mk_item), CustomOut.LT, 0.58f, 0.66f, 72f, icon = "item"),
+        CustomButton("mkw_wheelie", str(R.string.mk_wheelie), CustomOut.UP, 0.80f, 0.62f, 60f, icon = "wheelie"),
+        CustomButton("mkw_brake", str(R.string.mk_brake), CustomOut.X, 0.92f, 0.93f, 52f, icon = "brake"),
+        CustomButton("mkw_back", str(R.string.mk_rear), CustomOut.B, 0.92f, 0.52f, 50f, icon = "rear"),
+        CustomButton("mkw_swap", str(R.string.mk_menus), CustomOut.SWAP, 0.90f, 0.06f, 42f, icon = "swap"),
     ) else listOf(
-        CustomButton("mkw_gas", "ACELERAR", CustomOut.A, 0.86f, 0.64f, 112f, latch = true, icon = "gas"),
-        CustomButton("mkw_drift", "DRIFT", CustomOut.RT, 0.70f, 0.78f, 86f, icon = "drift"),
-        CustomButton("mkw_item", "ITEM", CustomOut.LT, 0.68f, 0.44f, 78f, icon = "item"),
-        CustomButton("mkw_wheelie", "EMPINAR", CustomOut.UP, 0.83f, 0.30f, 62f, icon = "wheelie"),
-        CustomButton("mkw_brake", "FREAR", CustomOut.X, 0.94f, 0.88f, 54f, icon = "brake"),
-        CustomButton("mkw_back", "TRÁS", CustomOut.B, 0.56f, 0.24f, 52f, icon = "rear"),
-        CustomButton("mkw_swap", "MENUS", CustomOut.SWAP, 0.94f, 0.12f, 44f, icon = "swap"),
+        CustomButton("mkw_gas", str(R.string.mk_gas), CustomOut.A, 0.86f, 0.64f, 112f, latch = true, icon = "gas"),
+        CustomButton("mkw_drift", str(R.string.mk_drift), CustomOut.RT, 0.70f, 0.78f, 86f, icon = "drift"),
+        CustomButton("mkw_item", str(R.string.mk_item), CustomOut.LT, 0.68f, 0.44f, 78f, icon = "item"),
+        CustomButton("mkw_wheelie", str(R.string.mk_wheelie), CustomOut.UP, 0.83f, 0.30f, 62f, icon = "wheelie"),
+        CustomButton("mkw_brake", str(R.string.mk_brake), CustomOut.X, 0.94f, 0.88f, 54f, icon = "brake"),
+        CustomButton("mkw_back", str(R.string.mk_rear), CustomOut.B, 0.60f, 0.26f, 52f, icon = "rear"),
+        CustomButton("mkw_swap", str(R.string.mk_menus), CustomOut.SWAP, 0.94f, 0.12f, 44f, icon = "swap"),
     )
+}
+
+/**
+ * Mario Kart Wii with the race panel (map, standings, lap, item: a window the PC draws from the
+ * game's memory) as second screen. Landscape: steering at the left edge, the panel next to it and
+ * the race buttons of [marioKart] gathered in a column at the right. Portrait has no room for the
+ * panel and stays as [marioKart].
+ */
+private fun marioKartScreen(b: PresetBuilder, w: Float, h: Float, portrait: Boolean) {
+    marioKart(b, w, h, portrait)
+    if (portrait) return
+    val edge = 10f
+    val s = 0.85f
+    val stick = b.box(PadPart.LSTICK).w * s
+    b.put(PadPart.LSTICK, edge + stick / 2, h * 0.62f, s)
+    b.layout = b.layout.with(PadPart.LSTICK, b.layout[PadPart.LSTICK].copy(floating = true))
+    // MENU, smaller, in the corner over the stick.
+    val menu = b.box(PadPart.MENU)
+    val m = 0.7f
+    b.put(PadPart.MENU, edge + menu.w * m / 2, 8f + menu.h * m / 2, m)
+    // The panel takes what is left between the stick and the buttons' column.
+    val buttons = 212f
+    val left = edge + stick + 16f
+    val screen = b.box(PadPart.SCREEN)
+    val k = min(1f, (w - left - buttons) / screen.w)
+    b.put(PadPart.SCREEN, left + screen.w * k / 2, scale = k)
+    fun x(fromRight: Float) = (w - fromRight) / w
+    b.buttons = listOf(
+        CustomButton("mkw_gas", str(R.string.mk_gas), CustomOut.A, x(62f), 0.66f, 104f, latch = true, icon = "gas"),
+        CustomButton("mkw_drift", str(R.string.mk_drift), CustomOut.RT, x(160f), 0.80f, 80f, icon = "drift"),
+        CustomButton("mkw_item", str(R.string.mk_item), CustomOut.LT, x(162f), 0.47f, 72f, icon = "item"),
+        CustomButton("mkw_wheelie", str(R.string.mk_wheelie), CustomOut.UP, x(64f), 0.30f, 60f, icon = "wheelie"),
+        CustomButton("mkw_brake", str(R.string.mk_brake), CustomOut.X, x(72f), 0.91f, 48f, icon = "brake"),
+        CustomButton("mkw_back", str(R.string.mk_rear), CustomOut.B, x(162f), 0.17f, 46f, icon = "rear"),
+        CustomButton("mkw_swap", str(R.string.mk_menus), CustomOut.SWAP, x(34f), 0.09f, 42f, icon = "swap"),
+    )
+}
+
+/**
+ * Nintendo 3DS with the touch screen on the phone: the PC's second screen in the middle and, at
+ * its sides, only what the console has. Left: L, Circle Pad, D-pad; right: R, A/B/X/Y and the
+ * system buttons, HOME being the app's menu. No triggers, right stick or stick clicks.
+ */
+private fun nintendo3ds(b: PresetBuilder, w: Float, h: Float, portrait: Boolean) {
+    b.hide(PadPart.LT, PadPart.RT, PadPart.RSTICK, PadPart.L3, PadPart.R3, PadPart.WORDMARK)
+    if (portrait) {
+        b.put(PadPart.SCREEN)
+        return
+    }
+    // The screen gives way until each side has room for a thumb.
+    val screen = b.box(PadPart.SCREEN)
+    val k = min(1f, (w - 2 * 140f) / screen.w)
+    b.put(PadPart.SCREEN, scale = k)
+    val side = (w - screen.w * k) / 2
+    // Clear of the screen even when the real one turns out a little taller, hence wider.
+    val col = side - 18f
+    val left = (side - 8f) / 2
+    val right = w - left
+    fun fit(key: String, size: Float) = min(1f, size / b.box(key).w)
+
+    val shoulder = fit(PadPart.LB, col)
+    val shoulderBottom = 6f + 50f * shoulder
+    b.put(PadPart.LB, left, 6f + 25f * shoulder, shoulder)
+    b.put(PadPart.RB, right, 6f + 25f * shoulder, shoulder)
+
+    // HOME opens the app's menu (see ControllerScreen): no MENU button taking room on the left.
+    b.hide(PadPart.MENU)
+    // Left: D-pad at the bottom, Circle Pad in what is left under L.
+    val dpad = min(col, h * 0.30f)
+    val dpadTop = h - 14f - dpad
+    b.put(PadPart.DPAD, left, dpadTop + dpad / 2, fit(PadPart.DPAD, dpad))
+    val stick = min(min(col, h * 0.38f), dpadTop - shoulderBottom - 20f)
+    b.put(PadPart.LSTICK, left, (shoulderBottom + dpadTop) / 2, fit(PadPart.LSTICK, stick))
+
+    // Right: system buttons at the bottom, A/B/X/Y between them and R.
+    val system = fit(PadPart.SYSTEM, col)
+    val systemTop = h - 8f - b.box(PadPart.SYSTEM).h * system
+    b.put(PadPart.SYSTEM, right, (systemTop + h - 8f) / 2, system)
+    val face = min(min(col, b.box(PadPart.FACE).w), systemTop - shoulderBottom - 24f)
+    b.put(PadPart.FACE, right, (shoulderBottom + systemTop) / 2, fit(PadPart.FACE, face))
+}
+
+/**
+ * Nintendo Switch with a second screen on the phone: the PC's extra screen in the middle and the
+ * whole console at its sides. Left: ZL, L, left stick, D-pad; right: ZR, R, A/B/X/Y, right stick
+ * and the system buttons, HOME being the app's menu. Stick clicks are left out for room.
+ */
+private fun nintendoSwitch(b: PresetBuilder, w: Float, h: Float, portrait: Boolean) {
+    b.hide(PadPart.L3, PadPart.R3, PadPart.WORDMARK)
+    if (portrait) {
+        b.put(PadPart.SCREEN)
+        return
+    }
+    val screen = b.box(PadPart.SCREEN)
+    val k = min(1f, (w - 2 * 140f) / screen.w)
+    b.put(PadPart.SCREEN, scale = k)
+    val side = (w - screen.w * k) / 2
+    val col = side - 18f
+    val left = (side - 8f) / 2
+    val right = w - left
+    fun fit(key: String, size: Float) = min(1f, size / b.box(key).w)
+
+    // Two shoulders a side, the trigger on the outside as on the console.
+    val shoulder = fit(PadPart.LB, (col - 6f) / 2)
+    val half = 96f * shoulder / 2 + 3f
+    val shoulderY = 6f + 25f * shoulder
+    val shoulderBottom = 6f + 50f * shoulder
+    b.put(PadPart.LT, left - half, shoulderY, shoulder)
+    b.put(PadPart.LB, left + half, shoulderY, shoulder)
+    b.put(PadPart.RB, right - half, shoulderY, shoulder)
+    b.put(PadPart.RT, right + half, shoulderY, shoulder)
+
+    b.hide(PadPart.MENU)
+    // Left: D-pad at the bottom, stick in what is left under the shoulders.
+    val dpad = min(col, h * 0.28f)
+    val dpadTop = h - 14f - dpad
+    b.put(PadPart.DPAD, left, dpadTop + dpad / 2, fit(PadPart.DPAD, dpad))
+    val stick = min(min(col, h * 0.36f), dpadTop - shoulderBottom - 20f)
+    b.put(PadPart.LSTICK, left, (shoulderBottom + dpadTop) / 2, fit(PadPart.LSTICK, stick))
+
+    // Right: system buttons at the bottom, right stick over them, A/B/X/Y under the shoulders.
+    val system = fit(PadPart.SYSTEM, col)
+    val systemTop = h - 8f - b.box(PadPart.SYSTEM).h * system
+    b.put(PadPart.SYSTEM, right, (systemTop + h - 8f) / 2, system)
+    val rstick = min(col, h * 0.26f)
+    val rstickTop = systemTop - 8f - rstick
+    b.put(PadPart.RSTICK, right, rstickTop + rstick / 2, fit(PadPart.RSTICK, rstick))
+    val face = min(min(col, b.box(PadPart.FACE).w), rstickTop - shoulderBottom - 20f)
+    b.put(PadPart.FACE, right, (shoulderBottom + rstickTop) / 2, fit(PadPart.FACE, face))
 }
 
 /** Mirror image: movement on the right, buttons on the left. MENU and the centre stay put. */

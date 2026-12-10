@@ -1,0 +1,7 @@
+pc/captura
+pc/capture-source.*
+pc/copy-capture.*
+pc/foreign-toplevel.*
+pc/*.log
+pc/*.err
+pc/__pycache__/
