@@ -57,7 +57,7 @@ class ReconnectTest {
 
     private fun buttons(p: ByteArray) = (p[0].toInt() and 0xFF) or ((p[1].toInt() and 0xFF) shl 8)
 
-    @Test
+    @Test(timeout = 30_000)
     fun heldInputSurvivesReconnection() {
         connection.connect(ConnectTarget(listOf("127.0.0.1"), server.localPort, mobilepad = true, usb = true))
         val first = accept()
@@ -67,10 +67,17 @@ class ReconnectTest {
         // Companion restarted: the socket closes, the app reconnects.
         first.socket.close()
         val second = accept()
-        // First state of the new session: A still held (not neutral until the next change).
-        assertEquals(0x1000, buttons(second.firstOf(Wire.TYPE_STATE)))
-        // Held key restored, then its release arrives.
-        assertEquals(listOf(0, 1, 0x2C), second.firstOf(Wire.TYPE_KEYBOARD).map { it.toInt() and 0xFF })
+        // The new session's first state and first keyboard report, in whichever order they come.
+        var state: ByteArray? = null
+        var keys: ByteArray? = null
+        while (state == null || keys == null) {
+            val (t, p) = second.read()
+            if (t == Wire.TYPE_STATE && state == null) state = p
+            if (t == Wire.TYPE_KEYBOARD && keys == null) keys = p
+        }
+        // A still held (not neutral until the next change); the held key restored.
+        assertEquals(0x1000, buttons(state!!))
+        assertEquals(listOf(0, 1, 0x2C), keys!!.map { it.toInt() and 0xFF })
         repeat(5) { i ->
             connection.sendKeys(KeyboardState(0, if (i % 2 == 0) emptyList() else listOf(0x2C)))
             val p = second.firstOf(Wire.TYPE_KEYBOARD)
