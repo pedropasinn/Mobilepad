@@ -70,6 +70,7 @@ The PC may send feedback messages before the reply; the phone skips them until i
 ### 1 – Controller state
 
 Phone → PC, over UDP (Wi‑Fi) or TCP (USB). Sent on every change and repeated every 200 ms as a keep‑alive.
+The header sequence orders states sent over UDP (see 35–37 below).
 
 | Type | Field |
 |---|---|
@@ -162,6 +163,32 @@ never sent or received. `layout` is the layout that suits the entry: the app swi
 starts the entry. Type 34 is sent when a script on the PC writes a layout name into the
 `layout-request` file next to `launchers.json` (a game launcher choosing the layout for what it
 opens); a phone that connects within a minute of the write gets it too.
+
+### 35–37 – Link health (Mobilepad extension, companion)
+
+Over the control channel (TCP), only when both sides sent the `"MBP"` marker. Phones and hosts that do
+not know them ignore them; a host that never sends 35 keeps the old behaviour on the phone.
+
+| Type | Direction | Payload |
+| --- | --- | --- |
+| 35 heartbeat | PC → phone, every 500 ms | u32 PC time in ms (wraps), u16 last round trip in 0.1 ms (`0xFFFF` unknown), u8 flags (bit 0: no state for 1.2 s, the pad was set to neutral) |
+| 36 heartbeat echo | phone → PC | the u32 of the heartbeat it answers |
+| 37 goodbye | phone → PC | empty: the user disconnected on purpose |
+
+Rules (state contract for the UI: [ESTADO-CONEXAO.md](ESTADO-CONEXAO.md)):
+
+- **Phone**: after the first heartbeat, 2 s without one means the host is gone (a PC that vanished
+  without closing TCP); the phone drops the link and reconnects. A new or re‑established link starts
+  with the phone's *current* state, so a held button is pressed again at once.
+- **PC, stalled link**: with no state from a Mobilepad phone for 1.2 s (six missed keep‑alives) the pad
+  is set to neutral and macro keys are released; the next state resumes. With no message at all for
+  10 s the session is closed.
+- **PC, order**: a state that arrives over UDP with a sequence 1–1024 behind the last one applied
+  (modulo 65535) is dropped: reordered or repeated datagrams cannot undo a newer press or release.
+- **PC, reconnection**: when a session ends without a goodbye, its pad stays plugged in, neutral, for
+  15 s; a phone with the same device id that connects in that time gets the same pad (same player
+  slot, the game does not see the controller leave) and its player LED again. A hello with the device id
+  of a session that is still open closes that older (half‑open) session first.
 
 ## LAN discovery
 

@@ -21,6 +21,9 @@ internal static class Program
 {
     private static int Main(string[] args)
     {
+        // Ensaio de soak (Soak.cs): cenários de conexão, impairment e entradas presas.
+        if (args.Contains("--soak")) return Ensaio.Soak.Run(args);
+
         int count = Arg(args, "--count", 2000);
         double intervalMs = Arg(args, "--interval-ms", 4);
         bool load = args.Contains("--load");

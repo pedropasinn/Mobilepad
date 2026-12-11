@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- New "Monitor" preset for playing while looking at the PC screen: main controls on each thumb's arc, shoulders side by side and larger, L3/R3 large in the bottom corners.
+- The phone vibrates when the connection drops and once more when it is back; nothing covers the controls.
 - iOS: computers connected to before are listed on the connection screen, one tap to reconnect.
 - HOME is the menu button: a tap opens the menu, holding it presses Guide on the PC. A lit ring around it shows the connection: orange by cable, teal over Wi-Fi, blue over Bluetooth; pulsing while connecting, red when it dropped. Connected, the house itself lights up in that colour too. The separate Menu button and connection icon are gone.
 - The recenter shortcut shows only when it does something: with tilt steering on, or with the motion sensor on while connected to a Switch (the PC ignores motion).

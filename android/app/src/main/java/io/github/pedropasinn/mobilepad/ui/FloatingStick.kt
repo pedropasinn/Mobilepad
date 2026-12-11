@@ -61,11 +61,14 @@ fun BoxScope.FloatingStickZone(left: Boolean, size: Dp, onMove: (Float, Float) -
                     knob = Offset.Zero
                     held(true)
                     move(0f, 0f)
-                    drag(down.id) { ch -> update(ch.position, c) }
-                    center = null
-                    knob = Offset.Zero
-                    move(0f, 0f)
-                    held(false)
+                    try {
+                        drag(down.id) { ch -> update(ch.position, c) }
+                    } finally { // also when the stick leaves the screen while held
+                        center = null
+                        knob = Offset.Zero
+                        move(0f, 0f)
+                        held(false)
+                    }
                 }
             },
     ) {

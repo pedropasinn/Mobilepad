@@ -1,0 +1,1731 @@
+{
+ "data": "2026-12-10 20:29 UTC",
+ "ambiente": {
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "nucleos": 4,
+  "python": "3.13.18",
+  "pyav": "19.0.2",
+  "ffmpeg_do_pyav": "9.0.2",
+  "python_xlib": "0.33",
+  "xvfb": "2:21.1.12-1ubuntu1.9",
+  "tela": "1920x1080x24 (Xvfb)",
+  "transporte": "TCP loopback 127.0.0.1:47810"
+ },
+ "janela_de_alvos": {
+  "titulo": "mobilepad-alvos",
+  "janela": {
+   "x": 100,
+   "y": 60,
+   "w": 1280,
+   "h": 720
+  },
+  "tela": {
+   "w": 1920,
+   "h": 1080
+  },
+  "codigo_barras": {
+   "x": 160,
+   "y": 48,
+   "celula_w": 40,
+   "celula_h": 32,
+   "bits": 22
+  },
+  "alvos": [
+   {
+    "id": 0,
+    "x": 100,
+    "y": 200,
+    "r": 36,
+    "cinza": 60,
+    "gx": 200,
+    "gy": 260
+   },
+   {
+    "id": 1,
+    "x": 370,
+    "y": 200,
+    "r": 36,
+    "cinza": 70,
+    "gx": 470,
+    "gy": 260
+   },
+   {
+    "id": 2,
+    "x": 640,
+    "y": 200,
+    "r": 36,
+    "cinza": 80,
+    "gx": 740,
+    "gy": 260
+   },
+   {
+    "id": 3,
+    "x": 910,
+    "y": 200,
+    "r": 36,
+    "cinza": 90,
+    "gx": 1010,
+    "gy": 260
+   },
+   {
+    "id": 4,
+    "x": 1180,
+    "y": 200,
+    "r": 36,
+    "cinza": 100,
+    "gx": 1280,
+    "gy": 260
+   },
+   {
+    "id": 5,
+    "x": 100,
+    "y": 400,
+    "r": 36,
+    "cinza": 110,
+    "gx": 200,
+    "gy": 460
+   },
+   {
+    "id": 6,
+    "x": 370,
+    "y": 400,
+    "r": 36,
+    "cinza": 120,
+    "gx": 470,
+    "gy": 460
+   },
+   {
+    "id": 7,
+    "x": 640,
+    "y": 400,
+    "r": 36,
+    "cinza": 130,
+    "gx": 740,
+    "gy": 460
+   },
+   {
+    "id": 8,
+    "x": 910,
+    "y": 400,
+    "r": 36,
+    "cinza": 140,
+    "gx": 1010,
+    "gy": 460
+   },
+   {
+    "id": 9,
+    "x": 1180,
+    "y": 400,
+    "r": 36,
+    "cinza": 150,
+    "gx": 1280,
+    "gy": 460
+   },
+   {
+    "id": 10,
+    "x": 100,
+    "y": 600,
+    "r": 36,
+    "cinza": 160,
+    "gx": 200,
+    "gy": 660
+   },
+   {
+    "id": 11,
+    "x": 370,
+    "y": 600,
+    "r": 36,
+    "cinza": 170,
+    "gx": 470,
+    "gy": 660
+   },
+   {
+    "id": 12,
+    "x": 640,
+    "y": 600,
+    "r": 36,
+    "cinza": 180,
+    "gx": 740,
+    "gy": 660
+   },
+   {
+    "id": 13,
+    "x": 910,
+    "y": 600,
+    "r": 36,
+    "cinza": 190,
+    "gx": 1010,
+    "gy": 660
+   },
+   {
+    "id": 14,
+    "x": 1180,
+    "y": 600,
+    "r": 36,
+    "cinza": 200,
+    "gx": 1280,
+    "gy": 660
+   },
+   {
+    "id": 15,
+    "x": 16,
+    "y": 16,
+    "r": 14,
+    "cinza": 210,
+    "gx": 116,
+    "gy": 76
+   },
+   {
+    "id": 16,
+    "x": 1263,
+    "y": 16,
+    "r": 14,
+    "cinza": 220,
+    "gx": 1363,
+    "gy": 76
+   },
+   {
+    "id": 17,
+    "x": 16,
+    "y": 703,
+    "r": 14,
+    "cinza": 230,
+    "gx": 116,
+    "gy": 763
+   },
+   {
+    "id": 18,
+    "x": 1263,
+    "y": 703,
+    "r": 14,
+    "cinza": 240,
+    "gx": 1363,
+    "gy": 763
+   }
+  ]
+ },
+ "casos": [
+  {
+   "caso": "saida-r0",
+   "origem": {
+    "tipo": "saida",
+    "x": 0,
+    "y": 0,
+    "w": 1920,
+    "h": 1080,
+    "rotacao": 0,
+    "img_w": 1280,
+    "img_h": 720,
+    "nome": "screen"
+   },
+   "escala": [
+    0.6667,
+    0.6667
+   ],
+   "imagem": {
+    "alvos_visiveis": 19,
+    "cinza_confere": 19,
+    "pior_diferenca": 2.0,
+    "fora_da_tolerancia": []
+   },
+   "toques": {
+    "enviados": 19,
+    "chegaram": 19,
+    "alvo_certo": 19,
+    "erro_px_max": 1.41,
+    "erro_px_medio": 0.517,
+    "toque_ate_clique_ms": {
+     "n": 19,
+     "mediana": 0.46,
+     "p90": 1.71,
+     "p99": 3.02,
+     "pior": 3.02
+    }
+   },
+   "dois_dedos": {
+    "alvos_tocados": [
+     0,
+     18
+    ],
+    "cliques_registrados": 1,
+    "alvos_registrados": [
+     0
+    ]
+   },
+   "segundos": 8.0,
+   "quadros_decodificados": 484,
+   "quadros_por_s": 60.2,
+   "mbit_s": 0.48,
+   "desenho_ate_decodificado_ms": {
+    "n": 484,
+    "mediana": 20,
+    "p90": 21,
+    "p99": 23,
+    "pior": 53
+   },
+   "decodificacao_ms": {
+    "n": 484,
+    "mediana": 0.6,
+    "p90": 0.81,
+    "p99": 1.17,
+    "pior": 3.02
+   },
+   "leituras_invalidas": 0,
+   "batimentos_K": 0,
+   "servidor": {
+    "quadros_por_s": 56.6,
+    "mbit_s": 0.45,
+    "total_ms": {
+     "n": 487,
+     "mediana": 20,
+     "p90": 22,
+     "p99": 24,
+     "pior": 65
+    },
+    "capturado_ate_codificado_ms": {
+     "n": 487,
+     "mediana": 3.74,
+     "p90": 4.66,
+     "p99": 6.99,
+     "pior": 20.86
+    },
+    "ida_volta_ms": {
+     "n": 487,
+     "mediana": 0.17,
+     "p90": 0.23,
+     "p99": 0.54,
+     "pior": 3.44
+    },
+    "leituras_invalidas": 0,
+    "eventos_de_toque": 42,
+    "dedos_ignorados": 1
+   }
+  },
+  {
+   "caso": "saida-r90",
+   "origem": {
+    "tipo": "saida",
+    "x": 0,
+    "y": 0,
+    "w": 1920,
+    "h": 1080,
+    "rotacao": 90,
+    "img_w": 720,
+    "img_h": 1280,
+    "nome": "screen"
+   },
+   "escala": [
+    0.6667,
+    0.6667
+   ],
+   "imagem": {
+    "alvos_visiveis": 19,
+    "cinza_confere": 19,
+    "pior_diferenca": 2.6999999999999886,
+    "fora_da_tolerancia": []
+   },
+   "toques": {
+    "enviados": 19,
+    "chegaram": 19,
+    "alvo_certo": 19,
+    "erro_px_max": 1.41,
+    "erro_px_medio": 0.517,
+    "toque_ate_clique_ms": {
+     "n": 19,
+     "mediana": 0.79,
+     "p90": 2.95,
+     "p99": 3.45,
+     "pior": 3.45
+    }
+   },
+   "dois_dedos": {
+    "alvos_tocados": [
+     0,
+     18
+    ],
+    "cliques_registrados": 1,
+    "alvos_registrados": [
+     0
+    ]
+   },
+   "segundos": 8.0,
+   "quadros_decodificados": 483,
+   "quadros_por_s": 60.5,
+   "mbit_s": 0.5,
+   "desenho_ate_decodificado_ms": {
+    "n": 483,
+    "mediana": 15,
+    "p90": 22,
+    "p99": 29,
+    "pior": 87
+   },
+   "decodificacao_ms": {
+    "n": 483,
+    "mediana": 0.68,
+    "p90": 0.88,
+    "p99": 2.51,
+    "pior": 6.15
+   },
+   "leituras_invalidas": 0,
+   "batimentos_K": 0,
+   "servidor": {
+    "quadros_por_s": 56.6,
+    "mbit_s": 0.47,
+    "total_ms": {
+     "n": 483,
+     "mediana": 16,
+     "p90": 24,
+     "p99": 31,
+     "pior": 104
+    },
+    "capturado_ate_codificado_ms": {
+     "n": 483,
+     "mediana": 7.36,
+     "p90": 12.39,
+     "p99": 18.39,
+     "pior": 28.01
+    },
+    "ida_volta_ms": {
+     "n": 483,
+     "mediana": 0.18,
+     "p90": 0.93,
+     "p99": 3.67,
+     "pior": 4.87
+    },
+    "leituras_invalidas": 0,
+    "eventos_de_toque": 42,
+    "dedos_ignorados": 1
+   }
+  },
+  {
+   "caso": "saida-r180",
+   "origem": {
+    "tipo": "saida",
+    "x": 0,
+    "y": 0,
+    "w": 1920,
+    "h": 1080,
+    "rotacao": 180,
+    "img_w": 1280,
+    "img_h": 720,
+    "nome": "screen"
+   },
+   "escala": [
+    0.6667,
+    0.6667
+   ],
+   "imagem": {
+    "alvos_visiveis": 19,
+    "cinza_confere": 19,
+    "pior_diferenca": 2.4000000000000057,
+    "fora_da_tolerancia": []
+   },
+   "toques": {
+    "enviados": 19,
+    "chegaram": 19,
+    "alvo_certo": 19,
+    "erro_px_max": 1.41,
+    "erro_px_medio": 0.517,
+    "toque_ate_clique_ms": {
+     "n": 19,
+     "mediana": 0.51,
+     "p90": 1.88,
+     "p99": 1.89,
+     "pior": 1.89
+    }
+   },
+   "dois_dedos": {
+    "alvos_tocados": [
+     0,
+     18
+    ],
+    "cliques_registrados": 1,
+    "alvos_registrados": [
+     0
+    ]
+   },
+   "segundos": 8.0,
+   "quadros_decodificados": 485,
+   "quadros_por_s": 60.4,
+   "mbit_s": 0.5,
+   "desenho_ate_decodificado_ms": {
+    "n": 485,
+    "mediana": 18,
+    "p90": 19,
+    "p99": 24,
+    "pior": 75
+   },
+   "decodificacao_ms": {
+    "n": 485,
+    "mediana": 0.59,
+    "p90": 0.84,
+    "p99": 1.6,
+    "pior": 3.19
+   },
+   "leituras_invalidas": 0,
+   "batimentos_K": 0,
+   "servidor": {
+    "quadros_por_s": 56.7,
+    "mbit_s": 0.47,
+    "total_ms": {
+     "n": 485,
+     "mediana": 18,
+     "p90": 20,
+     "p99": 25,
+     "pior": 78
+    },
+    "capturado_ate_codificado_ms": {
+     "n": 486,
+     "mediana": 4.49,
+     "p90": 5.81,
+     "p99": 10.3,
+     "pior": 28.22
+    },
+    "ida_volta_ms": {
+     "n": 485,
+     "mediana": 0.17,
+     "p90": 0.24,
+     "p99": 0.73,
+     "pior": 3.97
+    },
+    "leituras_invalidas": 0,
+    "eventos_de_toque": 42,
+    "dedos_ignorados": 1
+   }
+  },
+  {
+   "caso": "saida-r270",
+   "origem": {
+    "tipo": "saida",
+    "x": 0,
+    "y": 0,
+    "w": 1920,
+    "h": 1080,
+    "rotacao": 270,
+    "img_w": 720,
+    "img_h": 1280,
+    "nome": "screen"
+   },
+   "escala": [
+    0.6667,
+    0.6667
+   ],
+   "imagem": {
+    "alvos_visiveis": 19,
+    "cinza_confere": 19,
+    "pior_diferenca": 2.5,
+    "fora_da_tolerancia": []
+   },
+   "toques": {
+    "enviados": 19,
+    "chegaram": 19,
+    "alvo_certo": 19,
+    "erro_px_max": 1.41,
+    "erro_px_medio": 0.517,
+    "toque_ate_clique_ms": {
+     "n": 19,
+     "mediana": 0.56,
+     "p90": 3.56,
+     "p99": 17.0,
+     "pior": 17.0
+    }
+   },
+   "dois_dedos": {
+    "alvos_tocados": [
+     0,
+     18
+    ],
+    "cliques_registrados": 1,
+    "alvos_registrados": [
+     0
+    ]
+   },
+   "segundos": 8.1,
+   "quadros_decodificados": 486,
+   "quadros_por_s": 60.3,
+   "mbit_s": 0.52,
+   "desenho_ate_decodificado_ms": {
+    "n": 486,
+    "mediana": 20,
+    "p90": 25,
+    "p99": 31,
+    "pior": 69
+   },
+   "decodificacao_ms": {
+    "n": 486,
+    "mediana": 0.67,
+    "p90": 0.9,
+    "p99": 1.95,
+    "pior": 4.8
+   },
+   "leituras_invalidas": 0,
+   "batimentos_K": 0,
+   "servidor": {
+    "quadros_por_s": 56.6,
+    "mbit_s": 0.49,
+    "total_ms": {
+     "n": 486,
+     "mediana": 21,
+     "p90": 27,
+     "p99": 36,
+     "pior": 76
+    },
+    "capturado_ate_codificado_ms": {
+     "n": 486,
+     "mediana": 6.74,
+     "p90": 11.22,
+     "p99": 15.91,
+     "pior": 26.71
+    },
+    "ida_volta_ms": {
+     "n": 486,
+     "mediana": 0.18,
+     "p90": 0.96,
+     "p99": 3.59,
+     "pior": 5.56
+    },
+    "leituras_invalidas": 0,
+    "eventos_de_toque": 42,
+    "dedos_ignorados": 1
+   }
+  },
+  {
+   "caso": "janela-r0",
+   "origem": {
+    "tipo": "janela",
+    "x": 100,
+    "y": 60,
+    "w": 1280,
+    "h": 720,
+    "rotacao": 0,
+    "img_w": 1280,
+    "img_h": 720,
+    "nome": "mobilepad-alvos"
+   },
+   "escala": [
+    1.0,
+    1.0
+   ],
+   "imagem": {
+    "alvos_visiveis": 19,
+    "cinza_confere": 19,
+    "pior_diferenca": 1.9000000000000057,
+    "fora_da_tolerancia": []
+   },
+   "toques": {
+    "enviados": 19,
+    "chegaram": 19,
+    "alvo_certo": 19,
+    "erro_px_max": 0.0,
+    "erro_px_medio": 0.0,
+    "toque_ate_clique_ms": {
+     "n": 19,
+     "mediana": 0.44,
+     "p90": 2.82,
+     "p99": 4.18,
+     "pior": 4.18
+    }
+   },
+   "dois_dedos": {
+    "alvos_tocados": [
+     0,
+     18
+    ],
+    "cliques_registrados": 1,
+    "alvos_registrados": [
+     0
+    ]
+   },
+   "segundos": 8.1,
+   "quadros_decodificados": 489,
+   "quadros_por_s": 60.6,
+   "mbit_s": 0.37,
+   "desenho_ate_decodificado_ms": {
+    "n": 489,
+    "mediana": 9,
+    "p90": 14,
+    "p99": 29,
+    "pior": 83
+   },
+   "decodificacao_ms": {
+    "n": 489,
+    "mediana": 0.61,
+    "p90": 0.9,
+    "p99": 2.73,
+    "pior": 4.94
+   },
+   "leituras_invalidas": 0,
+   "batimentos_K": 0,
+   "servidor": {
+    "quadros_por_s": 54.9,
+    "mbit_s": 0.35,
+    "total_ms": {
+     "n": 743,
+     "mediana": 12,
+     "p90": 19,
+     "p99": 31,
+     "pior": 86
+    },
+    "capturado_ate_codificado_ms": {
+     "n": 743,
+     "mediana": 4.32,
+     "p90": 7.68,
+     "p99": 11.57,
+     "pior": 14.56
+    },
+    "ida_volta_ms": {
+     "n": 743,
+     "mediana": 0.18,
+     "p90": 0.76,
+     "p99": 3.01,
+     "pior": 5.15
+    },
+    "leituras_invalidas": 0,
+    "eventos_de_toque": 42,
+    "dedos_ignorados": 1
+   }
+  },
+  {
+   "caso": "janela-r0-reconexao",
+   "origem": {
+    "tipo": "janela",
+    "x": 100,
+    "y": 60,
+    "w": 1280,
+    "h": 720,
+    "rotacao": 0,
+    "img_w": 1280,
+    "img_h": 720,
+    "nome": "mobilepad-alvos"
+   },
+   "escala": [
+    1.0,
+    1.0
+   ],
+   "imagem": {
+    "alvos_visiveis": 19,
+    "cinza_confere": 19,
+    "pior_diferenca": 1.9000000000000057,
+    "fora_da_tolerancia": []
+   },
+   "toques": {
+    "enviados": 19,
+    "chegaram": 19,
+    "alvo_certo": 19,
+    "erro_px_max": 0.0,
+    "erro_px_medio": 0.0,
+    "toque_ate_clique_ms": {
+     "n": 19,
+     "mediana": 0.7,
+     "p90": 1.0,
+     "p99": 1.18,
+     "pior": 1.18
+    }
+   },
+   "dois_dedos": {
+    "alvos_tocados": [
+     0,
+     18
+    ],
+    "cliques_registrados": 1,
+    "alvos_registrados": [
+     0
+    ]
+   },
+   "segundos": 4.0,
+   "quadros_decodificados": 247,
+   "quadros_por_s": 61.1,
+   "mbit_s": 0.42,
+   "desenho_ate_decodificado_ms": {
+    "n": 247,
+    "mediana": 17,
+    "p90": 19,
+    "p99": 25,
+    "pior": 82
+   },
+   "decodificacao_ms": {
+    "n": 247,
+    "mediana": 0.7,
+    "p90": 0.92,
+    "p99": 3.21,
+    "pior": 3.31
+   },
+   "leituras_invalidas": 0,
+   "batimentos_K": 0
+  },
+  {
+   "caso": "janela-r90",
+   "origem": {
+    "tipo": "janela",
+    "x": 100,
+    "y": 60,
+    "w": 1280,
+    "h": 720,
+    "rotacao": 90,
+    "img_w": 720,
+    "img_h": 1280,
+    "nome": "mobilepad-alvos"
+   },
+   "escala": [
+    1.0,
+    1.0
+   ],
+   "imagem": {
+    "alvos_visiveis": 19,
+    "cinza_confere": 19,
+    "pior_diferenca": 1.0999999999999943,
+    "fora_da_tolerancia": []
+   },
+   "toques": {
+    "enviados": 19,
+    "chegaram": 19,
+    "alvo_certo": 19,
+    "erro_px_max": 0.0,
+    "erro_px_medio": 0.0,
+    "toque_ate_clique_ms": {
+     "n": 19,
+     "mediana": 0.46,
+     "p90": 1.08,
+     "p99": 1.43,
+     "pior": 1.43
+    }
+   },
+   "dois_dedos": {
+    "alvos_tocados": [
+     0,
+     18
+    ],
+    "cliques_registrados": 1,
+    "alvos_registrados": [
+     0
+    ]
+   },
+   "segundos": 8.0,
+   "quadros_decodificados": 486,
+   "quadros_por_s": 60.5,
+   "mbit_s": 0.44,
+   "desenho_ate_decodificado_ms": {
+    "n": 486,
+    "mediana": 22,
+    "p90": 28,
+    "p99": 37,
+    "pior": 75
+   },
+   "decodificacao_ms": {
+    "n": 486,
+    "mediana": 0.66,
+    "p90": 0.88,
+    "p99": 1.86,
+    "pior": 2.9
+   },
+   "leituras_invalidas": 0,
+   "batimentos_K": 0,
+   "servidor": {
+    "quadros_por_s": 56.6,
+    "mbit_s": 0.41,
+    "total_ms": {
+     "n": 489,
+     "mediana": 23,
+     "p90": 29,
+     "p99": 39,
+     "pior": 79
+    },
+    "capturado_ate_codificado_ms": {
+     "n": 489,
+     "mediana": 4.29,
+     "p90": 9.27,
+     "p99": 14.89,
+     "pior": 24.01
+    },
+    "ida_volta_ms": {
+     "n": 489,
+     "mediana": 0.17,
+     "p90": 0.43,
+     "p99": 3.61,
+     "pior": 7.07
+    },
+    "leituras_invalidas": 0,
+    "eventos_de_toque": 42,
+    "dedos_ignorados": 1
+   }
+  },
+  {
+   "caso": "janela-r180",
+   "origem": {
+    "tipo": "janela",
+    "x": 100,
+    "y": 60,
+    "w": 1280,
+    "h": 720,
+    "rotacao": 180,
+    "img_w": 1280,
+    "img_h": 720,
+    "nome": "mobilepad-alvos"
+   },
+   "escala": [
+    1.0,
+    1.0
+   ],
+   "imagem": {
+    "alvos_visiveis": 19,
+    "cinza_confere": 19,
+    "pior_diferenca": 1.8000000000000114,
+    "fora_da_tolerancia": []
+   },
+   "toques": {
+    "enviados": 19,
+    "chegaram": 19,
+    "alvo_certo": 19,
+    "erro_px_max": 0.0,
+    "erro_px_medio": 0.0,
+    "toque_ate_clique_ms": {
+     "n": 19,
+     "mediana": 0.47,
+     "p90": 0.68,
+     "p99": 0.95,
+     "pior": 0.95
+    }
+   },
+   "dois_dedos": {
+    "alvos_tocados": [
+     0,
+     18
+    ],
+    "cliques_registrados": 1,
+    "alvos_registrados": [
+     0
+    ]
+   },
+   "segundos": 8.0,
+   "quadros_decodificados": 487,
+   "quadros_por_s": 60.5,
+   "mbit_s": 0.42,
+   "desenho_ate_decodificado_ms": {
+    "n": 487,
+    "mediana": 6,
+    "p90": 11,
+    "p99": 27,
+    "pior": 92
+   },
+   "decodificacao_ms": {
+    "n": 487,
+    "mediana": 0.56,
+    "p90": 0.76,
+    "p99": 1.57,
+    "pior": 3.36
+   },
+   "leituras_invalidas": 0,
+   "batimentos_K": 0,
+   "servidor": {
+    "quadros_por_s": 56.9,
+    "mbit_s": 0.4,
+    "total_ms": {
+     "n": 487,
+     "mediana": 7,
+     "p90": 12,
+     "p99": 29,
+     "pior": 95
+    },
+    "capturado_ate_codificado_ms": {
+     "n": 487,
+     "mediana": 3.63,
+     "p90": 6.11,
+     "p99": 10.86,
+     "pior": 14.41
+    },
+    "ida_volta_ms": {
+     "n": 487,
+     "mediana": 0.18,
+     "p90": 0.27,
+     "p99": 1.66,
+     "pior": 5.29
+    },
+    "leituras_invalidas": 0,
+    "eventos_de_toque": 42,
+    "dedos_ignorados": 1
+   }
+  },
+  {
+   "caso": "janela-r270",
+   "origem": {
+    "tipo": "janela",
+    "x": 100,
+    "y": 60,
+    "w": 1280,
+    "h": 720,
+    "rotacao": 270,
+    "img_w": 720,
+    "img_h": 1280,
+    "nome": "mobilepad-alvos"
+   },
+   "escala": [
+    1.0,
+    1.0
+   ],
+   "imagem": {
+    "alvos_visiveis": 19,
+    "cinza_confere": 19,
+    "pior_diferenca": 1.4000000000000057,
+    "fora_da_tolerancia": []
+   },
+   "toques": {
+    "enviados": 19,
+    "chegaram": 19,
+    "alvo_certo": 19,
+    "erro_px_max": 0.0,
+    "erro_px_medio": 0.0,
+    "toque_ate_clique_ms": {
+     "n": 19,
+     "mediana": 0.52,
+     "p90": 0.9,
+     "p99": 1.66,
+     "pior": 1.66
+    }
+   },
+   "dois_dedos": {
+    "alvos_tocados": [
+     0,
+     18
+    ],
+    "cliques_registrados": 1,
+    "alvos_registrados": [
+     0
+    ]
+   },
+   "segundos": 8.0,
+   "quadros_decodificados": 486,
+   "quadros_por_s": 60.5,
+   "mbit_s": 0.42,
+   "desenho_ate_decodificado_ms": {
+    "n": 486,
+    "mediana": 10,
+    "p90": 11,
+    "p99": 16,
+    "pior": 66
+   },
+   "decodificacao_ms": {
+    "n": 486,
+    "mediana": 0.63,
+    "p90": 0.83,
+    "p99": 1.81,
+    "pior": 3.8
+   },
+   "leituras_invalidas": 0,
+   "batimentos_K": 0,
+   "servidor": {
+    "quadros_por_s": 56.7,
+    "mbit_s": 0.39,
+    "total_ms": {
+     "n": 486,
+     "mediana": 11,
+     "p90": 12,
+     "p99": 17,
+     "pior": 71
+    },
+    "capturado_ate_codificado_ms": {
+     "n": 486,
+     "mediana": 3.93,
+     "p90": 4.96,
+     "p99": 7.22,
+     "pior": 17.5
+    },
+    "ida_volta_ms": {
+     "n": 486,
+     "mediana": 0.18,
+     "p90": 0.25,
+     "p99": 0.59,
+     "pior": 2.58
+    },
+    "leituras_invalidas": 0,
+    "eventos_de_toque": 42,
+    "dedos_ignorados": 1
+   }
+  },
+  {
+   "caso": "janela-r0-e0.5",
+   "origem": {
+    "tipo": "janela",
+    "x": 100,
+    "y": 60,
+    "w": 1280,
+    "h": 720,
+    "rotacao": 0,
+    "img_w": 640,
+    "img_h": 360,
+    "nome": "mobilepad-alvos"
+   },
+   "escala": [
+    0.5,
+    0.5
+   ],
+   "imagem": {
+    "alvos_visiveis": 19,
+    "cinza_confere": 18,
+    "pior_diferenca": 5.400000000000006,
+    "fora_da_tolerancia": [
+     {
+      "id": 18,
+      "esperado": 240,
+      "lido": 234.6,
+      "ok": false
+     }
+    ]
+   },
+   "toques": {
+    "enviados": 19,
+    "chegaram": 19,
+    "alvo_certo": 19,
+    "erro_px_max": 1.41,
+    "erro_px_medio": 0.517,
+    "toque_ate_clique_ms": {
+     "n": 19,
+     "mediana": 0.52,
+     "p90": 0.73,
+     "p99": 0.96,
+     "pior": 0.96
+    }
+   },
+   "dois_dedos": {
+    "alvos_tocados": [
+     0,
+     18
+    ],
+    "cliques_registrados": 1,
+    "alvos_registrados": [
+     0
+    ]
+   },
+   "segundos": 8.0,
+   "quadros_decodificados": 487,
+   "quadros_por_s": 60.5,
+   "mbit_s": 0.3,
+   "desenho_ate_decodificado_ms": {
+    "n": 487,
+    "mediana": 16,
+    "p90": 18,
+    "p99": 21,
+    "pior": 76
+   },
+   "decodificacao_ms": {
+    "n": 487,
+    "mediana": 0.26,
+    "p90": 0.34,
+    "p99": 0.83,
+    "pior": 3.58
+   },
+   "leituras_invalidas": 0,
+   "batimentos_K": 0,
+   "servidor": {
+    "quadros_por_s": 56.8,
+    "mbit_s": 0.28,
+    "total_ms": {
+     "n": 487,
+     "mediana": 17,
+     "p90": 18,
+     "p99": 22,
+     "pior": 77
+    },
+    "capturado_ate_codificado_ms": {
+     "n": 487,
+     "mediana": 1.94,
+     "p90": 2.68,
+     "p99": 4.73,
+     "pior": 13.67
+    },
+    "ida_volta_ms": {
+     "n": 487,
+     "mediana": 0.18,
+     "p90": 0.24,
+     "p99": 1.48,
+     "pior": 4.7
+    },
+    "leituras_invalidas": 0,
+    "eventos_de_toque": 42,
+    "dedos_ignorados": 1
+   }
+  },
+  {
+   "caso": "janela-r90-e0.5",
+   "origem": {
+    "tipo": "janela",
+    "x": 100,
+    "y": 60,
+    "w": 1280,
+    "h": 720,
+    "rotacao": 90,
+    "img_w": 360,
+    "img_h": 640,
+    "nome": "mobilepad-alvos"
+   },
+   "escala": [
+    0.5,
+    0.5
+   ],
+   "imagem": {
+    "alvos_visiveis": 19,
+    "cinza_confere": 18,
+    "pior_diferenca": 5.800000000000011,
+    "fora_da_tolerancia": [
+     {
+      "id": 18,
+      "esperado": 240,
+      "lido": 234.2,
+      "ok": false
+     }
+    ]
+   },
+   "toques": {
+    "enviados": 19,
+    "chegaram": 19,
+    "alvo_certo": 19,
+    "erro_px_max": 1.41,
+    "erro_px_medio": 0.517,
+    "toque_ate_clique_ms": {
+     "n": 19,
+     "mediana": 0.56,
+     "p90": 0.7,
+     "p99": 0.99,
+     "pior": 0.99
+    }
+   },
+   "dois_dedos": {
+    "alvos_tocados": [
+     0,
+     18
+    ],
+    "cliques_registrados": 1,
+    "alvos_registrados": [
+     0
+    ]
+   },
+   "segundos": 8.0,
+   "quadros_decodificados": 486,
+   "quadros_por_s": 60.5,
+   "mbit_s": 0.23,
+   "desenho_ate_decodificado_ms": {
+    "n": 486,
+    "mediana": 15,
+    "p90": 17,
+    "p99": 20,
+    "pior": 67
+   },
+   "decodificacao_ms": {
+    "n": 486,
+    "mediana": 0.25,
+    "p90": 0.32,
+    "p99": 0.95,
+    "pior": 3.95
+   },
+   "leituras_invalidas": 0,
+   "batimentos_K": 0,
+   "servidor": {
+    "quadros_por_s": 56.7,
+    "mbit_s": 0.22,
+    "total_ms": {
+     "n": 486,
+     "mediana": 16,
+     "p90": 17,
+     "p99": 21,
+     "pior": 73
+    },
+    "capturado_ate_codificado_ms": {
+     "n": 486,
+     "mediana": 2.85,
+     "p90": 3.94,
+     "p99": 6.31,
+     "pior": 19.88
+    },
+    "ida_volta_ms": {
+     "n": 486,
+     "mediana": 0.19,
+     "p90": 0.25,
+     "p99": 0.74,
+     "pior": 3.27
+    },
+    "leituras_invalidas": 0,
+    "eventos_de_toque": 42,
+    "dedos_ignorados": 1
+   }
+  },
+  {
+   "caso": "regiao-r0-e1.25",
+   "origem": {
+    "tipo": "regiao",
+    "x": 220,
+    "y": 100,
+    "w": 960,
+    "h": 600,
+    "rotacao": 0,
+    "img_w": 1200,
+    "img_h": 750,
+    "nome": "mobilepad-alvos"
+   },
+   "escala": [
+    1.25,
+    1.25
+   ],
+   "imagem": {
+    "alvos_visiveis": 9,
+    "cinza_confere": 9,
+    "pior_diferenca": 1.0,
+    "fora_da_tolerancia": []
+   },
+   "toques": {
+    "enviados": 9,
+    "chegaram": 9,
+    "alvo_certo": 9,
+    "erro_px_max": 0.0,
+    "erro_px_medio": 0.0,
+    "toque_ate_clique_ms": {
+     "n": 9,
+     "mediana": 0.46,
+     "p90": 0.71,
+     "p99": 0.71,
+     "pior": 0.71
+    }
+   },
+   "dois_dedos": {
+    "alvos_tocados": [
+     1,
+     13
+    ],
+    "cliques_registrados": 1,
+    "alvos_registrados": [
+     1
+    ]
+   },
+   "segundos": 8.0,
+   "quadros_decodificados": 484,
+   "quadros_por_s": 60.5,
+   "mbit_s": 0.33,
+   "desenho_ate_decodificado_ms": {
+    "n": 484,
+    "mediana": 7,
+    "p90": 8,
+    "p99": 14,
+    "pior": 80
+   },
+   "decodificacao_ms": {
+    "n": 484,
+    "mediana": 0.53,
+    "p90": 0.7,
+    "p99": 1.61,
+    "pior": 6.84
+   },
+   "leituras_invalidas": 0,
+   "batimentos_K": 0,
+   "servidor": {
+    "quadros_por_s": 56.9,
+    "mbit_s": 0.31,
+    "total_ms": {
+     "n": 487,
+     "mediana": 7,
+     "p90": 8,
+     "p99": 14,
+     "pior": 86
+    },
+    "capturado_ate_codificado_ms": {
+     "n": 487,
+     "mediana": 2.5,
+     "p90": 3.21,
+     "p99": 5.38,
+     "pior": 13.09
+    },
+    "ida_volta_ms": {
+     "n": 487,
+     "mediana": 0.17,
+     "p90": 0.24,
+     "p99": 0.51,
+     "pior": 2.84
+    },
+    "leituras_invalidas": 0,
+    "eventos_de_toque": 22,
+    "dedos_ignorados": 1
+   }
+  },
+  {
+   "caso": "regiao-r90-e1.25",
+   "origem": {
+    "tipo": "regiao",
+    "x": 220,
+    "y": 100,
+    "w": 960,
+    "h": 600,
+    "rotacao": 90,
+    "img_w": 750,
+    "img_h": 1200,
+    "nome": "mobilepad-alvos"
+   },
+   "escala": [
+    1.25,
+    1.25
+   ],
+   "imagem": {
+    "alvos_visiveis": 9,
+    "cinza_confere": 9,
+    "pior_diferenca": 1.0,
+    "fora_da_tolerancia": []
+   },
+   "toques": {
+    "enviados": 9,
+    "chegaram": 9,
+    "alvo_certo": 9,
+    "erro_px_max": 0.0,
+    "erro_px_medio": 0.0,
+    "toque_ate_clique_ms": {
+     "n": 9,
+     "mediana": 0.46,
+     "p90": 0.72,
+     "p99": 0.72,
+     "pior": 0.72
+    }
+   },
+   "dois_dedos": {
+    "alvos_tocados": [
+     1,
+     13
+    ],
+    "cliques_registrados": 1,
+    "alvos_registrados": [
+     1
+    ]
+   },
+   "segundos": 8.0,
+   "quadros_decodificados": 483,
+   "quadros_por_s": 60.5,
+   "mbit_s": 0.55,
+   "desenho_ate_decodificado_ms": {
+    "n": 483,
+    "mediana": 16,
+    "p90": 17,
+    "p99": 21,
+    "pior": 85
+   },
+   "decodificacao_ms": {
+    "n": 483,
+    "mediana": 0.61,
+    "p90": 0.79,
+    "p99": 1.41,
+    "pior": 4.29
+   },
+   "leituras_invalidas": 0,
+   "batimentos_K": 0,
+   "servidor": {
+    "quadros_por_s": 56.8,
+    "mbit_s": 0.51,
+    "total_ms": {
+     "n": 483,
+     "mediana": 17,
+     "p90": 18,
+     "p99": 22,
+     "pior": 87
+    },
+    "capturado_ate_codificado_ms": {
+     "n": 484,
+     "mediana": 3.26,
+     "p90": 4.18,
+     "p99": 6.73,
+     "pior": 20.71
+    },
+    "ida_volta_ms": {
+     "n": 483,
+     "mediana": 0.18,
+     "p90": 0.25,
+     "p99": 0.51,
+     "pior": 1.4
+    },
+    "leituras_invalidas": 0,
+    "eventos_de_toque": 22,
+    "dedos_ignorados": 1
+   }
+  },
+  {
+   "caso": "regiao-r180-e1.25",
+   "origem": {
+    "tipo": "regiao",
+    "x": 220,
+    "y": 100,
+    "w": 960,
+    "h": 600,
+    "rotacao": 180,
+    "img_w": 1200,
+    "img_h": 750,
+    "nome": "mobilepad-alvos"
+   },
+   "escala": [
+    1.25,
+    1.25
+   ],
+   "imagem": {
+    "alvos_visiveis": 9,
+    "cinza_confere": 9,
+    "pior_diferenca": 1.0,
+    "fora_da_tolerancia": []
+   },
+   "toques": {
+    "enviados": 9,
+    "chegaram": 9,
+    "alvo_certo": 9,
+    "erro_px_max": 0.0,
+    "erro_px_medio": 0.0,
+    "toque_ate_clique_ms": {
+     "n": 9,
+     "mediana": 0.63,
+     "p90": 1.13,
+     "p99": 1.13,
+     "pior": 1.13
+    }
+   },
+   "dois_dedos": {
+    "alvos_tocados": [
+     1,
+     13
+    ],
+    "cliques_registrados": 1,
+    "alvos_registrados": [
+     1
+    ]
+   },
+   "segundos": 8.0,
+   "quadros_decodificados": 484,
+   "quadros_por_s": 60.6,
+   "mbit_s": 0.31,
+   "desenho_ate_decodificado_ms": {
+    "n": 484,
+    "mediana": 17,
+    "p90": 18,
+    "p99": 22,
+    "pior": 94
+   },
+   "decodificacao_ms": {
+    "n": 484,
+    "mediana": 0.5,
+    "p90": 0.69,
+    "p99": 1.68,
+    "pior": 3.89
+   },
+   "leituras_invalidas": 0,
+   "batimentos_K": 0,
+   "servidor": {
+    "quadros_por_s": 56.8,
+    "mbit_s": 0.29,
+    "total_ms": {
+     "n": 484,
+     "mediana": 17,
+     "p90": 19,
+     "p99": 24,
+     "pior": 97
+    },
+    "capturado_ate_codificado_ms": {
+     "n": 484,
+     "mediana": 2.79,
+     "p90": 3.79,
+     "p99": 7.06,
+     "pior": 20.26
+    },
+    "ida_volta_ms": {
+     "n": 484,
+     "mediana": 0.17,
+     "p90": 0.24,
+     "p99": 0.6,
+     "pior": 2.95
+    },
+    "leituras_invalidas": 0,
+    "eventos_de_toque": 22,
+    "dedos_ignorados": 1
+   }
+  },
+  {
+   "caso": "regiao-r270-e1.25",
+   "origem": {
+    "tipo": "regiao",
+    "x": 220,
+    "y": 100,
+    "w": 960,
+    "h": 600,
+    "rotacao": 270,
+    "img_w": 750,
+    "img_h": 1200,
+    "nome": "mobilepad-alvos"
+   },
+   "escala": [
+    1.25,
+    1.25
+   ],
+   "imagem": {
+    "alvos_visiveis": 9,
+    "cinza_confere": 9,
+    "pior_diferenca": 1.0,
+    "fora_da_tolerancia": []
+   },
+   "toques": {
+    "enviados": 9,
+    "chegaram": 9,
+    "alvo_certo": 9,
+    "erro_px_max": 0.0,
+    "erro_px_medio": 0.0,
+    "toque_ate_clique_ms": {
+     "n": 9,
+     "mediana": 0.37,
+     "p90": 0.77,
+     "p99": 0.77,
+     "pior": 0.77
+    }
+   },
+   "dois_dedos": {
+    "alvos_tocados": [
+     1,
+     13
+    ],
+    "cliques_registrados": 1,
+    "alvos_registrados": [
+     1
+    ]
+   },
+   "segundos": 8.0,
+   "quadros_decodificados": 484,
+   "quadros_por_s": 60.6,
+   "mbit_s": 0.41,
+   "desenho_ate_decodificado_ms": {
+    "n": 484,
+    "mediana": 10,
+    "p90": 11,
+    "p99": 13,
+    "pior": 80
+   },
+   "decodificacao_ms": {
+    "n": 484,
+    "mediana": 0.53,
+    "p90": 0.73,
+    "p99": 1.42,
+    "pior": 2.85
+   },
+   "leituras_invalidas": 0,
+   "batimentos_K": 0,
+   "servidor": {
+    "quadros_por_s": 56.8,
+    "mbit_s": 0.38,
+    "total_ms": {
+     "n": 486,
+     "mediana": 10,
+     "p90": 12,
+     "p99": 14,
+     "pior": 81
+    },
+    "capturado_ate_codificado_ms": {
+     "n": 486,
+     "mediana": 3.12,
+     "p90": 3.87,
+     "p99": 5.04,
+     "pior": 17.81
+    },
+    "ida_volta_ms": {
+     "n": 486,
+     "mediana": 0.17,
+     "p90": 0.24,
+     "p99": 0.38,
+     "pior": 0.59
+    },
+    "leituras_invalidas": 0,
+    "eventos_de_toque": 22,
+    "dedos_ignorados": 1
+   }
+  },
+  {
+   "caso": "regiao-da-saida-r0-e0.8",
+   "origem": {
+    "tipo": "regiao",
+    "x": 180,
+    "y": 80,
+    "w": 1100,
+    "h": 660,
+    "rotacao": 0,
+    "img_w": 880,
+    "img_h": 528,
+    "nome": "screen"
+   },
+   "escala": [
+    0.8,
+    0.8
+   ],
+   "imagem": {
+    "alvos_visiveis": 12,
+    "cinza_confere": 12,
+    "pior_diferenca": 1.0,
+    "fora_da_tolerancia": []
+   },
+   "toques": {
+    "enviados": 12,
+    "chegaram": 12,
+    "alvo_certo": 12,
+    "erro_px_max": 0.0,
+    "erro_px_medio": 0.0,
+    "toque_ate_clique_ms": {
+     "n": 12,
+     "mediana": 0.49,
+     "p90": 0.86,
+     "p99": 0.87,
+     "pior": 0.87
+    }
+   },
+   "dois_dedos": {
+    "alvos_tocados": [
+     0,
+     13
+    ],
+    "cliques_registrados": 1,
+    "alvos_registrados": [
+     0
+    ]
+   },
+   "segundos": 8.1,
+   "quadros_decodificados": 486,
+   "quadros_por_s": 60.3,
+   "mbit_s": 0.31,
+   "desenho_ate_decodificado_ms": {
+    "n": 486,
+    "mediana": 15,
+    "p90": 16,
+    "p99": 17,
+    "pior": 54
+   },
+   "decodificacao_ms": {
+    "n": 486,
+    "mediana": 0.3,
+    "p90": 0.4,
+    "p99": 0.93,
+    "pior": 2.21
+   },
+   "leituras_invalidas": 0,
+   "batimentos_K": 0,
+   "servidor": {
+    "quadros_por_s": 56.7,
+    "mbit_s": 0.29,
+    "total_ms": {
+     "n": 486,
+     "mediana": 16,
+     "p90": 17,
+     "p99": 18,
+     "pior": 60
+    },
+    "capturado_ate_codificado_ms": {
+     "n": 486,
+     "mediana": 1.93,
+     "p90": 2.42,
+     "p99": 3.81,
+     "pior": 7.66
+    },
+    "ida_volta_ms": {
+     "n": 486,
+     "mediana": 0.16,
+     "p90": 0.23,
+     "p99": 0.47,
+     "pior": 2.46
+    },
+    "leituras_invalidas": 0,
+    "eventos_de_toque": 28,
+    "dedos_ignorados": 1
+   }
+  }
+ ]
+}
