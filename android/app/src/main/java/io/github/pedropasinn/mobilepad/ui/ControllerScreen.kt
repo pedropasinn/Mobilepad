@@ -218,6 +218,7 @@ fun ControllerScreen(
         LocalSkin provides shell, LocalSkinParts provides style.parts, LocalPadLayout provides layoutScope,
         LocalHomeStatus provides HomeStatus(statusKind, link, status),
     ) {
+        ConnectionBuzz(statusKind)
         Box(
             Modifier
                 .fillMaxSize()
