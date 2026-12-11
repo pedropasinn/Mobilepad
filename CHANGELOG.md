@@ -1,7 +1,16 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 – 2026-12-11
 
+- Connection: a phone that vanishes mid-game (dead battery, Wi-Fi gone, cable pulled) no longer leaves
+  buttons held on the PC: the controller goes neutral within about a second and a half. The PC and the
+  phone now check on each other twice a second, so the app also notices a PC that went away and
+  reconnects by itself.
+- Connection: after a drop the game keeps the same controller for 15 seconds, so a quick reconnect
+  does not pause it or add a second player; reconnecting closes the old half-open session.
+- Wi-Fi: states that arrive out of order are dropped instead of undoing a newer press or release.
+- A macro key released during a drop no longer stays held on the PC.
+- Companion log: the disconnect line follows the language (it was Italian everywhere).
 - New "Monitor" preset for playing while looking at the PC screen: main controls on each thumb's arc, shoulders side by side and larger, L3/R3 large in the bottom corners.
 - The phone vibrates when the connection drops and once more when it is back; nothing covers the controls.
 - iOS: computers connected to before are listed on the connection screen, one tap to reconnect.
