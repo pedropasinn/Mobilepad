@@ -155,7 +155,8 @@ enum class LayoutPreset(val title: Int, val caption: Int, private val menusName:
     MARIO_KART_SCREEN(R.string.preset_mkw_screen, R.string.preset_mkw_screen_caption),
     MARIO_KART_8(R.string.preset_mk8, R.string.preset_mk8_caption, menusName = "NINTENDO_SWITCH"),
     NINTENDO_3DS(R.string.preset_3ds, R.string.preset_3ds_caption),
-    NINTENDO_SWITCH(R.string.preset_switch, R.string.preset_switch_caption);
+    NINTENDO_SWITCH(R.string.preset_switch, R.string.preset_switch_caption),
+    MONITOR(R.string.preset_monitor, R.string.preset_monitor_caption);
 
     /**
      * The layout this one's MENUS button should switch to: a race layout has no buttons for the
@@ -178,6 +179,7 @@ enum class LayoutPreset(val title: Int, val caption: Int, private val menusName:
             MARIO_KART_8 -> marioKart8(b, w, h, portrait)
             NINTENDO_3DS -> nintendo3ds(b, w, h, portrait)
             NINTENDO_SWITCH -> nintendoSwitch(b, w, h, portrait)
+            MONITOR -> if (portrait) compact(b, w, h) else monitor(b, w, h)
         }
         return b.layout
     }
@@ -488,6 +490,42 @@ private fun compact(b: PresetBuilder, w: Float, h: Float) {
     RIGHT_SIDE.forEach { pull(it, w) }
     pull(PadPart.SYSTEM, w / 2)
     b.hide(PadPart.WORDMARK)
+}
+
+/**
+ * Eyes on the monitor (docs/design/CONTROLE.md, proposal B): each thumb has its two main controls on
+ * the arc it sweeps from the lower corner (stick or A/B/X/Y higher, D-pad or right stick lower and
+ * inwards), the stick clicks grow to a full fingertip in the corners, the shoulders grow, and the
+ * wordmark goes. HOME stays at the top in the middle, where the connection veil is read.
+ */
+private fun monitor(b: PresetBuilder, w: Float, h: Float) {
+    b.hide(PadPart.WORDMARK)
+    val shoulder = 1.15f
+    val sw = 96f * shoulder
+    val sy = 8f + 50f * shoulder / 2
+    b.put(PadPart.LT, 10f + sw / 2, sy, shoulder)
+    b.put(PadPart.LB, 10f + sw + 10f + sw / 2, sy, shoulder)
+    b.put(PadPart.RB, w - 10f - sw - 10f - sw / 2, sy, shoulder)
+    b.put(PadPart.RT, w - 10f - sw / 2, sy, shoulder)
+    val shoulderBottom = 8f + 50f * shoulder
+
+    val click = 1.25f
+    val c = 46f * click
+    b.put(PadPart.L3, 10f + c / 2, h - 10f - c / 2, click)
+    b.put(PadPart.R3, w - 10f - c / 2, h - 10f - c / 2, click)
+
+    // Upper arc: the stick and the face buttons, as large as the band under the shoulders allows.
+    val main = min(b.box(PadPart.LSTICK).w * 0.95f, h - shoulderBottom - 12f - c - 20f)
+    val face = min(b.box(PadPart.FACE).w, h - shoulderBottom - 12f - c - 20f)
+    val mainCy = shoulderBottom + 12f + max(main, face) / 2
+    b.put(PadPart.LSTICK, 30f + main / 2, mainCy, main / b.box(PadPart.LSTICK).w)
+    b.put(PadPart.FACE, w - 30f - face / 2, mainCy, face / b.box(PadPart.FACE).w)
+
+    // Lower arc: D-pad and right stick, inwards of the clicks and clear of the controls above.
+    val low = min(b.box(PadPart.DPAD).w, h * 0.34f)
+    val lowCy = h - 12f - low / 2
+    b.put(PadPart.DPAD, 30f + main + 14f + low / 2, lowCy, low / b.box(PadPart.DPAD).w)
+    b.put(PadPart.RSTICK, w - 30f - face - 14f - low / 2, lowCy, low / b.box(PadPart.RSTICK).w)
 }
 
 /** See-through controls, no wordmark or system buttons (MENU stays, a little stronger). */
