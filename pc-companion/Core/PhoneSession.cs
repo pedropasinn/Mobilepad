@@ -20,6 +20,42 @@ public sealed class PhoneSession : IDisposable
     private readonly IKeyboardOutput _keyboard;
     private volatile bool _handshakeDone;
     private byte[]? _pendingFeedback;
+    private readonly PadParking? _parking;
+    private System.Threading.Timer? _watchdog;
+    private int _lastUdpSeq = -1;
+    private byte[] _lastUdpPayload = [];
+    private long _lastStateAt;
+    private long _lastMessageAt = Environment.TickCount64;
+    private volatile bool _goodbye;
+    private volatile bool _stalled;
+    private byte _led = 255;
+    private int _rttTenths = 0xFFFF;
+    private int _ticks;
+
+    /// <summary>
+    /// A Mobilepad phone repeats its state every 200 ms. After this long without one the link is
+    /// taken as gone and the pad is set to neutral, so a held button or trigger cannot stay pressed
+    /// in the game while the phone is unreachable (Wi‑Fi lost without a TCP close). The next state resumes.
+    /// </summary>
+    public const int StallMs = 1200;
+
+    /// <summary>With no message at all for this long the session is closed (as the Switch sysmodule does).</summary>
+    public const int DeadMs = 10_000;
+
+    /// <summary>The pad is neutral because no state arrived for <see cref="StallMs"/>.</summary>
+    public bool Stalled => _stalled;
+
+    /// <summary>Last control-channel round trip in ms, from the heartbeat echo; null until the phone answers one.</summary>
+    public double? RttMs { get { int t = Volatile.Read(ref _rttTenths); return t == 0xFFFF ? null : t / 10.0; } }
+
+    /// <summary>The pad was kept from an earlier connection of the same phone (same player slot).</summary>
+    public bool Resumed { get; private set; }
+
+    /// <summary>Raised once the hello is read (device id known), before the pad is created.</summary>
+    public event Action<PhoneSession>? Identified;
+
+    /// <summary>The hello has been read (<see cref="DeviceId"/> is valid).</summary>
+    public bool IsIdentified { get; private set; }
 
     public IPEndPoint Remote { get; }
     public bool IsUsb => IPAddress.IsLoopback(Remote.Address);
@@ -59,8 +95,9 @@ public sealed class PhoneSession : IDisposable
     /// <summary>Raised once, after the handshake: the phone can be sent messages from here on.</summary>
     public event Action<PhoneSession>? Ready;
 
-    public PhoneSession(TcpClient tcp, IPlatform platform)
+    public PhoneSession(TcpClient tcp, IPlatform platform, PadParking? parking = null)
     {
+        _parking = parking;
         _tcp = tcp;
         _tcp.NoDelay = true;
         AckEverySegment(tcp.Client);
@@ -101,8 +138,24 @@ public sealed class PhoneSession : IDisposable
             var payload = hello.Value.Payload;
             DeviceId = BinaryPrimitives.ReadUInt64BigEndian(payload);
             IsMobilepad = payload.Length >= 11 && payload.AsSpan(8, 3).SequenceEqual(Protocol.ExtensionMagic);
+            IsIdentified = true;
+            // An older connection of this phone still open is a dead one: it gives its pad back here.
+            Identified?.Invoke(this);
 
-            _pad = _platform.CreatePad();
+            var kept = _parking?.TakeOver(DeviceId, out _led);
+            Resumed = kept is not null;
+            if (kept is not null && _led < 16) PlayerIndex = _led;
+            var pad = kept ?? _platform.CreatePad();
+            lock (_cts)
+            {
+                if (!_cts.IsCancellationRequested) _pad = pad;
+            }
+            if (!ReferenceEquals(_pad, pad))
+            {
+                // Closed while the hello was being handled: Dispose did not see this pad.
+                ReleasePad(pad);
+                return;
+            }
             _pad.Feedback += OnFeedback;
 
             // UDP only makes sense over the network; over USB (adb reverse) everything uses TCP.
@@ -111,7 +164,7 @@ public sealed class PhoneSession : IDisposable
             {
                 _udp = BindInputUdp();
                 udpPort = (ushort)((IPEndPoint)_udp.Client.LocalEndPoint!).Port;
-                _ = ReceiveUdpAsync(_udp, _cts.Token);
+                StartUdpReceiver(_udp);
             }
 
             var reply = new List<byte>();
@@ -127,6 +180,10 @@ public sealed class PhoneSession : IDisposable
             _handshakeDone = true;
             // The pad may report LED/rumble before the reply is out: deliver it now.
             if (Interlocked.Exchange(ref _pendingFeedback, null) is { } pending) await SendAsync(pending);
+            // A kept pad will not report its player LED again: tell the phone (no rumble).
+            else if (Resumed && _led != 255) await SendAsync(Protocol.Frame(Protocol.TypeFeedback, [0, 0, _led]));
+            _lastMessageAt = Environment.TickCount64;
+            _watchdog = new System.Threading.Timer(_ => Watch(), null, WatchTickMs, WatchTickMs);
             Changed?.Invoke(this);
             Ready?.Invoke(this);
 
@@ -158,6 +215,7 @@ public sealed class PhoneSession : IDisposable
         var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var thread = new Thread(() =>
         {
+            ThreadBoost.RaiseCurrentThread();
             try
             {
                 var header = new byte[2];
@@ -192,25 +250,68 @@ public sealed class PhoneSession : IDisposable
         return done.Task;
     }
 
-    private async Task ReceiveUdpAsync(UdpClient udp, CancellationToken token)
+    /// <summary>
+    /// States over Wi‑Fi, on their own raised thread with blocking receives, like the TCP channel
+    /// (a thread-pool continuation waits behind a busy game). Ends when the socket is disposed.
+    /// </summary>
+    private void StartUdpReceiver(UdpClient udp)
     {
-        try
+        new Thread(() =>
         {
-            while (!token.IsCancellationRequested)
+            ThreadBoost.RaiseCurrentThread();
+            var from = new IPEndPoint(IPAddress.Any, 0);
+            try
             {
-                var result = await udp.ReceiveAsync(token);
-                // Accept states only from the phone that opened the TCP session.
-                if (!result.RemoteEndPoint.Address.Equals(Remote.Address)) continue;
-                if (Protocol.TryParse(result.Buffer, out var message)) Handle(message);
+                while (!_cts.IsCancellationRequested)
+                {
+                    var buffer = udp.Receive(ref from);
+                    // Accept states only from the phone that opened the TCP session.
+                    var address = from.Address.IsIPv4MappedToIPv6 ? from.Address.MapToIPv4() : from.Address;
+                    if (!address.Equals(Remote.Address)) continue;
+                    if (!Protocol.TryParse(buffer, out var message)) continue;
+                    // Datagrams can arrive out of order or twice: an older state must not undo a newer one.
+                    if (message.Type == Protocol.TypeState)
+                    {
+                        if (Protocol.IsStale(_lastUdpSeq, message.Sequence)) { Interlocked.Increment(ref _staleDropped); continue; }
+                        // The same datagram twice (same sequence, same state): nothing to apply.
+                        if (message.Sequence == _lastUdpSeq && message.Payload.AsSpan().SequenceEqual(_lastUdpPayload)) { Interlocked.Increment(ref _staleDropped); continue; }
+                        _lastUdpSeq = message.Sequence;
+                        _lastUdpPayload = message.Payload;
+                    }
+                    Handle(message);
+                }
             }
-        }
-        catch (Exception e) when (e is SocketException or OperationCanceledException or ObjectDisposedException)
+            catch (Exception e) when (e is SocketException or ObjectDisposedException)
+            {
+            }
+        })
         {
-        }
+            IsBackground = true,
+            Name = "Mobilepad phone input (UDP)",
+            Priority = ThreadPriority.Highest,
+        }.Start();
     }
+
+    private long _staleDropped;
+
+    /// <summary>UDP states dropped: older than one already applied (reordered) or the same datagram again (duplicated).</summary>
+    public long StaleDropped => Interlocked.Read(ref _staleDropped);
 
     private void Handle(PhoneMessage message)
     {
+        _lastMessageAt = Environment.TickCount64;
+        if (message.Type == Protocol.TypeHeartbeatEcho && message.Payload.Length >= 4)
+        {
+            uint sent = BinaryPrimitives.ReadUInt32LittleEndian(message.Payload);
+            uint rtt = unchecked((uint)Environment.TickCount64 - sent);
+            if (rtt < 60_000) Volatile.Write(ref _rttTenths, (int)Math.Min(0xFFFE, rtt * 10));
+            return;
+        }
+        if (message.Type == Protocol.TypeGoodbye)
+        {
+            _goodbye = true;
+            return;
+        }
         if (message.Type == Protocol.TypeKeyboard && IsMobilepad)
         {
             _keyboard.Apply(message.Payload);
@@ -240,20 +341,65 @@ public sealed class PhoneSession : IDisposable
         LastInput = DateTime.Now;
         State = s;
         HasState = true;
+        _lastStateAt = Environment.TickCount64;
+        bool resumed = _stalled;
+        _stalled = false;
         // Lab stages recv/submit (labs/SPEC.md): one volatile read when no lab run is active.
         if (Lab.LabLog.Active) Lab.LabLog.Record(Lab.LabLog.StageRecv, s);
         lock (_pad)
         {
+            // A closing session (or one whose pad a newer connection took over) must not touch it.
+            if (_cts.IsCancellationRequested) return;
             // submit_start: lock held, right before the driver call; submit = the call returned.
             if (Lab.LabLog.Active) Lab.LabLog.Record(Lab.LabLog.StageSubmitStart, s);
             _pad.Update(s);
         }
         if (Lab.LabLog.Active) Lab.LabLog.Record(Lab.LabLog.StageSubmit, s);
+        if (resumed) Changed?.Invoke(this);
+    }
+
+    private const int WatchTickMs = 100;
+
+    /// <summary>Every 100 ms: heartbeat out, stalled link to neutral, dead link closed.</summary>
+    private void Watch()
+    {
+        if (_cts.IsCancellationRequested) return;
+        long now = Environment.TickCount64;
+        if (IsMobilepad && now - _lastMessageAt > DeadMs)
+        {
+            Log.Write(L.T($"Nessun segnale da {Describe()} da {DeadMs / 1000} s", $"No signal from {Describe()} for {DeadMs / 1000} s",
+                $"{DeadMs / 1000} 秒未收到 {Describe()} 的信号", $"{DeadMs / 1000} 秒未收到 {Describe()} 的訊號", $"{Describe()} から {DeadMs / 1000} 秒間信号がありません"));
+            Dispose(); // closes the socket: RunAsync ends and reports Closed
+            return;
+        }
+        // Only Mobilepad phones are known to repeat their state; the original app keeps its old behaviour.
+        if (IsMobilepad && HasState && !_stalled && now - _lastStateAt > StallMs && _pad is { } pad)
+        {
+            _stalled = true;
+            lock (pad)
+            {
+                if (_cts.IsCancellationRequested) return;
+                pad.Update(default);
+            }
+            _keyboard.ReleaseAll();
+            Log.Write(L.T($"Nessuno stato da {Describe()}: controller in posizione neutra", $"No state from {Describe()}: controller set to neutral",
+                $"未收到 {Describe()} 的状态：控制器已归中", $"未收到 {Describe()} 的狀態：控制器已歸中", $"{Describe()} から状態が届きません：コントローラーをニュートラルにしました"));
+            Changed?.Invoke(this);
+        }
+        if (IsMobilepad && ++_ticks % (Protocol.HeartbeatMs / WatchTickMs) == 0)
+        {
+            var beat = new byte[7];
+            BinaryPrimitives.WriteUInt32LittleEndian(beat, unchecked((uint)now));
+            BinaryPrimitives.WriteUInt16LittleEndian(beat.AsSpan(4), (ushort)Volatile.Read(ref _rttTenths));
+            beat[6] = _stalled ? Protocol.HeartbeatFlagStalled : (byte)0;
+            _ = SendAsync(Protocol.Frame(Protocol.TypeHeartbeat, beat));
+        }
     }
 
     private void OnFeedback(byte largeMotor, byte smallMotor, byte led)
     {
         // 0-3 are XInput slots; backends without player numbers (uinput) send 255.
+        _led = led;
         if (led < 16) PlayerIndex = led;
         Changed?.Invoke(this);
         var packet = Protocol.Frame(Protocol.TypeFeedback, [largeMotor, smallMotor, led]);
@@ -301,13 +447,36 @@ public sealed class PhoneSession : IDisposable
         }
     }
 
+    /// <summary>
+    /// Closes the session. The pad is set to neutral first; it is unplugged when the phone said
+    /// goodbye, otherwise kept for a while (<see cref="PadParking"/>) for the same phone to reconnect.
+    /// </summary>
     public void Dispose()
     {
-        if (_cts.IsCancellationRequested) return;
-        _cts.Cancel();
+        lock (_cts)
+        {
+            if (_cts.IsCancellationRequested) return;
+            _cts.Cancel();
+        }
+        _watchdog?.Dispose();
         _keyboard.ReleaseAll();
-        try { _pad?.Dispose(); } catch { /* already gone */ }
+        if (_pad is { } pad)
+        {
+            pad.Feedback -= OnFeedback;
+            ReleasePad(pad);
+        }
         _udp?.Dispose();
         _tcp.Dispose();
+    }
+
+    private void ReleasePad(IVirtualPad pad)
+    {
+        try
+        {
+            lock (pad) pad.Update(default);
+        }
+        catch { /* already gone */ }
+        if (!_goodbye && _parking is not null && IsIdentified && DeviceId != 0) _parking.Park(DeviceId, pad, _led);
+        else try { pad.Dispose(); } catch { /* already gone */ }
     }
 }

@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -33,11 +35,12 @@ enum class CustomOut(val label: String, val mask: Int = 0, val trigger: Int = 0)
 
     val isSwap get() = this == SWAP
 
-    fun press(input: GamepadInput, down: Boolean) = when {
-        isSwap -> Unit
-        trigger == 1 -> input.touch { it.copy(leftTrigger = if (down) 255 else 0) }
-        trigger == 2 -> input.touch { it.copy(rightTrigger = if (down) 255 else 0) }
-        else -> input.touch { it.with(mask, down) }
+    /**
+     * [owner] (the button's id) holds the output on its own: letting go of another control with the
+     * same output (the face button A under a latched "gas" A) does not release it.
+     */
+    fun press(input: GamepadInput, down: Boolean, owner: String = "custom:$name") {
+        if (!isSwap) input.hold(owner, mask, leftTrigger = trigger == 1, rightTrigger = trigger == 2, down = down)
     }
 }
 
@@ -114,7 +117,11 @@ const val LATCH_HOLD_MS = 250L
  */
 @Composable
 fun BoxScope.CustomButtonsLayer(buttons: List<CustomButton>, input: GamepadInput, w: Dp, h: Dp, enabled: Boolean = true, onSwap: () -> Unit = {}) {
-    val latched = remember { mutableStateMapOf<String, Boolean>() }
+    // A button still latched in the input (this layer was rebuilt by a rotation) keeps its lit ring.
+    val latched = remember { mutableStateMapOf<String, Boolean>().apply { buttons.filter { it.latch && input.isHeld(it.id) }.forEach { put(it.id, true) } } }
+    // The app left the foreground: everything was released, so no ring stays lit.
+    val resets by input.resets.collectAsState()
+    androidx.compose.runtime.LaunchedEffect(resets) { if (resets > 0) latched.clear() }
     // Per button: the timer that latches it while held, and whether this press only released it.
     val timers = remember { mutableMapOf<String, Job>() }
     val releasing = remember { mutableSetOf<String>() }
@@ -133,7 +140,7 @@ fun BoxScope.CustomButtonsLayer(buttons: List<CustomButton>, input: GamepadInput
                 } else if (b.out.isSwap) {
                     if (down) {
                         // Leaving this layout: let go of anything it latched.
-                        buttons.filter { latched[it.id] == true }.forEach { it.out.press(input, false) }
+                        buttons.filter { latched[it.id] == true }.forEach { it.out.press(input, false, it.id) }
                         latched.clear()
                         onSwap()
                     }
@@ -144,18 +151,18 @@ fun BoxScope.CustomButtonsLayer(buttons: List<CustomButton>, input: GamepadInput
                         if (latched[b.id] == true) {
                             latched[b.id] = false
                             releasing += b.id
-                            b.out.press(input, false)
+                            b.out.press(input, false, b.id)
                             buzz(context, locked = false)
                         } else {
-                            b.out.press(input, true)
+                            b.out.press(input, true, b.id)
                             timers[b.id] = scope.launch { delay(LATCH_HOLD_MS); latched[b.id] = true; buzz(context, locked = true) }
                         }
                     } else {
                         timers.remove(b.id)?.cancel()
-                        if (!releasing.remove(b.id) && latched[b.id] != true) b.out.press(input, false)
+                        if (!releasing.remove(b.id) && latched[b.id] != true) b.out.press(input, false, b.id)
                     }
                 } else {
-                    b.out.press(input, down)
+                    b.out.press(input, down, b.id)
                 }
             },
             Modifier

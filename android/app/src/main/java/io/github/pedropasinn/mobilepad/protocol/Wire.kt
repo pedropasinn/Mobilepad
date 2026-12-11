@@ -35,6 +35,18 @@ object Wire {
     const val TYPE_LAUNCH_RESULT = 33
     /** Host → phone: UTF-8 name of the controller layout to switch to. */
     const val TYPE_LAYOUT = 34
+    /**
+     * Host → phone every ~500 ms on the control channel (Mobilepad companion only): u32 host time in
+     * ms, u16 last round trip in 0.1 ms (0xFFFF unknown), u8 flags ([HEARTBEAT_STALLED]). Once one has
+     * arrived, silence means the host is gone even if TCP never reports it.
+     */
+    const val TYPE_HEARTBEAT = 35
+    /** Phone → host: the u32 of the heartbeat it answers (the host measures the round trip). */
+    const val TYPE_HEARTBEAT_ECHO = 36
+    /** Phone → host, empty: the user disconnected; the host unplugs the pad instead of keeping it for a reconnection. */
+    const val TYPE_GOODBYE = 37
+    /** Heartbeat flag: the host received no state for a while and set its pad to neutral. */
+    const val HEARTBEAT_STALLED = 1
 
     /** Appended to hello and reply when both sides are Mobilepad. */
     val EXTENSION_MAGIC = "MBP".toByteArray(Charsets.US_ASCII)
@@ -46,7 +58,8 @@ object Wire {
             .putShort(total.toShort())
             .put(MAJOR)
             .put(MINOR)
-            .putShort((sequence % 65535).toShort())
+            // floorMod: the counter is an Int that eventually wraps negative.
+            .putShort(Math.floorMod(sequence, 65535).toShort())
             .put(type.toByte())
             .put(payload)
             .array()

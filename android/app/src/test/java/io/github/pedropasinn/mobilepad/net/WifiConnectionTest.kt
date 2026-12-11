@@ -30,26 +30,41 @@ class WifiConnectionTest {
         connection = WifiConnection(0x0123456789ABCDEFL)
         connection.connect(ConnectTarget(listOf("127.0.0.1"), server.localPort, mobilepad = true, usb = true))
         server.soTimeout = 5000
-        pc = server.accept()
-        pc.tcpNoDelay = true
-        input = DataInputStream(pc.getInputStream())
-        val hello = readFrame()
-        assertEquals(Wire.TYPE_HELLO, hello.type)
-        // Reply: u16 UDP port 0 (USB), OS Windows, "MBP" + extension version.
-        val body = byteArrayOf(0, 0, 1) + Wire.EXTENSION_MAGIC + Wire.EXTENSION_VERSION
-        val reply = ByteArray(Wire.RX_HEADER_SIZE + body.size)
-        reply[0] = reply.size.toByte()
-        reply[2] = Wire.MAJOR
-        reply[3] = 22
-        reply[4] = Wire.TYPE_HELLO.toByte()
-        body.copyInto(reply, Wire.RX_HEADER_SIZE)
-        pc.getOutputStream().write(reply)
+        acceptPhone()
         val deadline = System.currentTimeMillis() + 5000
         while (connection.status.value !is ConnectionStatus.Connected) {
             check(System.currentTimeMillis() < deadline) { "not connected: ${connection.status.value}" }
             Thread.sleep(5)
         }
     }
+
+    /** Accepts the phone's (next) connection and answers its hello as the companion does. */
+    private fun acceptPhone() {
+        pc = server.accept()
+        pc.tcpNoDelay = true
+        input = DataInputStream(pc.getInputStream())
+        val hello = readFrame()
+        assertEquals(Wire.TYPE_HELLO, hello.type)
+        // Reply: u16 UDP port 0 (USB), OS Windows, "MBP" + extension version.
+        toPhone(Wire.TYPE_HELLO, byteArrayOf(0, 0, 1) + Wire.EXTENSION_MAGIC + Wire.EXTENSION_VERSION)
+    }
+
+    /** PC → phone frame (5-byte header). */
+    private fun toPhone(type: Int, body: ByteArray) {
+        val packet = ByteArray(Wire.RX_HEADER_SIZE + body.size)
+        packet[0] = packet.size.toByte()
+        packet[2] = Wire.MAJOR
+        packet[3] = 22
+        packet[4] = type.toByte()
+        body.copyInto(packet, Wire.RX_HEADER_SIZE)
+        synchronized(pc) { pc.getOutputStream().write(packet) }
+    }
+
+    private fun heartbeat(stamp: Int, rttTenths: Int = 0xFFFF, flags: Int = 0) = toPhone(
+        Wire.TYPE_HEARTBEAT,
+        java.nio.ByteBuffer.allocate(7).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+            .putInt(stamp).putShort(rttTenths.toShort()).put(flags.toByte()).array(),
+    )
 
     @After
     fun tearDown() {
@@ -108,5 +123,80 @@ class WifiConnectionTest {
         val second = try { awaitState(0) } catch (e: SocketTimeoutException) { throw AssertionError("no keep-alive", e) }
         val gapMs = (second.receivedAt - first.receivedAt) / 1e6
         assertTrue("keep-alive gap $gapMs ms", gapMs in 100.0..600.0)
+    }
+
+    /** A held button (the latched accelerator) is pressed again as the first state of a re-established link. */
+    @Test
+    fun reconnectionStartsFromTheHeldState() {
+        connection.send(ControllerState(buttons = 0x1000, rightTrigger = 255))
+        awaitState(0x1000)
+        pc.close() // the companion restarts, the cable is re-plugged…
+        server.soTimeout = 5000
+        acceptPhone()
+        pc.soTimeout = 1000
+        // The very first state on the new link, not a keep-alive 200 ms later and not neutral.
+        var f = readFrame()
+        while (f.type != Wire.TYPE_STATE) f = readFrame()
+        val buttons = (f.payload[0].toInt() and 0xFF) or ((f.payload[1].toInt() and 0xFF) shl 8)
+        assertEquals(0x1000, buttons)
+        assertEquals(255, f.payload[11].toInt() and 0xFF)
+        val status = connection.status.value
+        assertTrue("$status", status is ConnectionStatus.Connected)
+        assertEquals(1, connection.health.value.reconnects)
+    }
+
+    @Test
+    fun heartbeatIsEchoedAndReported() {
+        awaitState(0)
+        heartbeat(0x12345678, rttTenths = 42, flags = Wire.HEARTBEAT_STALLED)
+        pc.soTimeout = 2000
+        var f = readFrame()
+        while (f.type != Wire.TYPE_HEARTBEAT_ECHO) f = readFrame()
+        assertEquals(0x12345678, java.nio.ByteBuffer.wrap(f.payload).order(java.nio.ByteOrder.LITTLE_ENDIAN).int)
+        val health = connection.health.value
+        assertTrue(health.heartbeat)
+        assertEquals(4.2f, health.rttMs!!, 0.01f)
+        assertTrue(health.hostStalled)
+    }
+
+    /** A host that sent heartbeats and went silent (TCP still open) is left and reconnected. */
+    @Test
+    fun silentHostIsReconnected() {
+        awaitState(0)
+        heartbeat(1)
+        val silentSince = System.nanoTime()
+        server.soTimeout = (WifiConnection.HEARTBEAT_TIMEOUT_MS + 3000).toInt()
+        // Keep reading the old link so it does not block; the phone must come back by itself.
+        Thread { runCatching { while (true) readFrame() } }.apply { isDaemon = true }.start()
+        val again = server.accept()
+        val waitedMs = (System.nanoTime() - silentSince) / 1e6
+        println("silent host detected and reconnected after %.0f ms".format(waitedMs))
+        assertTrue("reconnected after $waitedMs ms", waitedMs >= WifiConnection.HEARTBEAT_TIMEOUT_MS - 50)
+        again.close()
+    }
+
+    /** No heartbeat ever (an older companion, the Switch sysmodule): silence is not a drop. */
+    @Test
+    fun noHeartbeatNoTimeout() {
+        awaitState(0)
+        Thread.sleep(WifiConnection.HEARTBEAT_TIMEOUT_MS + 700)
+        assertTrue(connection.status.value is ConnectionStatus.Connected)
+    }
+
+    @Test
+    fun disconnectSaysGoodbye() {
+        awaitState(0)
+        connection.disconnect()
+        pc.soTimeout = 2000
+        var f = readFrame()
+        while (f.type != Wire.TYPE_GOODBYE) f = readFrame()
+        assertEquals(0, f.payload.size)
+    }
+
+    @Test
+    fun sequenceNeverGoesNegative() {
+        val p = Wire.frame(Wire.TYPE_STATE, -1, ByteArray(12))
+        val seq = (p[4].toInt() and 0xFF) or ((p[5].toInt() and 0xFF) shl 8)
+        assertEquals(65534, seq)
     }
 }
