@@ -27,6 +27,7 @@ class GenericGamepadProfile : HidProfile {
     override fun attach(link: HidLink) {
         this.link = link
         lastReport = null
+        pace = AdaptivePace(minIntervalMs)
     }
 
     override fun detach() {
@@ -43,13 +44,17 @@ class GenericGamepadProfile : HidProfile {
     private var pending: Pair<ControllerState, ByteArray>? = null
     private var lastSentNs = 0L
     private var sender: Thread? = null
+    @Volatile private var pace = AdaptivePace(minIntervalMs)
+
+    /** The gap in use now: [minIntervalMs], longer while the radio is busy ([AdaptivePace]). */
+    val intervalMs: Int get() = pace.intervalMs
 
     override fun onState(state: ControllerState) {
         if (link == null) return
         val report = HidDescriptor.gamepadReport(state)
         if (report.contentEquals(lastReport)) return
         lastReport = report
-        val interval = minIntervalMs * 1_000_000L
+        val interval = pace.intervalMs * 1_000_000L
         synchronized(lock) {
             if (interval <= 0 || (pending == null && System.nanoTime() - lastSentNs >= interval)) {
                 lastSentNs = System.nanoTime()
@@ -72,7 +77,7 @@ class GenericGamepadProfile : HidProfile {
         while (true) {
             val next = synchronized(lock) {
                 while (pending == null) lock.wait()
-                val wait = lastSentNs + minIntervalMs * 1_000_000L - System.nanoTime()
+                val wait = lastSentNs + pace.intervalMs * 1_000_000L - System.nanoTime()
                 if (wait > 0) {
                     lock.wait(wait / 1_000_000L, (wait % 1_000_000L).toInt())
                     return@synchronized null
@@ -88,7 +93,10 @@ class GenericGamepadProfile : HidProfile {
 
     private fun send(state: ControllerState, report: ByteArray) {
         val link = link ?: return
+        val start = System.nanoTime()
         val sent = link.send(HidDescriptor.GAMEPAD_REPORT_ID, report)
+        val end = System.nanoTime()
+        pace.onSent(sent, (end - start) / 1e6, end / 1_000_000L)
         // Lab stage `send`: sendReport returned (off outside a lab run).
         if (sent && LabProbe.enabled) LabProbe.record(LabStage.SEND, state)
     }

@@ -287,6 +287,9 @@ class MainActivity : ComponentActivity() {
                 if (state is BluetoothGamepad.State.Failed) toast("Bluetooth: ${state.reason}")
             }
         }
+        lifecycleScope.launch {
+            bluetooth.audioShared.collect { shared -> if (shared) toast(str(R.string.bt_audio_shared)) }
+        }
         lifecycleScope.launch { connection.feedback.collect(::onFeedback) }
         lifecycleScope.launch {
             connection.status.collect { status ->

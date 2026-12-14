@@ -382,4 +382,6 @@
     <string name="setup_copied">Link copied</string>
     <string name="preset_monitor">Monitor</string>
     <string name="preset_monitor_caption">Eyes on the PC screen: main controls on each thumb\'s arc, larger shoulders and stick clicks</string>
+    <string name="bt_audio_shared">This computer also gets this phone\'s audio over Bluetooth, which delays the controls and makes them arrive in bursts. In the phone\'s Bluetooth settings, open this computer and turn off Audio and Calls.</string>
+    <string name="usb_not_seen">The computer does not see this phone over the cable. Turn on USB debugging, accept the prompt on the phone and keep the Mobilepad companion open on the computer.</string>
 </resources>

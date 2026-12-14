@@ -73,6 +73,18 @@ class BluetoothGamepad(private val context: Context) {
     private val _state = MutableStateFlow<State>(State.Off)
     val state: StateFlow<State> = _state
 
+    private val _audioShared = MutableStateFlow(false)
+
+    /**
+     * The connected host also takes this phone's media audio (A2DP) or calls (HFP). The audio stream
+     * shares the link with the gamepad reports, which then arrive late and in bursts: the app tells the
+     * player to turn audio and calls off for this host in the phone's Bluetooth settings.
+     */
+    val audioShared: StateFlow<Boolean> = _audioShared
+
+    private val backoff = ConnectBackoff()
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+
     val isSupported: Boolean get() = adapter != null
 
     fun start() {
@@ -113,8 +125,8 @@ class BluetoothGamepad(private val context: Context) {
                 return
             }
             _state.value = State.Ready
-            // A host that was connected before reconnects by itself; otherwise try it.
-            pluggedDevice?.let { hid?.connect(it) }
+            // A host that was connected before reconnects by itself; otherwise try it, after a moment.
+            pluggedDevice?.let(::connectSoon)
         }
 
         override fun onConnectionStateChanged(device: BluetoothDevice, state: Int) {
@@ -124,11 +136,14 @@ class BluetoothGamepad(private val context: Context) {
                 BluetoothProfile.STATE_CONNECTING -> _state.value = State.Connecting(name)
                 BluetoothProfile.STATE_CONNECTED -> {
                     host = device
+                    backoff.reset()
                     profile.attach { id, data -> hid?.sendReport(device, id, data) ?: false }
                     _state.value = State.Connected(name)
+                    checkAudio(device)
                 }
                 BluetoothProfile.STATE_DISCONNECTED -> if (host == null || host == device) {
                     host = null
+                    _audioShared.value = false
                     profile.detach()
                     if (hid != null) _state.value = State.Ready
                 }
@@ -193,6 +208,39 @@ class BluetoothGamepad(private val context: Context) {
         hid?.connect(device)
     }
 
+    /**
+     * Asks [device] to connect after a random moment, unless it connected meanwhile: the host usually
+     * reconnects by itself, and both trying at once made hosts refuse and the link bounce.
+     */
+    private fun connectSoon(device: BluetoothDevice) {
+        val wait = backoff.delayMs(android.os.SystemClock.elapsedRealtime()) ?: run {
+            Log.i(TAG, "connect to ${device.address}: too many tries in a minute, waiting for the host")
+            return
+        }
+        main.postDelayed({
+            val busy = _state.value is State.Connecting || _state.value is State.Connected
+            if (hid == null || busy) return@postDelayed
+            backoff.tried(android.os.SystemClock.elapsedRealtime())
+            hid?.connect(device)
+        }, wait)
+    }
+
+    /** Sets [audioShared] from the A2DP and headset profiles: is [host] also an audio device of this phone? */
+    private fun checkAudio(host: BluetoothDevice) {
+        val adapter = adapter ?: return
+        for (kind in intArrayOf(BluetoothProfile.A2DP, BluetoothProfile.HEADSET)) {
+            adapter.getProfileProxy(context, object : BluetoothProfile.ServiceListener {
+                override fun onServiceConnected(profile: Int, proxy: BluetoothProfile) {
+                    val shared = runCatching { host in proxy.connectedDevices }.getOrDefault(false)
+                    if (shared && this@BluetoothGamepad.host == host) _audioShared.value = true
+                    adapter.closeProfileProxy(profile, proxy)
+                }
+
+                override fun onServiceDisconnected(profile: Int) {}
+            }, kind)
+        }
+    }
+
     /** Drops the current host but stays registered (visible and reconnectable). */
     fun disconnectHost() {
         host?.let { hid?.disconnect(it) }
@@ -218,6 +266,8 @@ class BluetoothGamepad(private val context: Context) {
         adapter?.closeProfileProxy(BluetoothProfile.HID_DEVICE, device)
         hid = null
         host = null
+        _audioShared.value = false
+        main.removeCallbacksAndMessages(null)
         profile.detach()
         restoreName()
         _state.value = State.Off

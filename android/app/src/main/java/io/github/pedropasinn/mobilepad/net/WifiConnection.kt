@@ -150,7 +150,9 @@ class WifiConnection(private val deviceId: Long) {
                         ended = true // the session ran and has now ended: the link dropped
                         break
                     } catch (e: IOException) {
-                        lastError = "$host: ${e.message ?: e.javaClass.simpleName}"
+                        // Over the cable the address is always 127.0.0.1, which tells the player nothing:
+                        // a refused connection there means the PC has not set up this phone (adb reverse).
+                        lastError = if (target.usb) str(R.string.usb_not_seen) else "$host: ${e.message ?: e.javaClass.simpleName}"
                         Log.w(TAG, "connection to $host failed", e)
                         closeSockets()
                     }
@@ -163,7 +165,7 @@ class WifiConnection(private val deviceId: Long) {
                 closeSockets()
                 retry++
                 _health.value = _health.value.copy(heartbeat = false, rttMs = null, hostStalled = false, reconnects = _health.value.reconnects + (if (retry == 1) 1 else 0))
-                delay(if (retry <= 10) RECONNECT_FAST_MS else RECONNECT_SLOW_MS)
+                delay(reconnectDelayMs(retry))
                 Log.i(TAG, "reconnecting to $label (attempt $retry)")
             }
         }
@@ -471,6 +473,18 @@ class WifiConnection(private val deviceId: Long) {
         private const val FIRST_HOST_MESSAGE_TYPE = 18
         private const val CONNECT_TIMEOUT_MS = 4000
         private const val HANDSHAKE_TIMEOUT_MS = 5000
+        /**
+         * Wait before reconnect try [retry] (1 first): a cable that blinked or a companion that restarted
+         * is usually back within a second, so the first tries come quickly (250 ms, 500 ms), then every
+         * second, and every 3 s after ten tries.
+         */
+        fun reconnectDelayMs(retry: Int): Long = when {
+            retry <= 1 -> 250L
+            retry == 2 -> 500L
+            retry <= 10 -> RECONNECT_FAST_MS
+            else -> RECONNECT_SLOW_MS
+        }
+
         const val RECONNECT_FAST_MS = 1_000L
         const val RECONNECT_SLOW_MS = 3_000L
         private const val KEEPALIVE_MS = 200L

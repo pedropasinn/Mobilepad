@@ -382,4 +382,6 @@
     <string name="setup_copied">Link copiato</string>
     <string name="preset_monitor">Monitor</string>
     <string name="preset_monitor_caption">Occhi sul monitor: comandi principali sull\'arco di ogni pollice, dorsali e clic più grandi</string>
+    <string name="bt_audio_shared">Questo computer riceve anche l\'audio del telefono via Bluetooth, che ritarda i comandi e li fa arrivare a raffiche. Nelle impostazioni Bluetooth del telefono, apri questo computer e disattiva Audio e Chiamate.</string>
+    <string name="usb_not_seen">Il computer non vede questo telefono tramite il cavo. Attiva il debug USB, accetta l\'avviso sul telefono e lascia aperto il companion di Mobilepad sul computer.</string>
 </resources>

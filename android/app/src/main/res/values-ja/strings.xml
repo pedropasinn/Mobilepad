@@ -382,4 +382,6 @@
     <string name="setup_copied">リンクをコピーしました</string>
     <string name="preset_monitor">モニター</string>
     <string name="preset_monitor_caption">モニターを見ながら：主要な操作を親指の届く弧に、ショルダーとスティック押し込みを大きく</string>
+    <string name="bt_audio_shared">このコンピューターはこの電話の音声も Bluetooth で受け取っているため、操作が遅れてまとめて届きます。電話の Bluetooth 設定でこのコンピューターを開き、音声と通話をオフにしてください。</string>
+    <string name="usb_not_seen">コンピューターがケーブル経由でこの電話を認識していません。USB デバッグをオンにし、電話の確認を許可して、コンピューターで Mobilepad コンパニオンを開いたままにしてください。</string>
 </resources>
