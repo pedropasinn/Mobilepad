@@ -89,3 +89,20 @@ o `adb` precisa estar no `PATH` ou em `C:\platform-tools`.
 
 Se o Windows SmartScreen bloquear o `.exe` (não é assinado), use *Mais informações › Executar assim
 mesmo* e anote isso.
+
+## 4. Quatro controles no Dolphin (Linux)
+
+**O que é preciso:** dois celulares com o app desta versão, dois controles Bluetooth (PS4, GameSir),
+o companion desta versão e o Mario Kart Wii com `GameSettings/RMC.ini` (só GameCube). Antes de
+começar, rode `tools/coletar-caso.sh inicio` e, no fim, `tools/coletar-caso.sh fim`.
+
+| Passo | Esperado |
+|---|---|
+| Ligar os dois celulares no cabo e rodar `mobilepad-companion --doctor` | Os dois aparecem como "ok", com vagas 1 e 2 e controles `Microsoft X-Box 360 pad` e `… pad 2` |
+| Abrir o Mario Kart Wii pelo ES-DE | O Dolphin abre só depois dos dois controles; a segunda tela não sobe |
+| Jogar uma corrida com os quatro | Cada controle move um só jogador, sem toques repetidos |
+| Puxar o cabo do celular 2 por 5 s e religar | O jogador 4 para e volta; não some do jogo nem troca com o 3 |
+| Puxar o cabo do celular 2 por 30 s e religar | Igual: o PC segura o controle por 60 s |
+| Fechar e reabrir o app do celular 1 | Volta como jogador 3 |
+| Repetir com os celulares no Bluetooth, com "Áudio" do PC ligado | O app avisa para desligar o áudio |
+| Desligar o áudio e repetir | Conecta uma vez só por celular; sem rajadas |

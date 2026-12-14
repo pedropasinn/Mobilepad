@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+- Several phones at once: each phone keeps a fixed player slot on the PC (Linux), across reconnects
+  and restarts. The first one's controller keeps its usual name; the others are named after their
+  slot ("Microsoft X-Box 360 pad 2"), so emulators map each phone by name and a reconnect no longer
+  swaps players.
+- The PC keeps a dropped phone's controller for 60 s (was 15), neutral: a loose cable no longer makes
+  the player vanish from the game. `--reconnect-hold <seconds>` changes it.
+- Companion log: dated lines, saved to a file (`~/.local/state/mobilepad/companion.log`), and each
+  disconnect says why.
+- `mobilepad-companion --doctor`: phones on the cable and whether each allowed USB debugging,
+  controllers, Bluetooth gamepads and player slots.
+- Bluetooth: the report rate follows the radio (slower while it is busy, back when it calms down); the
+  phone waits a moment before connecting so it does not race the computer; the app warns when the
+  computer also gets the phone's audio, which delays the controls.
+- Cable: when the computer does not see the phone, the app says so (USB debugging, the prompt, the
+  companion) instead of showing 127.0.0.1; the first reconnects come at 250 ms and 500 ms.
+
 ## 0.3.0 – 2026-12-11
 
 - Connection: a phone that vanishes mid-game (dead battery, Wi-Fi gone, cable pulled) no longer leaves
