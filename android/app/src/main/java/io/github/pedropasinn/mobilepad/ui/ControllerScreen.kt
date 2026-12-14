@@ -185,8 +185,14 @@ fun ControllerScreen(
     val home = remember { HomeGesture() }
     val homeTimer = remember { arrayOfNulls<kotlinx.coroutines.Job>(1) }
     // The PC's second screen is a part of the layout; the menu switch shows or hides it.
-    val auxScreen = PadPart.SCREEN in layoutNow.tweaks && !layoutNow[PadPart.SCREEN].hidden
-    val onAuxScreen = { onLayout(portraitNow, layoutNow.with(PadPart.SCREEN, layoutNow[PadPart.SCREEN].copy(hidden = auxScreen))) }
+    // The PC's second screen only in a layout made with a place for it (see PadGeometry.hasScreenSlot):
+    // elsewhere it stays off and the menu has no switch for it.
+    var areaNow by remember { mutableStateOf(0f to 0f) }
+    val screenSlot = areaNow.first > 0f && PadGeometry.hasScreenSlot(layoutNow, areaNow.first, areaNow.second, portraitNow)
+    val auxScreen = screenSlot && !layoutNow[PadPart.SCREEN].hidden
+    val onAuxScreen = if (screenSlot) {
+        { onLayout(portraitNow, layoutNow.with(PadPart.SCREEN, layoutNow[PadPart.SCREEN].copy(hidden = auxScreen))) }
+    } else null
     val layoutScope = PadLayoutScope(
         layoutNow,
         editingLayout, selectedPart.takeIf { editingLayout }, partBounds,
@@ -229,6 +235,8 @@ fun ControllerScreen(
                     MenuBlock(labels.guide, menuContent(systemShown, steering, motionSensor, motionReachesTarget), onHome = button(Buttons.GUIDE), onRecenter = onRecenter)
                 }
                 val portrait = maxHeight > maxWidth
+                val area = maxWidth.value to maxHeight.value
+                if (area != areaNow) androidx.compose.runtime.SideEffect { areaNow = area }
                 // Floating sticks: their halves of the screen, under every control.
                 if (!editingLayout) {
                     val lay = layoutScope.layout
@@ -241,7 +249,7 @@ fun ControllerScreen(
                     }, onHeld = { FloatingHeld[PadPart.RSTICK] = it })
                 }
                 // Above the floating zones, so a touch on the second screen goes to the PC and not to a stick.
-                ScreenPart(maxWidth, maxHeight, portrait, live = true)
+                if (auxScreen || (editingLayout && layoutNow[PadPart.SCREEN].slot && !layoutNow[PadPart.SCREEN].hidden)) ScreenPart(maxWidth, maxHeight, portrait, live = true)
                 if (portrait != portraitNow) { portraitNow = portrait; partBounds.clear(); selectedPart = null }
                 if (portrait) {
                     PortraitLayout(input, labels, maxWidth, menuBlock, ::button)

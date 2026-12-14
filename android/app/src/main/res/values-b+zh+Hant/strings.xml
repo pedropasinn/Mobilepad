@@ -384,4 +384,5 @@
     <string name="preset_monitor_caption">看著電腦螢幕玩：主要按鍵位於拇指弧線上，肩鍵和搖桿按下更大</string>
     <string name="bt_audio_shared">這台電腦也在透過藍牙接收手機的音訊，會讓操作延遲並成批到達。請在手機的藍牙設定中開啟這台電腦，關閉「音訊」和「通話」。</string>
     <string name="usb_not_seen">電腦無法透過傳輸線辨識這支手機。請開啟 USB 偵錯，在手機上接受提示，並讓電腦上的 Mobilepad 伴侶程式保持開啟。</string>
+    <string name="bt_paused_companion">藍牙已暫停：這支手機已透過伴侶程式連線到電腦，兩者同時使用會變成兩個控制器。</string>
 </resources>

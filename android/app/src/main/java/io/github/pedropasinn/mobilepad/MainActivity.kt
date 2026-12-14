@@ -231,7 +231,7 @@ class MainActivity : ComponentActivity() {
                 val s = motion.settings.value
                 connection.sendMotion(if (s.axes == AxisPreset.CAPPY) it.flippedAccelXY() else it.scaledGyro(s.kartGain))
             }
-            bluetooth.sendMotion(sample)
+            if (!companionTakesInput()) bluetooth.sendMotion(sample)
         }
 
         // The screen stays on only on the controller; elsewhere the phone locks as usual.
@@ -248,6 +248,16 @@ class MainActivity : ComponentActivity() {
         activeProfile = prefs.activeProfile
         buttonNames = prefs.buttonNames
         layoutPort = prefs.layoutPortrait
+        // Layouts saved before the second screen had a place of its own: a screen preset keeps it.
+        fun screenPreset(name: String) = io.github.pedropasinn.mobilepad.ui.LayoutPreset.entries.any { it.name == name && it.hasScreen }
+        if (screenPreset(prefs.presetName)) {
+            layoutLand = layoutLand.withScreenSlot(); prefs.layoutLandscape = layoutLand
+            layoutPort = layoutPort.withScreenSlot(); prefs.layoutPortrait = layoutPort
+        }
+        if (screenPreset(prefs.altPresetName)) {
+            altLand = altLand.withScreenSlot(); prefs.altLandscape = altLand
+            altPort = altPort.withScreenSlot(); prefs.altPortrait = altPort
+        }
         input.remap = remap
         lifecycleScope.launch { skinLibrary.load() }
         language = prefs.language
@@ -271,14 +281,14 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             macros.output.collect { state ->
                 connection.send(state)
-                bluetooth.send(state)
+                if (!companionTakesInput()) bluetooth.send(state)
                 motion.onPadState(state)
             }
         }
         lifecycleScope.launch {
             macros.keyboard.collect { keys ->
                 connection.sendKeys(keys)
-                bluetooth.sendKeys(keys.modifiers, keys.keys)
+                if (!companionTakesInput()) bluetooth.sendKeys(keys.modifiers, keys.keys)
             }
         }
         lifecycleScope.launch {
@@ -289,6 +299,18 @@ class MainActivity : ComponentActivity() {
         }
         lifecycleScope.launch {
             bluetooth.audioShared.collect { shared -> if (shared) toast(str(R.string.bt_audio_shared)) }
+        }
+        // One phone, one controller: connected to the companion (cable or Wi-Fi) it stops playing
+        // over Bluetooth too, or the same PC would see two controllers moving together (13/12/2026).
+        lifecycleScope.launch {
+            kotlinx.coroutines.flow.combine(connection.status, bluetooth.state) { c, b ->
+                c is ConnectionStatus.Connected && b is BluetoothGamepad.State.Connected
+            }.collect { both ->
+                if (!both) return@collect
+                bluetooth.send(ControllerState.NEUTRAL)
+                bluetooth.sendKeys(0, emptyList())
+                toast(str(R.string.bt_paused_companion))
+            }
         }
         lifecycleScope.launch { connection.feedback.collect(::onFeedback) }
         lifecycleScope.launch {
@@ -356,7 +378,7 @@ class MainActivity : ComponentActivity() {
                     // use changes nothing, one for the other layout switches to it, and a preset that
                     // was edited before comes back as it was left.
                     fun layout(p: io.github.pedropasinn.mobilepad.ui.LayoutPreset, portrait: Boolean) =
-                        prefs.editedPreset(p.name, portrait)
+                        prefs.editedPreset(p.name, portrait)?.let { if (p.hasScreen) it.withScreenSlot() else it }
                             ?: if (portrait) p.build(sc.portW, sc.portH, true) else p.build(sc.landW, sc.landH, false)
                     val how = when (preset.name) {
                         prefs.presetName -> "kept"
@@ -392,7 +414,7 @@ class MainActivity : ComponentActivity() {
         run {
             val status by connection.status.collectAsState()
             val btState by bluetooth.state.collectAsState()
-            val statusText = (btState as? BluetoothGamepad.State.Connected)?.let {
+            val statusText = (btState as? BluetoothGamepad.State.Connected)?.takeIf { status !is ConnectionStatus.Connected }?.let {
                 if (bluetoothProfileId == SwitchProProfile.ID) {
                     "Switch: ${it.name}" + if (switchPlayer > 0) " · " + str(R.string.player, switchPlayer) else ""
                 } else {
@@ -414,9 +436,9 @@ class MainActivity : ComponentActivity() {
             }
             androidx.compose.runtime.SideEffect { io.github.pedropasinn.mobilepad.ui.ActiveButtonNames.value = resolvedNames }
             val link = when {
-                btState is BluetoothGamepad.State.Connected -> io.github.pedropasinn.mobilepad.ui.Link.BLUETOOTH
                 (status as? ConnectionStatus.Connected)?.target == "USB" -> io.github.pedropasinn.mobilepad.ui.Link.USB
                 status is ConnectionStatus.Connected -> io.github.pedropasinn.mobilepad.ui.Link.WIFI
+                btState is BluetoothGamepad.State.Connected -> io.github.pedropasinn.mobilepad.ui.Link.BLUETOOTH
                 else -> io.github.pedropasinn.mobilepad.ui.Link.NONE
             }
             // While a profile is in use, whatever changes is saved into it.
@@ -1126,6 +1148,9 @@ class MainActivity : ComponentActivity() {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
     }
+
+    /** Connected to the companion: input goes there only, not over Bluetooth as well. */
+    private fun companionTakesInput() = connection.status.value is ConnectionStatus.Connected
 
     private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
 

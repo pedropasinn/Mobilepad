@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- A segunda tela do PC só existe nos layouts feitos para ela (Mario Kart com tela, 3DS, Switch), onde ocupa o maior espaço livre; nos outros ela fica desligada e some do menu, em vez de cobrir os controles.
+- Conectado ao companion (cabo ou Wi‑Fi), o celular para de mandar comandos também pelo Bluetooth: o mesmo PC via dois controles mexendo juntos.
+- `tools/celular-falso.py`: um segundo controle simulado (teclado ou demonstração) para testar vários jogadores sem outro celular.
+
 - Several phones at once: each phone keeps a fixed player slot on the PC (Linux), across reconnects
   and restarts. The first one's controller keeps its usual name; the others are named after their
   slot ("Microsoft X-Box 360 pad 2"), so emulators map each phone by name and a reconnect no longer

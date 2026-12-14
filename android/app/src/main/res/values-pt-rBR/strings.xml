@@ -384,4 +384,5 @@
     <string name="preset_monitor_caption">Olhando o monitor: controles principais no arco de cada polegar, ombros e cliques maiores</string>
     <string name="bt_audio_shared">Este computador também recebe o áudio deste celular pelo Bluetooth, o que atrasa os comandos e faz eles chegarem em rajadas. Nas configurações de Bluetooth do celular, abra este computador e desligue Áudio e Chamadas.</string>
     <string name="usb_not_seen">O computador não vê este celular pelo cabo. Ligue a depuração USB, aceite o aviso no celular e deixe o companion do Mobilepad aberto no computador.</string>
+    <string name="bt_paused_companion">Bluetooth pausado: este celular já está conectado ao computador pelo companion, e os dois juntos virariam dois controles.</string>
 </resources>

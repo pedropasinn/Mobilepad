@@ -21,6 +21,30 @@ class LayoutPresetsTest {
         }
     }
 
+    /**
+     * The presets made for the PC's second screen have a place for it, in both orientations where
+     * they put one; every other preset has none, so the menu offers no switch and the video never
+     * covers a control, even with a screen entry left over from an older version.
+     */
+    @Test
+    fun onlyScreenPresetsHaveAPlaceForTheSecondScreen() {
+        val withScreen = setOf(LayoutPreset.MARIO_KART_SCREEN, LayoutPreset.NINTENDO_3DS, LayoutPreset.NINTENDO_SWITCH)
+        for (p in LayoutPreset.entries) for (portrait in listOf(false, true)) for ((lw, lh) in landscapes) {
+            val (w, h) = if (portrait) lh to lw else lw to lh
+            val built = p.build(w, h, portrait)
+            val what = "$p ${if (portrait) "port" else "land"} $w×$h"
+            if (p in withScreen && PadPart.SCREEN in built.tweaks) {
+                assertTrue("$what: no place for the screen", PadGeometry.hasScreenSlot(built, w, h, portrait))
+                assertTrue("$what: place lost when saved", PadGeometry.hasScreenSlot(PadLayout.decode(built.encode()), w, h, portrait))
+            } else {
+                assertFalse("$what: screen offered", PadGeometry.hasScreenSlot(built, w, h, portrait))
+                // The switch of older versions added the entry at its built-in place.
+                val leftover = built.with(PadPart.SCREEN, ElementTweak())  // no slot mark
+                if (p !in withScreen) assertFalse("$what: leftover screen shown", PadGeometry.hasScreenSlot(leftover, w, h, portrait))
+            }
+        }
+    }
+
     @Test
     fun builtInLayoutFits() {
         for ((w, h) in landscapes) assertFits("default", PadLayout(), w, h, false)

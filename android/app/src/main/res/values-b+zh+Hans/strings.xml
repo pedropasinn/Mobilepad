@@ -384,4 +384,5 @@
     <string name="preset_monitor_caption">看着电脑屏幕玩：主要按键位于拇指弧线上，肩键和摇杆按下更大</string>
     <string name="bt_audio_shared">这台电脑也在通过蓝牙接收手机的音频，会让操作延迟并成批到达。请在手机的蓝牙设置中打开这台电脑，关闭“音频”和“通话”。</string>
     <string name="usb_not_seen">电脑无法通过数据线识别这部手机。请开启 USB 调试，在手机上接受提示，并让电脑上的 Mobilepad 伴侣程序保持打开。</string>
+    <string name="bt_paused_companion">蓝牙已暂停：这部手机已通过伴侣程序连接到电脑，两者同时使用会变成两个控制器。</string>
 </resources>

@@ -132,6 +132,23 @@ object PadGeometry {
         )
     }
 
+    /**
+     * Whether [layout] has a place for the PC's second screen: a [PadPart.SCREEN] entry marked as a
+     * place ([ElementTweak.slot], put by the presets made for it; the user may move it in the editor)
+     * whose box is on screen and clear
+     * of every visible control; the wordmark is decoration and may sit under it. A layout without one
+     * never shows the screen and has no switch for it in the menu, so the video never covers controls.
+     */
+    fun hasScreenSlot(layout: PadLayout, w: Float, h: Float, portrait: Boolean): Boolean {
+        if (!layout[PadPart.SCREEN].slot) return false
+        val shown = layout.with(PadPart.SCREEN, layout[PadPart.SCREEN].copy(hidden = false))
+        val parts = placed(shown, w, h, portrait)
+        val screen = parts.getValue(PadPart.SCREEN)
+        // A dp of slack: the controller's real area is rounded.
+        if (!screen.inside(w + 1f, h + 1f)) return false
+        return parts.none { (k, b) -> k != PadPart.SCREEN && k != PadPart.WORDMARK && b.overlaps(screen) }
+    }
+
     /** Where each visible part ends up with [layout] applied. */
     fun placed(layout: PadLayout, w: Float, h: Float, portrait: Boolean): Map<String, PartBox> =
         defaults(w, h, portrait).filterKeys { !layout[it].hidden }.mapValues { (k, b) -> b.tweaked(layout[k]) }
@@ -157,6 +174,9 @@ enum class LayoutPreset(val title: Int, val caption: Int, private val menusName:
     NINTENDO_3DS(R.string.preset_3ds, R.string.preset_3ds_caption),
     NINTENDO_SWITCH(R.string.preset_switch, R.string.preset_switch_caption),
     MONITOR(R.string.preset_monitor, R.string.preset_monitor_caption);
+
+    /** Made around the PC's second screen: the layouts that have a place for it. */
+    val hasScreen get() = this == MARIO_KART_SCREEN || this == NINTENDO_3DS || this == NINTENDO_SWITCH
 
     /**
      * The layout this one's MENUS button should switch to: a race layout has no buttons for the
@@ -207,7 +227,7 @@ private class PresetBuilder(val def: Map<String, PartBox>) {
     /** Centres [key] at ([cx], [cy]) (null: where it is) with that size and opacity. */
     fun put(key: String, cx: Float? = null, cy: Float? = null, scale: Float = 1f, alpha: Float = 1f) {
         val d = box(key)
-        val t = ElementTweak(round1((cx ?: d.cx) - d.cx), round1((cy ?: d.cy) - d.cy), round2(scale), round2(alpha))
+        val t = ElementTweak(round1((cx ?: d.cx) - d.cx), round1((cy ?: d.cy) - d.cy), round2(scale), round2(alpha), slot = key == PadPart.SCREEN)
         layout = layout.with(key, t)
     }
 

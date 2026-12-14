@@ -23,6 +23,11 @@ data class ElementTweak(
     val hidden: Boolean = false,
     /** Sticks only: centred wherever the thumb lands in its half of the screen. */
     val floating: Boolean = false,
+    /**
+     * [PadPart.SCREEN] only: the layout was made with a place for the PC's second screen (a preset
+     * for it). Without it the screen never shows, so it cannot cover the controls of other layouts.
+     */
+    val slot: Boolean = false,
 ) {
     val isDefault get() = this == ElementTweak()
 }
@@ -40,6 +45,9 @@ data class PadLayout(
     operator fun get(key: String) = tweaks[key] ?: if (key == PadPart.SCREEN) ElementTweak(hidden = true) else ElementTweak()
 
     /** The screen's entry is kept even when plain: having one is what puts the screen in the layout. */
+    /** Marks the screen entry as a place for the second screen (layouts saved before [ElementTweak.slot]). */
+    fun withScreenSlot() = if (PadPart.SCREEN in tweaks) with(PadPart.SCREEN, this[PadPart.SCREEN].copy(slot = true)) else this
+
     fun with(key: String, t: ElementTweak) = copy(tweaks = if (t.isDefault && key != PadPart.SCREEN) tweaks - key else tweaks + (key to t))
 
     fun button(key: String) = buttons.firstOrNull { it.key == key }
@@ -58,7 +66,8 @@ data class PadLayout(
      * buttons as JSON (older layouts have no second line).
      */
     fun encode(): String = tweaks.entries.joinToString(";") { (k, t) ->
-        "$k=${t.dx},${t.dy},${t.scale},${t.alpha},${if (t.hidden) 1 else 0}" + if (t.floating) ",1" else ""
+        "$k=${t.dx},${t.dy},${t.scale},${t.alpha},${if (t.hidden) 1 else 0}" +
+            if (t.slot) ",${if (t.floating) 1 else 0},1" else if (t.floating) ",1" else ""
     } + if (buttons.isEmpty()) "" else "\n" + CustomButton.listToJson(buttons)
 
     companion object {
@@ -71,9 +80,9 @@ data class PadLayout(
             (s ?: "").split(';').mapNotNull { entry ->
                 val (k, v) = entry.split('=').takeIf { it.size == 2 } ?: return@mapNotNull null
                 val f = v.split(',')
-                if (f.size != 5 && f.size != 6) return@mapNotNull null
+                if (f.size !in 5..7) return@mapNotNull null
                 runCatching {
-                    k to ElementTweak(f[0].toFloat(), f[1].toFloat(), f[2].toFloat(), f[3].toFloat(), f[4] == "1", f.getOrNull(5) == "1")
+                    k to ElementTweak(f[0].toFloat(), f[1].toFloat(), f[2].toFloat(), f[3].toFloat(), f[4] == "1", f.getOrNull(5) == "1", f.getOrNull(6) == "1")
                 }.getOrNull()
             }.toMap(),
         )
