@@ -123,6 +123,34 @@ public class LinkTests
         Assert.Equal(0x1000, rig.Pads[0].Last.Buttons);
     }
 
+    [Fact]
+    public void EachPhoneGetsItsOwnSlotAndKeepsItAfterADrop()
+    {
+        using var rig = new Rig();
+        using var first = rig.Phone(0xA1);
+        var second = rig.Phone(0xB2);
+        Assert.True(rig.WaitFor(() => rig.Pads.Count == 2, 2000));
+        Assert.Equal(new[] { 0, 1 }, rig.Pads.Select(p => p.Slot).OrderBy(x => x));
+        // The second phone drops, the first stays: when the second comes back it is in slot 2 again.
+        second.Abort();
+        Assert.True(rig.WaitFor(() => rig.Server.Sessions.Count == 1, 2000));
+        using var again = rig.Phone(0xB2);
+        Assert.True(rig.WaitFor(() => rig.Server.Sessions.All(s => s.Slot >= 0) && rig.Server.Sessions.Count == 2, 2000));
+        Assert.Equal(1, rig.Server.Sessions.Single(s => s.DeviceId == 0xB2).Slot);
+    }
+
+    [Fact]
+    public void ReplacedSessionSaysWhy()
+    {
+        using var rig = new Rig();
+        using var zombie = rig.Phone(0x6A6A);
+        Assert.True(rig.WaitFor(() => rig.Server.Sessions.Count == 1 && rig.Server.Sessions.Single().IsIdentified, 2000));
+        var old = rig.Server.Sessions.Single();
+        using var fresh = rig.Phone(0x6A6A);
+        Assert.True(rig.WaitFor(() => rig.Server.Sessions.Count == 1 && rig.Server.Sessions.Single() != old, 2000));
+        Assert.Contains("replaced", old.EndReason);
+    }
+
     // ---- rig ----
 
     private sealed class Rig : IDisposable
@@ -151,7 +179,8 @@ public class LinkTests
         public readonly ConcurrentQueue<RecordingPad> Pads = new();
         public readonly RecordingKeyboard Keyboard = new();
         public byte OsCode => Protocol.OsLinux;
-        public IVirtualPad CreatePad() { var p = new RecordingPad(); Pads.Enqueue(p); return p; }
+        public IVirtualPad CreatePad() => CreatePad(-1);
+        public IVirtualPad CreatePad(int slot) { var p = new RecordingPad { Slot = slot }; Pads.Enqueue(p); return p; }
         public IKeyboardOutput CreateKeyboard() => Keyboard;
     }
 
@@ -166,6 +195,7 @@ public class LinkTests
     {
         private readonly List<ControllerState> _history = new();
         public volatile bool Disposed;
+        public int Slot;
         public ControllerState Last { get { lock (_history) return _history.Count == 0 ? default : _history[^1]; } }
         public List<ControllerState> History { get { lock (_history) return _history.ToList(); } }
         public event Action<byte, byte, byte>? Feedback { add { } remove { } }

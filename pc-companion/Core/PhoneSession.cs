@@ -95,9 +95,27 @@ public sealed class PhoneSession : IDisposable
     /// <summary>Raised once, after the handshake: the phone can be sent messages from here on.</summary>
     public event Action<PhoneSession>? Ready;
 
-    public PhoneSession(TcpClient tcp, IPlatform platform, PadParking? parking = null)
+    private readonly Func<PhoneSession, int>? _slotFor;
+    private string? _endReason;
+
+    /// <summary>Player slot (0 first), fixed per phone (<see cref="PlayerSlots"/>); -1 before the hello.</summary>
+    public int Slot { get; private set; } = -1;
+
+    /// <summary>Why the session ended, for the log: goodbye, no signal, replaced, or the connection closed.</summary>
+    public string EndReason => _endReason ?? L.T("connessione chiusa", "connection closed", "连接已关闭", "連線已關閉", "接続が閉じられました");
+
+    /// <summary>Closes the session saying why (a newer connection of the same phone, for one).</summary>
+    public void End(string reason)
+    {
+        _endReason ??= reason;
+        Dispose();
+    }
+
+    /// <param name="slotFor">Gives the phone its player slot once its id is known; null puts every phone in slot 0.</param>
+    public PhoneSession(TcpClient tcp, IPlatform platform, PadParking? parking = null, Func<PhoneSession, int>? slotFor = null)
     {
         _parking = parking;
+        _slotFor = slotFor;
         _tcp = tcp;
         _tcp.NoDelay = true;
         AckEverySegment(tcp.Client);
@@ -125,6 +143,7 @@ public sealed class PhoneSession : IDisposable
 
     public string Describe() =>
         $"{(IsUsb ? "USB" : Remote.Address.ToString())} · id {DeviceId:X16}" +
+        (Slot >= 0 ? L.T($" · posto {Slot + 1}", $" · slot {Slot + 1}", $" · 位置 {Slot + 1}", $" · 位置 {Slot + 1}", $" · スロット {Slot + 1}") : "") +
         (PlayerIndex >= 0 ? L.T($" · giocatore {PlayerIndex + 1}", $" · player {PlayerIndex + 1}", $" · 玩家 {PlayerIndex + 1}", $" · 玩家 {PlayerIndex + 1}", $" · プレイヤー {PlayerIndex + 1}") : "") +
         (IsMobilepad ? "" : L.T(" · app originale", " · original app", " · 原版应用", " · 原版 App", " · 元のアプリ"));
 
@@ -145,7 +164,8 @@ public sealed class PhoneSession : IDisposable
             var kept = _parking?.TakeOver(DeviceId, out _led);
             Resumed = kept is not null;
             if (kept is not null && _led < 16) PlayerIndex = _led;
-            var pad = kept ?? _platform.CreatePad();
+            Slot = _slotFor?.Invoke(this) ?? 0;
+            var pad = kept ?? _platform.CreatePad(Slot);
             lock (_cts)
             {
                 if (!_cts.IsCancellationRequested) _pad = pad;
@@ -310,6 +330,7 @@ public sealed class PhoneSession : IDisposable
         if (message.Type == Protocol.TypeGoodbye)
         {
             _goodbye = true;
+            _endReason ??= L.T("il telefono ha chiuso la connessione", "the phone closed the connection", "手机关闭了连接", "手機關閉了連線", "電話が接続を閉じました");
             return;
         }
         if (message.Type == Protocol.TypeKeyboard && IsMobilepad)
@@ -369,7 +390,7 @@ public sealed class PhoneSession : IDisposable
         {
             Log.Write(L.T($"Nessun segnale da {Describe()} da {DeadMs / 1000} s", $"No signal from {Describe()} for {DeadMs / 1000} s",
                 $"{DeadMs / 1000} 秒未收到 {Describe()} 的信号", $"{DeadMs / 1000} 秒未收到 {Describe()} 的訊號", $"{Describe()} から {DeadMs / 1000} 秒間信号がありません"));
-            Dispose(); // closes the socket: RunAsync ends and reports Closed
+            End(L.T($"nessun segnale per {DeadMs / 1000} s", $"no signal for {DeadMs / 1000} s", $"{DeadMs / 1000} 秒无信号", $"{DeadMs / 1000} 秒無訊號", $"{DeadMs / 1000} 秒間信号なし")); // closes the socket: RunAsync ends and reports Closed
             return;
         }
         // Only Mobilepad phones are known to repeat their state; the original app keeps its old behaviour.

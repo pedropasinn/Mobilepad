@@ -14,10 +14,18 @@ public sealed class CompanionServer : IDisposable
     private readonly TcpListener _listener;
     private readonly ConcurrentDictionary<PhoneSession, byte> _sessions = new();
     private readonly CancellationTokenSource _cts = new();
-    private readonly PadParking _parking = new(TimeSpan.FromSeconds(ReconnectHoldSeconds));
+    private readonly PadParking _parking;
+    private readonly PlayerSlots _slots;
 
-    /// <summary>How long the pad of a phone that dropped without a goodbye waits for it to come back.</summary>
-    public const int ReconnectHoldSeconds = 15;
+    /// <summary>
+    /// How long, by default, the pad of a phone that dropped without a goodbye waits for it to come back,
+    /// neutral: long enough for a loose cable or a phone that switched its USB mode to come back without
+    /// the player vanishing from the game.
+    /// </summary>
+    public const int ReconnectHoldSeconds = 60;
+
+    /// <summary>How long a dropped phone's pad waits for it (<see cref="ReconnectHoldSeconds"/> unless set).</summary>
+    public TimeSpan ReconnectHold => _parking.Hold;
 
     /// <summary>Pads kept for phones that dropped and may come back (neutral, still plugged in).</summary>
     public int ParkedPads => _parking.Count;
@@ -28,9 +36,13 @@ public sealed class CompanionServer : IDisposable
 
     /// <param name="preferredPort">0 binds a free port (the latency bench, so it never takes the real companion's).</param>
     /// <param name="discovery">Answer LAN discovery broadcasts.</param>
-    public CompanionServer(IPlatform platform, int preferredPort = PreferredPort, bool discovery = true)
+    /// <param name="reconnectHold">How long a dropped phone's pad waits for it; null is <see cref="ReconnectHoldSeconds"/>.</param>
+    /// <param name="slots">Player slots per phone; null keeps them in memory (the bench, tests).</param>
+    public CompanionServer(IPlatform platform, int preferredPort = PreferredPort, bool discovery = true, TimeSpan? reconnectHold = null, PlayerSlots? slots = null)
     {
         _platform = platform;
+        _parking = new PadParking(reconnectHold ?? TimeSpan.FromSeconds(ReconnectHoldSeconds));
+        _slots = slots ?? new PlayerSlots(null);
         _listener = Bind(preferredPort) ?? Bind(0)!;
         _parking.Changed += () => SessionsChanged?.Invoke();
         Port = ((IPEndPoint)_listener.LocalEndpoint).Port;
@@ -183,7 +195,8 @@ public sealed class CompanionServer : IDisposable
             try { client = await _listener.AcceptTcpClientAsync(_cts.Token); }
             catch (Exception e) when (e is OperationCanceledException or ObjectDisposedException or SocketException) { return; }
 
-            var session = new PhoneSession(client, _platform, _parking);
+            var session = new PhoneSession(client, _platform, _parking,
+                s => _slots.Assign(s.DeviceId, _sessions.Keys.Where(o => o != s && o.Slot >= 0 && !(o.DeviceId == s.DeviceId && s.DeviceId != 0)).Select(o => o.Slot).ToList()));
             _sessions[session] = 0;
             // The same phone again while its old connection still looks open: that one is dead
             // (half-open after a Wi‑Fi drop) and must not keep its pad pressed. Closing it parks
@@ -195,7 +208,7 @@ public sealed class CompanionServer : IDisposable
                     if (other == s || !other.IsIdentified || other.DeviceId != s.DeviceId || s.DeviceId == 0) continue;
                     Log.Write(L.T($"Sostituita la connessione precedente di {other.Describe()}", $"Replaced the previous connection of {other.Describe()}",
                         $"已替换 {other.Describe()} 的旧连接", $"已取代 {other.Describe()} 的舊連線", $"{other.Describe()} の前の接続を置き換えました"));
-                    other.Dispose();
+                    other.End(L.T("sostituita da una nuova connessione", "replaced by a new connection", "被新连接取代", "被新連線取代", "新しい接続に置き換えられました"));
                 }
             };
             session.Changed += _ => SessionsChanged?.Invoke();
@@ -205,7 +218,7 @@ public sealed class CompanionServer : IDisposable
             {
                 _sessions.TryRemove(s, out _);
                 Lab.LabLog.Link("down", s.IsUsb ? "usb" : "wifi");
-                Log.Write(L.T($"Disconnesso: {s.Describe()}", $"Disconnected: {s.Describe()}", $"已断开：{s.Describe()}", $"已中斷：{s.Describe()}", $"切断：{s.Describe()}"));
+                Log.Write(L.T($"Disconnesso: {s.Describe()} ({s.EndReason})", $"Disconnected: {s.Describe()} ({s.EndReason})", $"已断开：{s.Describe()}（{s.EndReason}）", $"已中斷：{s.Describe()}（{s.EndReason}）", $"切断：{s.Describe()}（{s.EndReason}）"));
                 SessionsChanged?.Invoke();
             };
             Log.Write(L.T($"Connessione da {session.Remote}", $"Connection from {session.Remote}", $"来自 {session.Remote} 的连接", $"來自 {session.Remote} 的連線", $"{session.Remote} から接続"));

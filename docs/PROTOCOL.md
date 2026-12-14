@@ -186,9 +186,14 @@ Rules (state contract for the UI: [ESTADO-CONEXAO.md](ESTADO-CONEXAO.md)):
 - **PC, order**: a state that arrives over UDP with a sequence 1–1024 behind the last one applied
   (modulo 65535) is dropped: reordered or repeated datagrams cannot undo a newer press or release.
 - **PC, reconnection**: when a session ends without a goodbye, its pad stays plugged in, neutral, for
-  15 s; a phone with the same device id that connects in that time gets the same pad (same player
-  slot, the game does not see the controller leave) and its player LED again. A hello with the device id
-  of a session that is still open closes that older (half‑open) session first.
+  60 s by default (`--reconnect-hold <seconds>`); a phone with the same device id that connects in that
+  time gets the same pad (same player slot, the game does not see the controller leave) and its player
+  LED again. A hello with the device id of a session that is still open closes that older (half‑open)
+  session first.
+- **PC, player slots** (Linux): each device id keeps a fixed slot across reconnects and restarts
+  (`~/.config/mobilepad/slots.json`). The pad of slot 1 is named `Microsoft X-Box 360 pad` as always; the
+  others are `Microsoft X-Box 360 pad 2`, `… 3`, so emulators that order identical pads by arrival
+  (Dolphin's `evdev/0`, `evdev/1`) can map each phone by name instead.
 
 ## LAN discovery
 

@@ -7,6 +7,8 @@ public sealed class LinuxPlatform : IPlatform
 
     public IVirtualPad CreatePad() => new UinputPad();
 
+    public IVirtualPad CreatePad(int slot) => new UinputPad(PlayerSlots.PadName(slot));
+
     // One uinput keyboard for all phones, created on first use and kept until exit.
     private readonly Lazy<UinputKeyboard> _keyboard = new(() => new UinputKeyboard());
 
@@ -48,7 +50,7 @@ internal sealed class UinputPad : IVirtualPad
 
     public event Action<byte, byte, byte>? Feedback;
 
-    public UinputPad()
+    public UinputPad(string name = PlayerSlots.BaseName)
     {
         _device.EnableEvent(Uinput.EvKey);
         foreach (var (_, key) in Buttons) _device.EnableKey(key);
@@ -61,7 +63,7 @@ internal sealed class UinputPad : IVirtualPad
         _device.EnableAbs(AbsHat0Y, -1, 1);
         _device.EnableEvent(Uinput.EvFf);
         _device.EnableFf(Uinput.FfRumble);
-        _device.Create("Microsoft X-Box 360 pad", 0x045E, 0x028E, 0x0114, ffEffects: 16);
+        _device.Create(name, 0x045E, 0x028E, 0x0114, ffEffects: 16);
         new Thread(ForceFeedbackLoop) { IsBackground = true, Name = "uinput-ff" }.Start();
     }
 

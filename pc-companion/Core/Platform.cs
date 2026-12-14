@@ -26,5 +26,8 @@ public interface IPlatform
 
     IVirtualPad CreatePad();
 
+    /// <summary>The pad of the phone in player <paramref name="slot"/> (0 first); platforms that can name it after the slot do.</summary>
+    IVirtualPad CreatePad(int slot) => CreatePad();
+
     IKeyboardOutput CreateKeyboard();
 }

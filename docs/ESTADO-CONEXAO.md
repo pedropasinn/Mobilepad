@@ -66,7 +66,7 @@ Regras que a UI deve manter ao criar controles novos:
 | Membro | Significado |
 |---|---|
 | `Sessions` | Telefones conectados agora. |
-| `ParkedPads` | Pads de telefones que caíram **sem despedida**, mantidos neutros por `ReconnectHoldSeconds` (15 s) para o mesmo telefone voltar no mesmo slot de jogador. |
+| `ParkedPads` | Pads de telefones que caíram **sem despedida**, mantidos neutros por `ReconnectHoldSeconds` (60 s, `--reconnect-hold`) para o mesmo telefone voltar no mesmo slot de jogador. |
 | `SessionsChanged` | Disparado também quando um pad é estacionado, retomado ou removido, e quando uma sessão entra/sai de "parado". Pode vir de thread de timer. |
 
 `PhoneSession` (por telefone): `Stalled` (pad posto em neutro por falta de estado),
@@ -75,7 +75,7 @@ Regras que a UI deve manter ao criar controles novos:
 `IsUsb`, `PlayerIndex`, `LastInput`, `State`.
 
 Sugestão para a janela do companion: "Telefone X — USB · 0,8 ms" / "Wi‑Fi · 6 ms" / "sem sinal
-(controle em neutro)" quando `Stalled`; "aguardando reconexão (até 15 s)" para cada pad estacionado.
+(controle em neutro)" quando `Stalled`; "aguardando reconexão (até 60 s)" para cada pad estacionado.
 
 ## 3. Tempos (constantes)
 
@@ -86,5 +86,5 @@ Sugestão para a janela do companion: "Telefone X — USB · 0,8 ms" / "Wi‑Fi 
 | Telefone considera o PC perdido | 2 000 ms sem heartbeat (só se já recebeu um) | `WifiConnection.HEARTBEAT_TIMEOUT_MS` |
 | PC põe o pad em neutro | 1 200 ms sem estado (só telefones Mobilepad) | `PhoneSession.StallMs` |
 | PC fecha a sessão | 10 s sem nenhuma mensagem (só Mobilepad) | `PhoneSession.DeadMs` |
-| PC guarda o pad para reconexão | 15 s | `CompanionServer.ReconnectHoldSeconds` |
+| PC guarda o pad para reconexão | 60 s (`--reconnect-hold`) | `CompanionServer.ReconnectHoldSeconds` |
 | Reconexão do telefone | 1 s × 10, depois 3 s | `RECONNECT_FAST_MS` / `RECONNECT_SLOW_MS` |

@@ -14,6 +14,7 @@ internal static class Program
             Console.WriteLine(Usage());
             return 0;
         }
+        if (args.Contains("--doctor")) return Doctor.Run();
         if (args.Contains("--guide"))
         {
             Console.Write(SetupGuide.PlainText(GuideOs.Linux));
@@ -34,7 +35,8 @@ internal static class Program
         }
 
         if (CompanionServer.RunningPort() is int running) return AlreadyRunning(running, terminal, args);
-        if (terminal) return RunTerminal(accessError);
+        Log.ToFile(Log.DefaultFilePath);
+        if (terminal) return RunTerminal(args, accessError);
         return RunWindow(args, accessError);
     }
 
@@ -44,6 +46,8 @@ internal static class Program
         $"Mobilepad Companion {typeof(Program).Assembly.GetName().Version?.ToString(3)} · Linux",
         $"  {Executable}              " + L.T("finestra (terminale se non c'è un display)", "window (terminal when there is no display)", "窗口（没有显示器时使用终端）", "視窗（沒有顯示器時使用終端機）", "ウィンドウ（ディスプレイがなければターミナル）"),
         $"  {Executable} --terminal   " + L.T("senza finestra: codice QR e registro nel terminale", "no window: QR code and log in the terminal", "无窗口：在终端中显示二维码和日志", "無視窗：在終端機中顯示 QR 碼和記錄", "ウィンドウなし：QR コードとログをターミナルに表示"),
+        $"  {Executable} --doctor     " + L.T("controlla telefoni, cavo, controller e posti dei giocatori", "check phones, cable, controllers and player slots", "检查手机、数据线、控制器和玩家位置", "檢查手機、傳輸線、控制器和玩家位置", "電話、ケーブル、コントローラー、プレイヤースロットを確認"),
+        $"  {Executable} --reconnect-hold <s>  " + L.T($"quanto aspetta un telefono caduto (predefinito {CompanionServer.ReconnectHoldSeconds} s)", $"how long a dropped phone's controller waits for it (default {CompanionServer.ReconnectHoldSeconds} s)", $"掉线手机的控制器等待时间（默认 {CompanionServer.ReconnectHoldSeconds} 秒）", $"斷線手機的控制器等待時間（預設 {CompanionServer.ReconnectHoldSeconds} 秒）", $"切断された電話のコントローラーを待つ時間（既定 {CompanionServer.ReconnectHoldSeconds} 秒）"),
         $"  {Executable} --guide      " + L.T("stampa la guida alla configurazione", "print the setup guide", "输出设置指南", "輸出設定指南", "セットアップ ガイドを表示"),
         SetupGuide.TerminalHint(Executable));
 
@@ -67,7 +71,7 @@ internal static class Program
             Builder().StartWithClassicDesktopLifetime(args);
             return 1;
         }
-        using var server = new CompanionServer(new LinuxPlatform());
+        using var server = NewServer(args);
         using var adb = new AdbBridge(server.Port, () => server.Sessions.Any(s => s.IsUsb));
         App.CreateMainWindow = () => new CompanionWindow(server, adb, args);
         return Builder().StartWithClassicDesktopLifetime(args);
@@ -93,7 +97,17 @@ internal static class Program
         return 0;
     }
 
-    private static int RunTerminal(string? accessError)
+    /// <summary>The server with the options given: <c>--reconnect-hold &lt;seconds&gt;</c>, fixed player slots.</summary>
+    private static CompanionServer NewServer(string[] args)
+    {
+        TimeSpan? hold = null;
+        int i = Array.IndexOf(args, "--reconnect-hold");
+        if (i >= 0 && i + 1 < args.Length && int.TryParse(args[i + 1], out int seconds) && seconds is >= 0 and <= 3600)
+            hold = TimeSpan.FromSeconds(seconds);
+        return new CompanionServer(new LinuxPlatform(), reconnectHold: hold, slots: new PlayerSlots(Path.Combine(Launchers.ConfigDir, "slots.json")));
+    }
+
+    private static int RunTerminal(string[] args, string? accessError)
     {
         if (accessError is not null)
         {
@@ -103,7 +117,7 @@ internal static class Program
             return 1;
         }
 
-        using var server = new CompanionServer(new LinuxPlatform());
+        using var server = NewServer(args);
         using var adb = new AdbBridge(server.Port, () => server.Sessions.Any(s => s.IsUsb));
 
         var addresses = CompanionServer.LocalAddresses();

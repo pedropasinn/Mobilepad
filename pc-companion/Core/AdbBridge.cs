@@ -117,7 +117,7 @@ public sealed class AdbBridge : IDisposable
 
     private const int AdbTimeoutMs = 10_000;
 
-    private static string? FindAdb()
+    internal static string? FindAdb()
     {
         var exe = OperatingSystem.IsWindows() ? "adb.exe" : "adb";
         var candidates = new List<string>
