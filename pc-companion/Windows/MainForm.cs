@@ -24,13 +24,13 @@ public sealed class MainForm : Form
     private readonly System.Windows.Forms.Timer _copiedTimer = new() { Interval = 1600 };
 
     // Strings.
-    private readonly string _connectTitle = L.T("Collega il telefono", "Connect your phone", "连接手机", "連接手機", "スマホを接続");
+    private readonly string _connectTitle = L.T("Collega il telefono", "Connect your phone", "连接手机", "連接手機", "スマホを接続", "Conecte o celular");
     private readonly string _instructions = L.T("Nell'app: \"Scansiona QR\" o \"Cerca\", oppure inserisci",
-        "In the app: \"Scan QR\" or \"Search\", or enter", "在应用中：点“扫描二维码”或“搜索”，或输入", "在 App 中：點「掃描 QR 碼」或「搜尋」，或輸入", "アプリで「QR を読み取る」か「検索」、または次を入力");
-    private readonly string _devicesTitle = L.T("Dispositivi collegati", "Connected devices", "已连接的设备", "已連接的裝置", "接続中の機器");
-    private readonly string _logTitle = L.T("REGISTRO", "LOG", "日志", "記錄", "ログ");
-    private readonly string _copyText = L.T("Copia", "Copy", "复制", "複製", "コピー");
-    private readonly string _copiedText = L.T("Copiato", "Copied", "已复制", "已複製", "コピーしました");
+        "In the app: \"Scan QR\" or \"Search\", or enter", "在应用中：点“扫描二维码”或“搜索”，或输入", "在 App 中：點「掃描 QR 碼」或「搜尋」，或輸入", "アプリで「QR を読み取る」か「検索」、または次を入力", "No app: \"Escanear QR\" ou \"Procurar\", ou digite");
+    private readonly string _devicesTitle = L.T("Dispositivi collegati", "Connected devices", "已连接的设备", "已連接的裝置", "接続中の機器", "Dispositivos conectados");
+    private readonly string _logTitle = L.T("REGISTRO", "LOG", "日志", "記錄", "ログ", "REGISTRO");
+    private readonly string _copyText = L.T("Copia", "Copy", "复制", "複製", "コピー", "Copiar");
+    private readonly string _copiedText = L.T("Copiato", "Copied", "已复制", "已複製", "コピーしました", "Copiado");
 
     // Fonts, rebuilt when the window moves to a monitor with another DPI.
     private float _scale = 1f;
@@ -84,7 +84,7 @@ public sealed class MainForm : Form
             DoLayout();
         };
 
-        _clear.Text = L.T("Pulisci", "Clear", "清除", "清除", "クリア");
+        _clear.Text = L.T("Pulisci", "Clear", "清除", "清除", "クリア", "Limpar");
         _clear.Glyph = Glyph.Clear;
         _clear.Click += (_, _) => _log.Clear();
 
@@ -112,7 +112,7 @@ public sealed class MainForm : Form
         adb.StatusChanged += () => UiThread(DoLayout);
         Log.Written += line => UiThread(() => _log.AppendText(line + Environment.NewLine));
         Log.Write(L.T($"In ascolto sulla porta {server.Port} ({string.Join(", ", _addresses)})",
-                      $"Listening on port {server.Port} ({string.Join(", ", _addresses)})", $"正在监听端口 {server.Port}（{string.Join(", ", _addresses)}）", $"正在監聽連接埠 {server.Port}（{string.Join(", ", _addresses)}）", $"ポート {server.Port} で待機中（{string.Join(", ", _addresses)}）"));
+                      $"Listening on port {server.Port} ({string.Join(", ", _addresses)})", $"正在监听端口 {server.Port}（{string.Join(", ", _addresses)}）", $"正在監聽連接埠 {server.Port}（{string.Join(", ", _addresses)}）", $"ポート {server.Port} で待機中（{string.Join(", ", _addresses)}）", $"Escutando na porta {server.Port} ({string.Join(", ", _addresses)})"));
     }
 
     private int S(float value) => (int)Math.Round(value * _scale);
@@ -367,9 +367,9 @@ public sealed class MainForm : Form
         var count = _server.Sessions.Count;
         return count switch
         {
-            0 => L.T("In attesa del telefono", "Waiting for a phone", "等待手机连接", "等待手機連接", "スマホを待機中"),
-            1 => L.T("1 telefono collegato", "1 phone connected", "已连接 1 部手机", "已連接 1 支手機", "スマホ 1 台接続中"),
-            _ => L.T($"{count} telefoni collegati", $"{count} phones connected", $"已连接 {count} 部手机", $"已連接 {count} 支手機", $"スマホ {count} 台接続中"),
+            0 => L.T("In attesa del telefono", "Waiting for a phone", "等待手机连接", "等待手機連接", "スマホを待機中", "Esperando um celular"),
+            1 => L.T("1 telefono collegato", "1 phone connected", "已连接 1 部手机", "已連接 1 支手機", "スマホ 1 台接続中", "1 celular conectado"),
+            _ => L.T($"{count} telefoni collegati", $"{count} phones connected", $"已连接 {count} 部手机", $"已連接 {count} 支手機", $"スマホ {count} 台接続中", $"{count} celulares conectados"),
         };
     }
 
@@ -378,9 +378,9 @@ public sealed class MainForm : Form
         var count = _server.Sessions.Count;
         return count switch
         {
-            0 => L.T("Nessun dispositivo: collega il telefono dall'app", "No devices: connect your phone from the app", "没有设备：请在应用中连接手机", "沒有裝置：請在 App 中連接手機", "機器なし：アプリからスマホを接続してください"),
-            1 => L.T("1 telefono", "1 phone", "1 部手机", "1 支手機", "スマホ 1 台"),
-            _ => L.T($"{count} telefoni", $"{count} phones", $"{count} 部手机", $"{count} 支手機", $"スマホ {count} 台"),
+            0 => L.T("Nessun dispositivo: collega il telefono dall'app", "No devices: connect your phone from the app", "没有设备：请在应用中连接手机", "沒有裝置：請在 App 中連接手機", "機器なし：アプリからスマホを接続してください", "Nenhum dispositivo: conecte o celular pelo app"),
+            1 => L.T("1 telefono", "1 phone", "1 部手机", "1 支手機", "スマホ 1 台", "1 celular"),
+            _ => L.T($"{count} telefoni", $"{count} phones", $"{count} 部手机", $"{count} 支手機", $"スマホ {count} 台", $"{count} celulares"),
         };
     }
 

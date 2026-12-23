@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Text;
+using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace Mobilepad.Companion;
 
@@ -61,6 +63,47 @@ public static class Launchers
             Log.Write($"launchers.json: {e.Message}");
         }
         return list;
+    }
+
+    /// <summary>
+    /// Adds an entry for the program at <paramref name="path"/> at the end of the list, leaving the
+    /// others as they are written. Returns what went wrong, or null.
+    /// </summary>
+    public static string? Add(string path, string? file = null)
+    {
+        file ??= FilePath;
+        try
+        {
+            var options = new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
+            var root = File.Exists(file) ? JsonNode.Parse(File.ReadAllText(file), null, options) : new JsonArray();
+            // A file someone is in the middle of editing is not ours to replace.
+            if (root is not JsonArray list) return "launchers.json: not a list";
+            var ids = list.OfType<JsonObject>().Select(o => o["id"]?.ToString()).ToHashSet();
+            var (name, command) = Describe(path);
+            string slug = string.Join("-", name.ToLowerInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries)), id = slug;
+            for (int n = 2; ids.Contains(id); n++) id = $"{slug}-{n}";
+            list.Add(new JsonObject { ["id"] = id, ["name"] = name, ["command"] = command });
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            var temporary = file + ".new";
+            File.WriteAllText(temporary, list.ToJsonString(new JsonSerializerOptions { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
+            File.Move(temporary, file, overwrite: true);
+            return null;
+        }
+        catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException)
+        {
+            return $"launchers.json: {e.Message}";
+        }
+    }
+
+    /// <summary>Name and command for a program file; a .desktop entry gives its own name and is started by the desktop.</summary>
+    private static (string Name, string Command) Describe(string path)
+    {
+        string name = Path.GetFileNameWithoutExtension(path);
+        if (OperatingSystem.IsWindows()) return (name, $"\"{path}\"");
+        string quoted = "'" + path.Replace("'", "'\\''") + "'";
+        if (!path.EndsWith(".desktop")) return (name, quoted);
+        var title = File.ReadLines(path).FirstOrDefault(l => l.StartsWith("Name="));
+        return (title is null ? name : title["Name=".Length..].Trim(), $"gio launch {quoted}");
     }
 
     private static string Text(JsonElement e, string key) =>

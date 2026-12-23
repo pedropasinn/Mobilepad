@@ -30,6 +30,20 @@ internal sealed class App : Application
         base.OnFrameworkInitializationCompleted();
     }
 
+    /// <summary>
+    /// Builds the main window again, for a new language: texts are read once per window. The new one is the main window before the old one closes, so the app keeps running.
+    /// </summary>
+    public static void Rebuild()
+    {
+        if (Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop || CreateMainWindow is null) return;
+        var old = desktop.MainWindow;
+        var window = CreateMainWindow();
+        if (old is not null) (window.Width, window.Height) = (old.Bounds.Width, old.Bounds.Height);
+        desktop.MainWindow = window;
+        window.Show();
+        old?.Close();
+    }
+
     public static WindowIcon WindowIcon() => new(AssetLoader.Open(new Uri("avares://mobilepad-companion/Gui/Assets/icon.png")));
 
     /// <summary>Read-only log text on the painted well: no box of its own.</summary>

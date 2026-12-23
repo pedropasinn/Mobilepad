@@ -126,7 +126,7 @@ public sealed class EvdevObserver : PollingObserver
         var pads = FindVirtualPads();
         if (pads.Count == 0)
             return L.T("Il controller virtuale non c'è ancora: collega il telefono nell'app.", "The virtual controller is not there yet: connect the phone in the app.",
-                "虚拟手柄尚未出现：请在应用中连接手机。", "虛擬手把尚未出現：請在 App 中連接手機。", "仮想コントローラーがまだありません：アプリでスマホを接続してください。");
+                "虚拟手柄尚未出现：请在应用中连接手机。", "虛擬手把尚未出現：請在 App 中連接手機。", "仮想コントローラーがまだありません：アプリでスマホを接続してください。", "O controle virtual ainda não existe: conecte o celular pelo app.");
         foreach (var pad in pads)
         {
             if (EvdevDevice.TryOpen(pad, out var d, out var error))
@@ -156,7 +156,7 @@ public sealed class EvdevObserver : PollingObserver
             $"Cannot read {path} ({error}): add yourself to the input group (sudo usermod -aG input $USER), then log out and back in.",
             $"无法读取 {path}（{error}）：请将自己加入 input 组（sudo usermod -aG input $USER），然后注销并重新登录。",
             $"無法讀取 {path}（{error}）：請將自己加入 input 群組（sudo usermod -aG input $USER），然後登出並重新登入。",
-            $"{path} を読めません（{error}）：input グループに参加し（sudo usermod -aG input $USER）、ログインし直してください。");
+            $"{path} を読めません（{error}）：input グループに参加し（sudo usermod -aG input $USER）、ログインし直してください。", $"Não foi possível ler {path} ({error}): entre no grupo input (sudo usermod -aG input $USER), depois saia da sessão e entre de novo.");
 
     // ---------------------------------------------------------------- mappings
 

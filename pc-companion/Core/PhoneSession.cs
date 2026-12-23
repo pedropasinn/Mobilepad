@@ -102,7 +102,7 @@ public sealed class PhoneSession : IDisposable
     public int Slot { get; private set; } = -1;
 
     /// <summary>Why the session ended, for the log: goodbye, no signal, replaced, or the connection closed.</summary>
-    public string EndReason => _endReason ?? L.T("connessione chiusa", "connection closed", "连接已关闭", "連線已關閉", "接続が閉じられました");
+    public string EndReason => _endReason ?? L.T("connessione chiusa", "connection closed", "连接已关闭", "連線已關閉", "接続が閉じられました", "conexão encerrada");
 
     /// <summary>Closes the session saying why (a newer connection of the same phone, for one).</summary>
     public void End(string reason)
@@ -143,9 +143,9 @@ public sealed class PhoneSession : IDisposable
 
     public string Describe() =>
         $"{(IsUsb ? "USB" : Remote.Address.ToString())} · id {DeviceId:X16}" +
-        (Slot >= 0 ? L.T($" · posto {Slot + 1}", $" · slot {Slot + 1}", $" · 位置 {Slot + 1}", $" · 位置 {Slot + 1}", $" · スロット {Slot + 1}") : "") +
-        (PlayerIndex >= 0 ? L.T($" · giocatore {PlayerIndex + 1}", $" · player {PlayerIndex + 1}", $" · 玩家 {PlayerIndex + 1}", $" · 玩家 {PlayerIndex + 1}", $" · プレイヤー {PlayerIndex + 1}") : "") +
-        (IsMobilepad ? "" : L.T(" · app originale", " · original app", " · 原版应用", " · 原版 App", " · 元のアプリ"));
+        (Slot >= 0 ? L.T($" · posto {Slot + 1}", $" · slot {Slot + 1}", $" · 位置 {Slot + 1}", $" · 位置 {Slot + 1}", $" · スロット {Slot + 1}", $" · lugar {Slot + 1}") : "") +
+        (PlayerIndex >= 0 ? L.T($" · giocatore {PlayerIndex + 1}", $" · player {PlayerIndex + 1}", $" · 玩家 {PlayerIndex + 1}", $" · 玩家 {PlayerIndex + 1}", $" · プレイヤー {PlayerIndex + 1}", $" · jogador {PlayerIndex + 1}") : "") +
+        (IsMobilepad ? "" : L.T(" · app originale", " · original app", " · 原版应用", " · 原版 App", " · 元のアプリ", " · app original"));
 
     public async Task RunAsync()
     {
@@ -153,7 +153,7 @@ public sealed class PhoneSession : IDisposable
         {
             var hello = await ReadMessageAsync(_cts.Token);
             if (hello is not { Type: Protocol.TypeHello } || hello.Value.Payload.Length < 8)
-                throw new IOException(L.T("handshake non valido", "invalid handshake", "握手无效", "握手無效", "無効なハンドシェイク"));
+                throw new IOException(L.T("handshake non valido", "invalid handshake", "握手无效", "握手無效", "無効なハンドシェイク", "início de conexão inválido"));
             var payload = hello.Value.Payload;
             DeviceId = BinaryPrimitives.ReadUInt64BigEndian(payload);
             IsMobilepad = payload.Length >= 11 && payload.AsSpan(8, 3).SequenceEqual(Protocol.ExtensionMagic);
@@ -198,6 +198,7 @@ public sealed class PhoneSession : IDisposable
             }
             await SendAsync(Protocol.Frame(Protocol.TypeHello, reply.ToArray()));
             _handshakeDone = true;
+            if (IsMobilepad) await SendAsync(Protocol.Frame(Protocol.TypeHostName, System.Text.Encoding.UTF8.GetBytes(Environment.MachineName)));
             // The pad may report LED/rumble before the reply is out: deliver it now.
             if (Interlocked.Exchange(ref _pendingFeedback, null) is { } pending) await SendAsync(pending);
             // A kept pad will not report its player LED again: tell the phone (no rumble).
@@ -215,7 +216,7 @@ public sealed class PhoneSession : IDisposable
         }
         catch (Exception e) when (e is not OutOfMemoryException)
         {
-            Log.Write(L.T($"Controller virtuale: {e.Message}", $"Virtual controller: {e.Message}", $"虚拟控制器：{e.Message}", $"虛擬控制器：{e.Message}", $"仮想コントローラー：{e.Message}"));
+            Log.Write(L.T($"Controller virtuale: {e.Message}", $"Virtual controller: {e.Message}", $"虚拟控制器：{e.Message}", $"虛擬控制器：{e.Message}", $"仮想コントローラー：{e.Message}", $"Controle virtual: {e.Message}"));
         }
         finally
         {
@@ -243,7 +244,7 @@ public sealed class PhoneSession : IDisposable
                 {
                     _stream.ReadExactly(header);
                     int length = BinaryPrimitives.ReadUInt16LittleEndian(header);
-                    if (length < Protocol.RxHeaderSize) throw new IOException(L.T($"pacchetto non valido ({length})", $"invalid packet ({length})", $"数据包无效（{length}）", $"封包無效（{length}）", $"無効なパケット（{length}）"));
+                    if (length < Protocol.RxHeaderSize) throw new IOException(L.T($"pacchetto non valido ({length})", $"invalid packet ({length})", $"数据包无效（{length}）", $"封包無效（{length}）", $"無効なパケット（{length}）", $"pacote inválido ({length})"));
                     var packet = new byte[length];
                     header.CopyTo(packet, 0);
                     _stream.ReadExactly(packet.AsSpan(2));
@@ -330,7 +331,7 @@ public sealed class PhoneSession : IDisposable
         if (message.Type == Protocol.TypeGoodbye)
         {
             _goodbye = true;
-            _endReason ??= L.T("il telefono ha chiuso la connessione", "the phone closed the connection", "手机关闭了连接", "手機關閉了連線", "電話が接続を閉じました");
+            _endReason ??= L.T("il telefono ha chiuso la connessione", "the phone closed the connection", "手机关闭了连接", "手機關閉了連線", "電話が接続を閉じました", "o celular encerrou a conexão");
             return;
         }
         if (message.Type == Protocol.TypeKeyboard && IsMobilepad)
@@ -389,8 +390,8 @@ public sealed class PhoneSession : IDisposable
         if (IsMobilepad && now - _lastMessageAt > DeadMs)
         {
             Log.Write(L.T($"Nessun segnale da {Describe()} da {DeadMs / 1000} s", $"No signal from {Describe()} for {DeadMs / 1000} s",
-                $"{DeadMs / 1000} 秒未收到 {Describe()} 的信号", $"{DeadMs / 1000} 秒未收到 {Describe()} 的訊號", $"{Describe()} から {DeadMs / 1000} 秒間信号がありません"));
-            End(L.T($"nessun segnale per {DeadMs / 1000} s", $"no signal for {DeadMs / 1000} s", $"{DeadMs / 1000} 秒无信号", $"{DeadMs / 1000} 秒無訊號", $"{DeadMs / 1000} 秒間信号なし")); // closes the socket: RunAsync ends and reports Closed
+                $"{DeadMs / 1000} 秒未收到 {Describe()} 的信号", $"{DeadMs / 1000} 秒未收到 {Describe()} 的訊號", $"{Describe()} から {DeadMs / 1000} 秒間信号がありません", $"Sem sinal de {Describe()} há {DeadMs / 1000} s"));
+            End(L.T($"nessun segnale per {DeadMs / 1000} s", $"no signal for {DeadMs / 1000} s", $"{DeadMs / 1000} 秒无信号", $"{DeadMs / 1000} 秒無訊號", $"{DeadMs / 1000} 秒間信号なし", $"sem sinal há {DeadMs / 1000} s")); // closes the socket: RunAsync ends and reports Closed
             return;
         }
         // Only Mobilepad phones are known to repeat their state; the original app keeps its old behaviour.
@@ -404,7 +405,7 @@ public sealed class PhoneSession : IDisposable
             }
             _keyboard.ReleaseAll();
             Log.Write(L.T($"Nessuno stato da {Describe()}: controller in posizione neutra", $"No state from {Describe()}: controller set to neutral",
-                $"未收到 {Describe()} 的状态：控制器已归中", $"未收到 {Describe()} 的狀態：控制器已歸中", $"{Describe()} から状態が届きません：コントローラーをニュートラルにしました"));
+                $"未收到 {Describe()} 的状态：控制器已归中", $"未收到 {Describe()} 的狀態：控制器已歸中", $"{Describe()} から状態が届きません：コントローラーをニュートラルにしました", $"Sem comandos de {Describe()}: controle posto em neutro"));
             Changed?.Invoke(this);
         }
         if (IsMobilepad && ++_ticks % (Protocol.HeartbeatMs / WatchTickMs) == 0)
@@ -428,6 +429,12 @@ public sealed class PhoneSession : IDisposable
         else _pendingFeedback = packet;
     }
 
+    /// <summary>Sends the list of programs again, after it changed on this side.</summary>
+    public void SendLaunchers()
+    {
+        if (IsMobilepad && _handshakeDone) _ = SendAsync(Protocol.Frame(Protocol.TypeLaunchList, Launchers.ListJson(Launchers.Load())));
+    }
+
     /// <summary>Asks the app to switch to a controller layout (a LayoutPreset name); other apps never get it.</summary>
     public void SendLayout(string name)
     {
@@ -448,7 +455,7 @@ public sealed class PhoneSession : IDisposable
         var lengthBytes = new byte[2];
         if (!await ReadExactlyAsync(lengthBytes, token)) return null;
         int length = BinaryPrimitives.ReadUInt16LittleEndian(lengthBytes);
-        if (length < Protocol.RxHeaderSize) throw new IOException(L.T($"pacchetto non valido ({length})", $"invalid packet ({length})", $"数据包无效（{length}）", $"封包無效（{length}）", $"無効なパケット（{length}）"));
+        if (length < Protocol.RxHeaderSize) throw new IOException(L.T($"pacchetto non valido ({length})", $"invalid packet ({length})", $"数据包无效（{length}）", $"封包無效（{length}）", $"無効なパケット（{length}）", $"pacote inválido ({length})"));
         var packet = new byte[length];
         lengthBytes.CopyTo(packet, 0);
         if (!await ReadExactlyAsync(packet.AsMemory(2), token)) return null;

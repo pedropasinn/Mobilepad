@@ -58,7 +58,7 @@ public sealed class LabForm : Form
     private readonly record struct Hit(Rectangle Rect, Action? Click, Action? DoubleClick, bool InContent);
     private readonly List<Hit> _hits = [];
 
-    private static string T(string it, string en, string zhs, string zht, string ja) => L.T(it, en, zhs, zht, ja);
+    private static string T(string it, string en, string zhs, string zht, string ja) => L.T(it, en, zhs, zht, ja, Lab.LabPortuguese.Find(en));
 
     public LabForm(CompanionServer server, AdbBridge adb)
     {

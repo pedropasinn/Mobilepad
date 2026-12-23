@@ -74,7 +74,7 @@ public sealed class PadParking : IDisposable
         if (expired is null) return;
         foreach (var pad in expired) DisposeQuietly(pad);
         Log.Write(L.T("Controller virtuale rimosso: il telefono non è tornato", "Virtual controller removed: the phone did not come back",
-            "虚拟控制器已移除：手机未重新连接", "虛擬控制器已移除：手機未重新連線", "仮想コントローラーを削除しました：電話が戻りませんでした"));
+            "虚拟控制器已移除：手机未重新连接", "虛擬控制器已移除：手機未重新連線", "仮想コントローラーを削除しました：電話が戻りませんでした", "Controle virtual removido: o celular não voltou"));
         Changed?.Invoke();
     }
 

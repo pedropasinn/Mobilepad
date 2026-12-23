@@ -63,7 +63,7 @@ public sealed class CompanionServer : IDisposable
         }
         catch (SocketException e)
         {
-            Log.Write(L.T($"Ricerca LAN non disponibile: {e.Message}", $"LAN search unavailable: {e.Message}", $"局域网搜索不可用：{e.Message}", $"區域網路搜尋無法使用：{e.Message}", $"LAN 検索は使えません：{e.Message}"));
+            Log.Write(L.T($"Ricerca LAN non disponibile: {e.Message}", $"LAN search unavailable: {e.Message}", $"局域网搜索不可用：{e.Message}", $"區域網路搜尋無法使用：{e.Message}", $"LAN 検索は使えません：{e.Message}", $"Busca na rede indisponível: {e.Message}"));
             return;
         }
         using (udp)
@@ -149,7 +149,7 @@ public sealed class CompanionServer : IDisposable
         $"The companion is already running on this computer (port {port}). In the app use \"Search\", or enter the address below.",
         $"伴侣程序已在这台电脑上运行（端口 {port}）。在应用中使用“搜索”，或输入下面的地址。",
         $"伴侶程式已在這台電腦上執行（連接埠 {port}）。在 App 中使用「搜尋」，或輸入下方的位址。",
-        $"コンパニオンはこのコンピューターですでに実行中です（ポート {port}）。アプリで「検索」を使うか、下のアドレスを入力してください。");
+        $"コンパニオンはこのコンピューターですでに実行中です（ポート {port}）。アプリで「検索」を使うか、下のアドレスを入力してください。", $"O companion já está aberto neste computador (porta {port}). No app, use \"Procurar\" ou digite o endereço abaixo.");
 
     /// <summary>
     /// Dual-stack when the system has IPv6, IPv4 only when it does not (IPv6 disabled in the kernel,
@@ -207,8 +207,8 @@ public sealed class CompanionServer : IDisposable
                 {
                     if (other == s || !other.IsIdentified || other.DeviceId != s.DeviceId || s.DeviceId == 0) continue;
                     Log.Write(L.T($"Sostituita la connessione precedente di {other.Describe()}", $"Replaced the previous connection of {other.Describe()}",
-                        $"已替换 {other.Describe()} 的旧连接", $"已取代 {other.Describe()} 的舊連線", $"{other.Describe()} の前の接続を置き換えました"));
-                    other.End(L.T("sostituita da una nuova connessione", "replaced by a new connection", "被新连接取代", "被新連線取代", "新しい接続に置き換えられました"));
+                        $"已替换 {other.Describe()} 的旧连接", $"已取代 {other.Describe()} 的舊連線", $"{other.Describe()} の前の接続を置き換えました", $"Conexão anterior de {other.Describe()} substituída"));
+                    other.End(L.T("sostituita da una nuova connessione", "replaced by a new connection", "被新连接取代", "被新連線取代", "新しい接続に置き換えられました", "substituída por uma nova conexão"));
                 }
             };
             session.Changed += _ => SessionsChanged?.Invoke();
@@ -218,10 +218,10 @@ public sealed class CompanionServer : IDisposable
             {
                 _sessions.TryRemove(s, out _);
                 Lab.LabLog.Link("down", s.IsUsb ? "usb" : "wifi");
-                Log.Write(L.T($"Disconnesso: {s.Describe()} ({s.EndReason})", $"Disconnected: {s.Describe()} ({s.EndReason})", $"已断开：{s.Describe()}（{s.EndReason}）", $"已中斷：{s.Describe()}（{s.EndReason}）", $"切断：{s.Describe()}（{s.EndReason}）"));
+                Log.Write(L.T($"Disconnesso: {s.Describe()} ({s.EndReason})", $"Disconnected: {s.Describe()} ({s.EndReason})", $"已断开：{s.Describe()}（{s.EndReason}）", $"已中斷：{s.Describe()}（{s.EndReason}）", $"切断：{s.Describe()}（{s.EndReason}）", $"Desconectado: {s.Describe()} ({s.EndReason})"));
                 SessionsChanged?.Invoke();
             };
-            Log.Write(L.T($"Connessione da {session.Remote}", $"Connection from {session.Remote}", $"来自 {session.Remote} 的连接", $"來自 {session.Remote} 的連線", $"{session.Remote} から接続"));
+            Log.Write(L.T($"Connessione da {session.Remote}", $"Connection from {session.Remote}", $"来自 {session.Remote} 的连接", $"來自 {session.Remote} 的連線", $"{session.Remote} から接続", $"Conexão de {session.Remote}"));
             Lab.LabLog.Link("up", session.IsUsb ? "usb" : "wifi");
             _ = session.RunAsync();
         }

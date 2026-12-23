@@ -42,6 +42,8 @@ public static class Protocol
     public const byte TypeHeartbeatEcho = 36;
     /// <summary>Phone → PC, empty: the user disconnected on purpose; the pad goes at once instead of waiting for a reconnection.</summary>
     public const byte TypeGoodbye = 37;
+    /// <summary>PC → phone, once after the reply: UTF-8 name of this computer (over the cable the phone cannot know it).</summary>
+    public const byte TypeHostName = 38;
 
     public const int HeartbeatMs = 500;
     /// <summary>Heartbeat flag: no state for <see cref="PhoneSession.StallMs"/>, the pad was set to neutral.</summary>

@@ -70,7 +70,7 @@ internal sealed class LabWindow : AC.Window
     /// <summary>False once the window has really closed (it only hides while a run is going on).</summary>
     public bool IsAlive { get; private set; } = true;
 
-    private static string T(string it, string en, string zhs, string zht, string ja) => L.T(it, en, zhs, zht, ja);
+    private static string T(string it, string en, string zhs, string zht, string ja) => L.T(it, en, zhs, zht, ja, Lab.LabPortuguese.Find(en));
 
     public LabWindow(CompanionServer server, AdbBridge adb)
     {

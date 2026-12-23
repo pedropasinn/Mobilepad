@@ -3,8 +3,8 @@ using System.Drawing;
 namespace Mobilepad.Companion.Gui;
 
 /// <summary>
-/// A live controller, like the controller setup screens of emulators: an Xbox-style shell where held
-/// buttons light up, sticks move in their wells and triggers fill. Drawn in a 1000 × 640 design space
+/// A live controller moulded like the one on the phone (violet shell, dark buttons set in sockets):
+/// held buttons sink and light up, sticks move in their wells and triggers fill. Drawn in a 1000 × 640 design space
 /// scaled into the given area; it shows what reaches the virtual pad, which is an Xbox 360 controller.
 /// </summary>
 internal static class ControllerPainter
@@ -14,8 +14,10 @@ internal static class ControllerPainter
 
     private static readonly Color GreenA = Color.FromArgb(0x5B, 0xD6, 0x6E), RedB = Color.FromArgb(0xF0, 0x5D, 0x5D),
         BlueX = Color.FromArgb(0x52, 0x94, 0xF7), YellowY = Color.FromArgb(0xF4, 0xC4, 0x3E);
-    private static readonly Color ShellTop = Color.FromArgb(0x2E, 0x26, 0x4A), ShellBottom = Color.FromArgb(0x16, 0x11, 0x28);
-    private static readonly Color Part = Color.FromArgb(0x1E, 0x18, 0x33), PartEdge = Color.FromArgb(60, 255, 255, 255);
+    // The phone's violet skin (Theme.kt).
+    private static readonly Color ShellTop = Color.FromArgb(0x7B, 0x3F, 0xF2), ShellBottom = Color.FromArgb(0x54, 0x19, 0xC2),
+        ButtonTop = Color.FromArgb(0x3B, 0x38, 0x43), ButtonBottom = Color.FromArgb(0x0E, 0x0D, 0x12), ButtonHeld = Color.FromArgb(0x4A, 0x45, 0x58),
+        Ink = Color.FromArgb(0xC6, 0xBE, 0xE4), Glow = Color.FromArgb(0xD9, 0xC8, 0xFF), Socket = Color.FromArgb(0x22, 0x0A, 0x52);
 
     // Left half of the shell from the top centre to the bottom centre: (control 1, control 2, end) per curve.
     private static readonly (PointF C1, PointF C2, PointF End)[] HalfShell =
@@ -38,11 +40,11 @@ internal static class ControllerPainter
         var b = live ? s.Buttons : (ushort)0;
 
         // Triggers above the bumpers: tabs that fill from the bottom with the pull.
-        Trigger(g, R(190, 6, 170, 56), "LT", live ? s.LeftTrigger : (byte)0, k, F(15));
-        Trigger(g, R(640, 6, 170, 56), "RT", live ? s.RightTrigger : (byte)0, k, F(15));
+        Trigger(g, R(190, 12, 170, 56), "LT", live ? s.LeftTrigger : (byte)0, k, F(15));
+        Trigger(g, R(640, 12, 170, 56), "RT", live ? s.RightTrigger : (byte)0, k, F(15));
         // Bumpers resting on the shoulders.
-        Bumper(g, R(160, 76, 230, 40), "LB", (b & LB) != 0, k, F(15));
-        Bumper(g, R(610, 76, 230, 40), "RB", (b & RB) != 0, k, F(15));
+        Bumper(g, R(160, 80, 230, 50), "LB", (b & LB) != 0, k, F(15));
+        Bumper(g, R(610, 80, 230, 50), "RB", (b & RB) != 0, k, F(15));
 
         // Shell: one smooth outline, mirrored.
         using (var shell = new GraphicsPath())
@@ -64,8 +66,8 @@ internal static class ControllerPainter
             shell.CloseFigure();
             using var fill = new LinearGradientBrush(R(0, 110, 1000, 530), ShellTop, ShellBottom, 90f);
             g.FillPath(fill, shell);
-            using var edge = new LinearGradientBrush(R(0, 110, 1000, 530), Color.FromArgb(90, 255, 255, 255), Color.FromArgb(18, 255, 255, 255), 90f);
-            using var pen = new Pen(edge, Math.Max(1, 2 * k));
+            using var edge = new LinearGradientBrush(R(0, 110, 1000, 530), Color.FromArgb(150, 255, 255, 255), Color.FromArgb(30, 255, 255, 255), 90f);
+            using var pen = new Pen(edge, Math.Max(1, 2.5f * k));
             g.DrawPath(pen, shell);
         }
 
@@ -78,212 +80,190 @@ internal static class ControllerPainter
         Face(g, P(670, 268), k, "X", (b & X) != 0, BlueX, F(24));
         Face(g, P(726, 212), k, "Y", (b & Y) != 0, YellowY, F(24));
 
-        Small(g, P(436, 262), k, (b & Back) != 0, "Back", F(12, Weight.Regular), menu: false);
-        Small(g, P(564, 262), k, (b & Start) != 0, "Start", F(12, Weight.Regular), menu: true);
+        Small(g, P(436, 262), k, (b & Back) != 0, menu: false);
+        Small(g, P(564, 262), k, (b & Start) != 0, menu: true);
         GuideButton(g, P(500, 196), k, (b & Guide) != 0);
+    }
+
+    // ------------------------------------------------------------------ mouldings
+
+    private const TextFormatFlags Centred = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine;
+
+    private static GraphicsPath Circle(PointF c, float radius)
+    {
+        var path = new GraphicsPath();
+        path.AddEllipse(c.X - radius, c.Y - radius, radius * 2, radius * 2);
+        return path;
+    }
+
+    private static LinearGradientBrush Vertical(RectangleF r, Color top, Color bottom) =>
+        new(new RectangleF(r.X, r.Y - 1, r.Width, r.Height + 2), top, bottom, 90f);
+
+    private static void Outline(Graphics g, GraphicsPath path, Color color, float width)
+    {
+        using var pen = new Pen(color, width) { LineJoin = LineJoin.Round };
+        g.DrawPath(pen, path);
+    }
+
+    /// <summary>A button in its socket: raised and lit from above, or sunk with light spilling out around it.</summary>
+    private static void Moulded(Graphics g, GraphicsPath path, RectangleF r, bool held, Color light, float k)
+    {
+        if (held)
+            foreach (var (width, alpha) in new[] { (30f, 26), (20f, 44), (11f, 90) })
+                Outline(g, path, Color.FromArgb(alpha, light), width * k);
+        Outline(g, path, held ? light : Socket, 7 * k);
+        using (var fill = Vertical(r, held ? ButtonBottom : ButtonTop, held ? ButtonHeld : ButtonBottom))
+            g.FillPath(fill, path);
+        using var edge = Vertical(r, Color.FromArgb(held ? 20 : 110, 255, 255, 255), Color.FromArgb(14, 255, 255, 255));
+        using var pen = new Pen(edge, Math.Max(1, 1.6f * k));
+        g.DrawPath(pen, path);
     }
 
     private static void Trigger(Graphics g, RectangleF r, string label, byte value, float k, Font font)
     {
         float radius = 16 * k;
-        using (var path = Draw.Rounded(r, radius))
-        {
-            using var fill = new SolidBrush(Part);
-            g.FillPath(fill, path);
-        }
+        using var path = Draw.Rounded(r, radius);
+        Moulded(g, path, r, false, Glow, k);
         float h = r.Height * value / 255f;
         if (h > 1)
         {
-            using var level = Draw.Rounded(new RectangleF(r.X, r.Bottom - Math.Max(h, 2 * radius), r.Width, Math.Max(h, 2 * radius)), radius);
-            using var brush = new LinearGradientBrush(new RectangleF(r.X, r.Y - 1, r.Width, r.Height + 2), Palette.PrimaryTop, Palette.PrimaryBottom, 90f);
+            using var brush = Vertical(r, Palette.AccentLight, Palette.PrimaryBottom);
             using (g.Clip(Rectangle.Round(new RectangleF(r.X, r.Bottom - h, r.Width, h + 1))))
-                g.FillPath(brush, level);
+                g.FillPath(brush, path);
+            Outline(g, path, Color.FromArgb(60 + value * 180 / 255, Glow), 3 * k);
         }
-        using (var outline = Draw.Rounded(r, radius))
-        using (var pen = new Pen(PartEdge, 1.2f))
-            g.DrawPath(pen, outline);
-        Draw.Text(g, value > 0 ? $"{label}  {value * 100 / 255}%" : label, font, Rectangle.Round(r), value > 0 ? Color.White : Palette.Muted,
-            TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
+        Draw.Text(g, value > 0 ? $"{label}  {value * 100 / 255}%" : label, font, Rectangle.Round(r), value > 0 ? Color.White : Ink, Centred);
     }
 
     private static void Bumper(Graphics g, RectangleF r, string label, bool pressed, float k, Font font)
     {
         using var path = Draw.Rounded(r, r.Height / 2);
-        if (pressed)
-        {
-            using var fill = new LinearGradientBrush(new RectangleF(r.X, r.Y - 1, r.Width, r.Height + 2), Palette.PrimaryTop, Palette.PrimaryBottom, 90f);
-            g.FillPath(fill, path);
-        }
-        else
-        {
-            using var fill = new SolidBrush(Part);
-            g.FillPath(fill, path);
-        }
-        using (var pen = new Pen(pressed ? Color.FromArgb(130, 255, 255, 255) : PartEdge, 1.2f))
-            g.DrawPath(pen, path);
-        Draw.Text(g, label, font, Rectangle.Round(r), pressed ? Color.White : Palette.Muted,
-            TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
+        Moulded(g, path, r, pressed, Glow, k);
+        // The shell overlaps the lower edge of the bumper.
+        Draw.Text(g, label, font, Rectangle.Round(new RectangleF(r.X, r.Y, r.Width, r.Height * 0.72f)), pressed ? Glow : Ink, Centred);
     }
 
-    /// <summary>Recessed well with the thumb where the stick points; clicking (L3/R3) lights the thumb.</summary>
+    /// <summary>Recessed well with the thumb where the stick points; its wall lights up on that side, and L3/R3 light the thumb.</summary>
     private static void Stick(Graphics g, PointF c, float k, short x, short y, bool clicked, string label, Font font)
     {
-        float well = 66 * k, thumb = 36 * k, travel = well - thumb * 0.7f;
-        using (var brush = new LinearGradientBrush(new RectangleF(c.X - well, c.Y - well - 1, well * 2, well * 2 + 2),
-                   Color.FromArgb(0x0B, 0x08, 0x16), Color.FromArgb(0x1A, 0x14, 0x2C), 90f))
-            g.FillEllipse(brush, c.X - well, c.Y - well, well * 2, well * 2);
-        using (var rim = new GraphicsPath())
+        float well = 68 * k, thumb = 36 * k, travel = well - thumb * 0.95f;
+        using (var bowl = Circle(c, well))
         {
-            rim.AddEllipse(c.X - well, c.Y - well, well * 2, well * 2);
-            using var pen = new Pen(Color.FromArgb(50, 255, 255, 255), 1.2f);
-            g.DrawPath(pen, rim);
+            using (var fill = Vertical(new RectangleF(c.X - well, c.Y - well, well * 2, well * 2), Color.FromArgb(0x24, 0x0C, 0x58), Color.FromArgb(0x46, 0x1A, 0x9E)))
+                g.FillPath(fill, bowl);
+            Outline(g, bowl, Color.FromArgb(150, Socket), 4 * k);
+            Outline(g, bowl, Color.FromArgb(50, 255, 255, 255), Math.Max(1, 1.4f * k));
         }
         // XInput Y points up; the screen's points down. Square-ish ranges are kept inside the round well.
         float dx = x / 32768f, dy = -y / 32768f;
         float len = MathF.Sqrt(dx * dx + dy * dy);
-        if (len > 1) { dx /= len; dy /= len; }
+        if (len > 1) { dx /= len; dy /= len; len = 1; }
+        if (len > 0.08f)
+        {
+            float angle = MathF.Atan2(dy, dx), r = well + 5 * k;
+            var arc = new PointF[13];
+            for (int i = 0; i < arc.Length; i++)
+            {
+                float a = angle + (i - 6) * 0.09f;
+                arc[i] = new PointF(c.X + r * MathF.Cos(a), c.Y + r * MathF.Sin(a));
+            }
+            using var pen = new Pen(Color.FromArgb((int)(60 + 195 * len), Glow), 5 * k) { LineJoin = LineJoin.Round };
+            g.DrawLines(pen, arc);
+        }
         var t = new PointF(c.X + dx * travel, c.Y + dy * travel);
-        if (len > 0.02f)
+        g.Glow(new PointF(t.X, t.Y + 7 * k), thumb * 1.35f, Color.FromArgb(0x10, 0x03, 0x2C), 230);
+        using var cap = Circle(t, thumb);
+        Moulded(g, cap, new RectangleF(t.X - thumb, t.Y - thumb, thumb * 2, thumb * 2), clicked, Glow, k * 0.6f);
+        float inner = thumb * 0.74f;
+        using (var dish = Circle(t, inner))
         {
-            using var trail = new Pen(Color.FromArgb(150, Palette.AccentLight), Math.Max(1.5f, 3 * k));
-            g.DrawLine(trail, c.X, c.Y, t.X, t.Y);
+            using (var fill = Vertical(new RectangleF(t.X - inner, t.Y - inner, inner * 2, inner * 2), ButtonBottom, ButtonTop))
+                g.FillPath(fill, dish);
+            Outline(g, dish, Color.FromArgb(30, 255, 255, 255), 1);
         }
-        using (var shadow = new SolidBrush(Color.FromArgb(90, 0, 0, 0)))
-            g.FillEllipse(shadow, t.X - thumb, t.Y - thumb + 4 * k, thumb * 2, thumb * 2);
-        using (var cap = new LinearGradientBrush(new RectangleF(t.X - thumb, t.Y - thumb - 1, thumb * 2, thumb * 2 + 2),
-                   clicked ? Palette.PrimaryTop : Color.FromArgb(0x4C, 0x43, 0x6A), clicked ? Palette.PrimaryBottom : Color.FromArgb(0x2B, 0x24, 0x44), 90f))
-            g.FillEllipse(cap, t.X - thumb, t.Y - thumb, thumb * 2, thumb * 2);
-        float inner = thumb * 0.62f;
-        using (var dish = new SolidBrush(Color.FromArgb(clicked ? 40 : 60, 0, 0, 0)))
-            g.FillEllipse(dish, t.X - inner, t.Y - inner, inner * 2, inner * 2);
-        using (var ring = new GraphicsPath())
-        {
-            ring.AddEllipse(t.X - thumb, t.Y - thumb, thumb * 2, thumb * 2);
-            using var pen = new Pen(Color.FromArgb(clicked ? 150 : 70, 255, 255, 255), 1.2f);
-            g.DrawPath(pen, ring);
-        }
-        Draw.Text(g, label, font, Rectangle.Round(new RectangleF(t.X - thumb, t.Y - thumb, thumb * 2, thumb * 2)),
-            clicked ? Color.White : Palette.Faint, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
+        if (clicked) Draw.Text(g, label, font, Rectangle.Round(new RectangleF(t.X - thumb, t.Y - thumb, thumb * 2, thumb * 2)), Glow, Centred);
     }
 
-    /// <summary>One-piece cross; a held direction lights its arm.</summary>
+    /// <summary>One-piece cross; a held direction sinks and lights its arm.</summary>
     private static void DPad(Graphics g, PointF c, float k, ushort b)
     {
-        float w = 40 * k, l = 62 * k, r = 8 * k;
-        using (var cross = new GraphicsPath())
-        {
-            cross.AddLines(
-            [
-                new(c.X - w / 2, c.Y - l), new(c.X + w / 2, c.Y - l), new(c.X + w / 2, c.Y - w / 2), new(c.X + l, c.Y - w / 2),
-                new(c.X + l, c.Y + w / 2), new(c.X + w / 2, c.Y + w / 2), new(c.X + w / 2, c.Y + l), new(c.X - w / 2, c.Y + l),
-                new(c.X - w / 2, c.Y + w / 2), new(c.X - l, c.Y + w / 2), new(c.X - l, c.Y - w / 2), new(c.X - w / 2, c.Y - w / 2),
-            ]);
-            cross.CloseFigure();
-            using var fill = new SolidBrush(Part);
+        float w = 40 * k, l = 62 * k;
+        using var cross = new GraphicsPath();
+        cross.AddLines(
+        [
+            new(c.X - w / 2, c.Y - l), new(c.X + w / 2, c.Y - l), new(c.X + w / 2, c.Y - w / 2), new(c.X + l, c.Y - w / 2),
+            new(c.X + l, c.Y + w / 2), new(c.X + w / 2, c.Y + w / 2), new(c.X + w / 2, c.Y + l), new(c.X - w / 2, c.Y + l),
+            new(c.X - w / 2, c.Y + w / 2), new(c.X - l, c.Y + w / 2), new(c.X - l, c.Y - w / 2), new(c.X - w / 2, c.Y - w / 2),
+        ]);
+        cross.CloseFigure();
+        Outline(g, cross, Socket, 9 * k);
+        using (var fill = Vertical(new RectangleF(c.X - l, c.Y - l, l * 2, l * 2), ButtonTop, ButtonBottom))
             g.FillPath(fill, cross);
-            using var pen = new Pen(PartEdge, 1.2f) { LineJoin = LineJoin.Round };
-            g.DrawPath(pen, cross);
-        }
-        void Arm(RectangleF rect, bool on, PointF a, PointF bb, PointF cc)
+        void Arm(bool on, float ux, float uy)
         {
             if (on)
             {
-                using var path = Draw.Rounded(rect, r);
-                using var fill = new LinearGradientBrush(new RectangleF(rect.X, rect.Y - 1, rect.Width, rect.Height + 2), Palette.PrimaryTop, Palette.PrimaryBottom, 90f);
-                g.FillPath(fill, path);
+                // From the hub to the tip of the arm that points along (ux, uy).
+                float x1 = ux > 0 ? c.X + w / 2 : ux < 0 ? c.X - l : c.X - w / 2, x2 = ux > 0 ? c.X + l : ux < 0 ? c.X - w / 2 : c.X + w / 2;
+                float y1 = uy > 0 ? c.Y + w / 2 : uy < 0 ? c.Y - l : c.Y - w / 2, y2 = uy > 0 ? c.Y + l : uy < 0 ? c.Y - w / 2 : c.Y + w / 2;
+                using var path = Draw.Rounded(RectangleF.FromLTRB(x1, y1, x2, y2), 5 * k);
+                Moulded(g, path, RectangleF.FromLTRB(x1, y1, x2, y2), true, Glow, k * 0.8f);
             }
+            float tip = l - 9 * k, half = 8 * k, depth = 11 * k;
             using var arrow = new GraphicsPath();
-            arrow.AddLines([a, bb, cc]);
+            arrow.AddLines(
+            [
+                new(c.X + ux * tip, c.Y + uy * tip),
+                new(c.X + ux * (tip - depth) - uy * half, c.Y + uy * (tip - depth) + ux * half),
+                new(c.X + ux * (tip - depth) + uy * half, c.Y + uy * (tip - depth) - ux * half),
+            ]);
             arrow.CloseFigure();
-            using var brush = new SolidBrush(on ? Color.White : Palette.Faint);
+            using var brush = new SolidBrush(on ? Glow : Ink);
             g.FillPath(brush, arrow);
         }
-        float a = 9 * k, tip = l - 16 * k;
-        Arm(new RectangleF(c.X - w / 2, c.Y - l, w, l - w / 2 + r), (b & Up) != 0, new(c.X, c.Y - tip - a), new(c.X - a, c.Y - tip + a * 0.4f), new(c.X + a, c.Y - tip + a * 0.4f));
-        Arm(new RectangleF(c.X - w / 2, c.Y + w / 2 - r, w, l - w / 2 + r), (b & Down) != 0, new(c.X, c.Y + tip + a), new(c.X - a, c.Y + tip - a * 0.4f), new(c.X + a, c.Y + tip - a * 0.4f));
-        Arm(new RectangleF(c.X - l, c.Y - w / 2, l - w / 2 + r, w), (b & Left) != 0, new(c.X - tip - a, c.Y), new(c.X - tip + a * 0.4f, c.Y - a), new(c.X - tip + a * 0.4f, c.Y + a));
-        Arm(new RectangleF(c.X + w / 2 - r, c.Y - w / 2, l - w / 2 + r, w), (b & Right) != 0, new(c.X + tip + a, c.Y), new(c.X + tip - a * 0.4f, c.Y - a), new(c.X + tip - a * 0.4f, c.Y + a));
+        Outline(g, cross, Color.FromArgb(48, 255, 255, 255), Math.Max(1, 1.4f * k));
+        Arm((b & Up) != 0, 0, -1);
+        Arm((b & Down) != 0, 0, 1);
+        Arm((b & Left) != 0, -1, 0);
+        Arm((b & Right) != 0, 1, 0);
+        using var hub = Circle(c, 11 * k);
+        using var dish = new SolidBrush(ButtonBottom);
+        g.FillPath(dish, hub);
     }
 
-    /// <summary>Dark button with a coloured letter; held, it fills with its colour and glows.</summary>
+    /// <summary>Dark button with a coloured letter; held, it lights its socket in its own colour.</summary>
     private static void Face(Graphics g, PointF c, float k, string label, bool pressed, Color color, Font font)
     {
         float radius = 27 * k;
-        if (pressed)
-        {
-            using var halo = new SolidBrush(Color.FromArgb(70, color));
-            g.FillEllipse(halo, c.X - radius * 1.45f, c.Y - radius * 1.45f, radius * 2.9f, radius * 2.9f);
-            using var fill = new LinearGradientBrush(new RectangleF(c.X - radius, c.Y - radius - 1, radius * 2, radius * 2 + 2), ControlPaint.Light(color, 0.25f), color, 90f);
-            g.FillEllipse(fill, c.X - radius, c.Y - radius, radius * 2, radius * 2);
-        }
-        else
-        {
-            using var shadow = new SolidBrush(Color.FromArgb(90, 0, 0, 0));
-            g.FillEllipse(shadow, c.X - radius, c.Y - radius + 3 * k, radius * 2, radius * 2);
-            using var fill = new LinearGradientBrush(new RectangleF(c.X - radius, c.Y - radius - 1, radius * 2, radius * 2 + 2),
-                Color.FromArgb(0x33, 0x2B, 0x4E), Color.FromArgb(0x1C, 0x16, 0x30), 90f);
-            g.FillEllipse(fill, c.X - radius, c.Y - radius, radius * 2, radius * 2);
-        }
-        using (var ring = new GraphicsPath())
-        {
-            ring.AddEllipse(c.X - radius, c.Y - radius, radius * 2, radius * 2);
-            using var pen = new Pen(pressed ? Color.FromArgb(160, 255, 255, 255) : Color.FromArgb(55, 255, 255, 255), 1.2f);
-            g.DrawPath(pen, ring);
-        }
-        Draw.Text(g, label, font, Rectangle.Round(new RectangleF(c.X - radius, c.Y - radius, radius * 2, radius * 2)),
-            pressed ? Color.White : color, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
+        var r = new RectangleF(c.X - radius, c.Y - radius, radius * 2, radius * 2);
+        using var path = Circle(c, radius);
+        Moulded(g, path, r, pressed, color, k);
+        Draw.Text(g, label, font, Rectangle.Round(r), pressed ? Color.White : color, Centred);
     }
 
     /// <summary>Back and Start: small round keys with the View (two windows) and Menu (three lines) marks.</summary>
-    private static void Small(Graphics g, PointF c, float k, bool pressed, string label, Font font, bool menu)
+    private static void Small(Graphics g, PointF c, float k, bool pressed, bool menu)
     {
-        float radius = 16 * k;
-        using (var fill = pressed
-                   ? new LinearGradientBrush(new RectangleF(c.X - radius, c.Y - radius - 1, radius * 2, radius * 2 + 2), Palette.PrimaryTop, Palette.PrimaryBottom, 90f)
-                   : (Brush)new SolidBrush(Part))
-            g.FillEllipse(fill, c.X - radius, c.Y - radius, radius * 2, radius * 2);
-        using (var ring = new GraphicsPath())
+        float radius = 17 * k;
+        using (var path = Circle(c, radius))
+            Moulded(g, path, new RectangleF(c.X - radius, c.Y - radius, radius * 2, radius * 2), pressed, Glow, k * 0.8f);
+        using var pen = new Pen(pressed ? Glow : Ink, Math.Max(1, 1.8f * k));
+        if (menu)
         {
-            ring.AddEllipse(c.X - radius, c.Y - radius, radius * 2, radius * 2);
-            using var pen = new Pen(PartEdge, 1.2f);
-            g.DrawPath(pen, ring);
+            for (int i = -1; i <= 1; i++) g.DrawLine(pen, c.X - 6 * k, c.Y + i * 4.5f * k, c.X + 6 * k, c.Y + i * 4.5f * k);
+            return;
         }
-        var mark = pressed ? Color.White : Palette.Muted;
-        using (var pen = new Pen(mark, Math.Max(1, 1.6f * k)))
-        {
-            if (menu)
-            {
-                for (int i = -1; i <= 1; i++) g.DrawLine(pen, c.X - 6 * k, c.Y + i * 4.5f * k, c.X + 6 * k, c.Y + i * 4.5f * k);
-            }
-            else
-            {
-                using var back = Draw.Rounded(new RectangleF(c.X - 6 * k, c.Y - 6 * k, 8 * k, 8 * k), 1.5f * k);
-                using var front = Draw.Rounded(new RectangleF(c.X - 2 * k, c.Y - 2 * k, 8 * k, 8 * k), 1.5f * k);
-                g.DrawPath(pen, back);
-                g.DrawPath(pen, front);
-            }
-        }
-        Draw.Text(g, label, font, Rectangle.Round(new RectangleF(c.X - 40 * k, c.Y + radius + 4 * k, 80 * k, 20 * k)), Palette.Faint,
-            TextFormatFlags.HorizontalCenter | TextFormatFlags.SingleLine);
+        using var back = Draw.Rounded(new RectangleF(c.X - 6 * k, c.Y - 6 * k, 8 * k, 8 * k), 1.5f * k);
+        using var front = Draw.Rounded(new RectangleF(c.X - 2 * k, c.Y - 2 * k, 8 * k, 8 * k), 1.5f * k);
+        g.DrawPath(pen, back);
+        g.DrawPath(pen, front);
     }
 
     private static void GuideButton(Graphics g, PointF c, float k, bool pressed)
     {
         float radius = 30 * k;
-        if (pressed)
-        {
-            using var halo = new SolidBrush(Color.FromArgb(70, Palette.Accent));
-            g.FillEllipse(halo, c.X - radius * 1.4f, c.Y - radius * 1.4f, radius * 2.8f, radius * 2.8f);
-        }
-        using (var fill = new LinearGradientBrush(new RectangleF(c.X - radius, c.Y - radius - 1, radius * 2, radius * 2 + 2),
-                   pressed ? Palette.PrimaryTop : Color.FromArgb(0x33, 0x2B, 0x4E), pressed ? Palette.PrimaryBottom : Color.FromArgb(0x1C, 0x16, 0x30), 90f))
-            g.FillEllipse(fill, c.X - radius, c.Y - radius, radius * 2, radius * 2);
-        using (var ring = new GraphicsPath())
-        {
-            ring.AddEllipse(c.X - radius, c.Y - radius, radius * 2, radius * 2);
-            using var pen = new Pen(pressed ? Color.FromArgb(160, 255, 255, 255) : Color.FromArgb(70, Palette.AccentLight), 1.5f);
-            g.DrawPath(pen, ring);
-        }
-        Icons.Draw(g, Glyph.Game, new RectangleF(c.X - 17 * k, c.Y - 17 * k, 34 * k, 34 * k), pressed ? Color.White : Palette.AccentLight);
+        using (var path = Circle(c, radius))
+            Moulded(g, path, new RectangleF(c.X - radius, c.Y - radius, radius * 2, radius * 2), pressed, Glow, k);
+        Icons.Draw(g, Glyph.Game, new RectangleF(c.X - 17 * k, c.Y - 17 * k, 34 * k, 34 * k), pressed ? Glow : Palette.AccentLight);
     }
 }

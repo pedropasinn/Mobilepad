@@ -53,6 +53,8 @@ internal static class Glyph
     public const string Refresh = "refresh";
     public const string Lab = "lab";
     public const string Help = "help";
+    public const string Add = "add";
+    public const string Language = "language";
 }
 
 internal static class Fonts
@@ -192,6 +194,25 @@ internal static class Icons
                 Lines(P(8, 3), P(16, 3));
                 Lines(P(6.5f, 15), P(17.5f, 15));
                 break;
+            case Glyph.Add:
+                Lines(P(12, 5), P(12, 19));
+                Lines(P(5, 12), P(19, 12));
+                break;
+            case Glyph.Language: // globe
+            {
+                foreach (var width in new[] { 9.5f, 4.2f })
+                {
+                    var ring = new List<PointF>();
+                    for (int i = 0; i <= 32; i++)
+                    {
+                        double a = Math.PI * i / 16;
+                        ring.Add(P(12 + width * (float)Math.Cos(a), 12 + 9.5f * (float)Math.Sin(a)));
+                    }
+                    Lines([.. ring]);
+                }
+                Lines(P(2.8f, 12), P(21.2f, 12));
+                break;
+            }
             case Glyph.Help: // question mark in a circle
             {
                 var ring = new List<PointF>();

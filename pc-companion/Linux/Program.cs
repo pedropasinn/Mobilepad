@@ -44,18 +44,18 @@ internal static class Program
 
     private static string Usage() => string.Join("\n",
         $"Mobilepad Companion {typeof(Program).Assembly.GetName().Version?.ToString(3)} · Linux",
-        $"  {Executable}              " + L.T("finestra (terminale se non c'è un display)", "window (terminal when there is no display)", "窗口（没有显示器时使用终端）", "視窗（沒有顯示器時使用終端機）", "ウィンドウ（ディスプレイがなければターミナル）"),
-        $"  {Executable} --terminal   " + L.T("senza finestra: codice QR e registro nel terminale", "no window: QR code and log in the terminal", "无窗口：在终端中显示二维码和日志", "無視窗：在終端機中顯示 QR 碼和記錄", "ウィンドウなし：QR コードとログをターミナルに表示"),
-        $"  {Executable} --doctor     " + L.T("controlla telefoni, cavo, controller e posti dei giocatori", "check phones, cable, controllers and player slots", "检查手机、数据线、控制器和玩家位置", "檢查手機、傳輸線、控制器和玩家位置", "電話、ケーブル、コントローラー、プレイヤースロットを確認"),
-        $"  {Executable} --reconnect-hold <s>  " + L.T($"quanto aspetta un telefono caduto (predefinito {CompanionServer.ReconnectHoldSeconds} s)", $"how long a dropped phone's controller waits for it (default {CompanionServer.ReconnectHoldSeconds} s)", $"掉线手机的控制器等待时间（默认 {CompanionServer.ReconnectHoldSeconds} 秒）", $"斷線手機的控制器等待時間（預設 {CompanionServer.ReconnectHoldSeconds} 秒）", $"切断された電話のコントローラーを待つ時間（既定 {CompanionServer.ReconnectHoldSeconds} 秒）"),
-        $"  {Executable} --guide      " + L.T("stampa la guida alla configurazione", "print the setup guide", "输出设置指南", "輸出設定指南", "セットアップ ガイドを表示"),
+        $"  {Executable}              " + L.T("finestra (terminale se non c'è un display)", "window (terminal when there is no display)", "窗口（没有显示器时使用终端）", "視窗（沒有顯示器時使用終端機）", "ウィンドウ（ディスプレイがなければターミナル）", "janela (terminal quando não há tela)"),
+        $"  {Executable} --terminal   " + L.T("senza finestra: codice QR e registro nel terminale", "no window: QR code and log in the terminal", "无窗口：在终端中显示二维码和日志", "無視窗：在終端機中顯示 QR 碼和記錄", "ウィンドウなし：QR コードとログをターミナルに表示", "sem janela: código QR e registro no terminal"),
+        $"  {Executable} --doctor     " + L.T("controlla telefoni, cavo, controller e posti dei giocatori", "check phones, cable, controllers and player slots", "检查手机、数据线、控制器和玩家位置", "檢查手機、傳輸線、控制器和玩家位置", "電話、ケーブル、コントローラー、プレイヤースロットを確認", "confere celulares, cabo, controles e lugares dos jogadores"),
+        $"  {Executable} --reconnect-hold <s>  " + L.T($"quanto aspetta un telefono caduto (predefinito {CompanionServer.ReconnectHoldSeconds} s)", $"how long a dropped phone's controller waits for it (default {CompanionServer.ReconnectHoldSeconds} s)", $"掉线手机的控制器等待时间（默认 {CompanionServer.ReconnectHoldSeconds} 秒）", $"斷線手機的控制器等待時間（預設 {CompanionServer.ReconnectHoldSeconds} 秒）", $"切断された電話のコントローラーを待つ時間（既定 {CompanionServer.ReconnectHoldSeconds} 秒）", $"quanto o controle espera um celular que caiu (padrão {CompanionServer.ReconnectHoldSeconds} s)"),
+        $"  {Executable} --guide      " + L.T("stampa la guida alla configurazione", "print the setup guide", "输出设置指南", "輸出設定指南", "セットアップ ガイドを表示", "mostra o guia de configuração"),
         SetupGuide.TerminalHint(Executable));
 
     private static string AccessHelp() => string.Join("\n",
-        L.T("Per dare accesso a uinput:", "To give access to uinput:", "授予 uinput 访问权限：", "授予 uinput 存取權限：", "uinput へのアクセスを許可するには："),
+        L.T("Per dare accesso a uinput:", "To give access to uinput:", "授予 uinput 访问权限：", "授予 uinput 存取權限：", "uinput へのアクセスを許可するには：", "Para dar acesso ao uinput:"),
         "  sudo modprobe uinput",
         "  sudo cp 70-mobilepad-uinput.rules /etc/udev/rules.d/ && sudo udevadm control --reload && sudo udevadm trigger",
-        L.T("  sudo usermod -aG input $USER   (poi esci e rientra)", "  sudo usermod -aG input $USER   (then log out and back in)", "  sudo usermod -aG input $USER   （然后注销并重新登录）", "  sudo usermod -aG input $USER   （然後登出並重新登入）", "  sudo usermod -aG input $USER   （その後ログアウトして再ログイン）"));
+        L.T("  sudo usermod -aG input $USER   (poi esci e rientra)", "  sudo usermod -aG input $USER   (then log out and back in)", "  sudo usermod -aG input $USER   （然后注销并重新登录）", "  sudo usermod -aG input $USER   （然後登出並重新登入）", "  sudo usermod -aG input $USER   （その後ログアウトして再ログイン）", "  sudo usermod -aG input $USER   (depois saia da sessão e entre de novo)"));
 
     private static AppBuilder Builder() => AppBuilder.Configure<App>()
         .UsePlatformDetect()
@@ -73,7 +73,14 @@ internal static class Program
         }
         using var server = NewServer(args);
         using var adb = new AdbBridge(server.Port, () => server.Sessions.Any(s => s.IsUsb));
-        App.CreateMainWindow = () => new CompanionWindow(server, adb, args);
+        // The arguments (scripted Lab runs) are for the first window, not for one built again later.
+        string[]? first = args;
+        App.CreateMainWindow = () =>
+        {
+            var window = new CompanionWindow(server, adb, first);
+            first = null;
+            return window;
+        };
         return Builder().StartWithClassicDesktopLifetime(args);
     }
 
@@ -127,17 +134,17 @@ internal static class Program
         Console.WriteLine();
         using (var qr = QRCodeGenerator.GenerateQrCode(url, QRCodeGenerator.ECCLevel.M))
             Console.WriteLine(new AsciiQRCode(qr).GetGraphicSmall());
-        Console.WriteLine(Paint(Accent, "Wi‑Fi ") + L.T("Nell'app: \"Scansiona QR\", \"Cerca\" oppure inserisci ", "In the app: \"Scan QR\", \"Search\" or enter ", "在应用中：“扫描二维码”、“搜索”或输入 ", "在 App 中：「掃描 QR 碼」、「搜尋」或輸入 ", "アプリで「QR を読み取る」「検索」、または入力 ") +
+        Console.WriteLine(Paint(Accent, "Wi‑Fi ") + L.T("Nell'app: \"Scansiona QR\", \"Cerca\" oppure inserisci ", "In the app: \"Scan QR\", \"Search\" or enter ", "在应用中：“扫描二维码”、“搜索”或输入 ", "在 App 中：「掃描 QR 碼」、「搜尋」或輸入 ", "アプリで「QR を読み取る」「検索」、または入力 ", "No app: \"Escanear QR\", \"Procurar\" ou digite ") +
                           string.Join(" / ", addresses.Select(a => Paint(Bold, $"{a}:{server.Port}"))));
         Console.WriteLine(Paint(Accent, "USB   ") + adb.Status);
         Console.WriteLine(Paint(Dim, SetupGuide.TerminalHint(Executable)));
-        Console.WriteLine(Paint(Dim, L.T("Ctrl+C per uscire.", "Ctrl+C to quit.", "按 Ctrl+C 退出。", "按 Ctrl+C 結束。", "Ctrl+C で終了。")));
+        Console.WriteLine(Paint(Dim, L.T("Ctrl+C per uscire.", "Ctrl+C to quit.", "按 Ctrl+C 退出。", "按 Ctrl+C 結束。", "Ctrl+C で終了。", "Ctrl+C para sair.")));
         Console.WriteLine();
 
         Log.Written += Console.WriteLine;
         adb.StatusChanged += () => Console.WriteLine(Paint(Accent, "USB   ") + adb.Status);
         Log.Write(L.T($"In ascolto sulla porta {server.Port} ({string.Join(", ", addresses)})",
-                      $"Listening on port {server.Port} ({string.Join(", ", addresses)})", $"正在监听端口 {server.Port}（{string.Join(", ", addresses)}）", $"正在監聽連接埠 {server.Port}（{string.Join(", ", addresses)}）", $"ポート {server.Port} で待機中（{string.Join(", ", addresses)}）"));
+                      $"Listening on port {server.Port} ({string.Join(", ", addresses)})", $"正在监听端口 {server.Port}（{string.Join(", ", addresses)}）", $"正在監聽連接埠 {server.Port}（{string.Join(", ", addresses)}）", $"ポート {server.Port} で待機中（{string.Join(", ", addresses)}）", $"Escutando na porta {server.Port} ({string.Join(", ", addresses)})"));
 
         var exit = new ManualResetEventSlim();
         Console.CancelKeyPress += (_, e) =>

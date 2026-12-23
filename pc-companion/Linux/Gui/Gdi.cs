@@ -232,6 +232,18 @@ public sealed class Graphics(AM.DrawingContext context)
     }
 
     /// <summary>Clips everything drawn until the returned handle is disposed.</summary>
+    /// <summary>Everything drawn until disposed is this opaque (0..1).</summary>
+    public IDisposable Opacity(double value) => context.PushOpacity(value);
+
+    /// <summary>Clip that lets the last <paramref name="fade"/> pixels at the bottom fade out.</summary>
+    public IDisposable ClipFading(Rectangle r, int fade)
+    {
+        var mask = new AM.LinearGradientBrush { StartPoint = new A.RelativePoint(0, 0, A.RelativeUnit.Relative), EndPoint = new A.RelativePoint(0, 1, A.RelativeUnit.Relative) };
+        mask.GradientStops.Add(new AM.GradientStop(AM.Colors.White, Math.Max(0, 1 - (double)fade / Math.Max(1, r.Height))));
+        mask.GradientStops.Add(new AM.GradientStop(AM.Colors.Transparent, 1));
+        return context.PushOpacityMask(mask, new A.Rect(r.X, r.Y, Math.Max(0, r.Width), Math.Max(0, r.Height)));
+    }
+
     public IDisposable Clip(Rectangle r) => context.PushClip(new A.Rect(r.X, r.Y, Math.Max(0, r.Width), Math.Max(0, r.Height)));
 
     /// <summary>Radial glow, fading from the centre with GDI+'s soft blend curve of the Windows backdrop.</summary>
