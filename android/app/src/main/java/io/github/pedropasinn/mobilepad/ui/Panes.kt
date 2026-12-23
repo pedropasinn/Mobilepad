@@ -1,16 +1,7 @@
 package io.github.pedropasinn.mobilepad.ui
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,29 +12,20 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
@@ -53,7 +35,6 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -91,10 +72,19 @@ fun FadingColumn(
     )
 }
 
+/** How the content of an entry sits on its page. */
+enum class PaneFit {
+    /** A panel of controls and text, no wider than is comfortable to read. */
+    PANEL,
+    /** Cards from edge to edge. */
+    GALLERY,
+    /** Fills the page and scrolls by itself. */
+    FULL,
+}
+
 /**
- * One entry of a list-with-detail page. [summary]: the current value, shown under the title so the
- * list alone tells the state. [trailing]: e.g. a switch. [onOpen]: an entry that opens its own
- * screen instead of a detail.
+ * One entry of a page: a block with its current value ([summary]) that opens a page of its own
+ * ([detail]), goes somewhere else ([onOpen]) or, with neither, is just the switch [on].
  */
 class PaneItem(
     val key: String,
@@ -102,124 +92,49 @@ class PaneItem(
     val hue: Hue,
     val title: String,
     val summary: String = "",
-    val trailing: (@Composable () -> Unit)? = null,
+    val on: Boolean? = null,
+    val onSwitch: (Boolean) -> Unit = {},
     val onOpen: (() -> Unit)? = null,
-    /** Small icons in place of the summary text (e.g. what a connection works with). */
-    val badges: List<ImageVector> = emptyList(),
+    val fit: PaneFit = PaneFit.PANEL,
     val detail: (@Composable ColumnScope.() -> Unit)? = null,
-)
-
-/**
- * Every entry stays in sight: on wide screens the list sits beside the selected entry's detail,
- * each in its own scrolling area; on narrow screens the entries form one list and the selected one
- * unfolds in place.
- */
-@Composable
-fun MasterDetail(
-    items: List<PaneItem>,
-    selected: String?,
-    onSelect: (String?) -> Unit,
-    wide: Boolean,
-    modifier: Modifier = Modifier,
-    header: (@Composable ColumnScope.() -> Unit)? = null,
-    listWidth: Dp = 290.dp,
 ) {
-    if (wide) {
-        val current = items.firstOrNull { it.key == selected && it.detail != null } ?: items.firstOrNull { it.detail != null }
-        Row(modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            FadingColumn(Modifier.width(listWidth).fillMaxHeight(), spacing = 6.dp) {
-                header?.invoke(this)
-                items.forEach { item ->
-                    PaneRow(item, selected = item.key == current?.key, expandable = false) {
-                        if (item.onOpen != null) item.onOpen.invoke() else onSelect(item.key)
-                    }
-                }
-            }
-            AnimatedContent(
-                current,
-                transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(80)) },
-                label = "detail",
-                // By page, not by content: the delay in ms changes twice a second and must not replay the fade.
-                contentKey = { it?.key },
-                modifier = Modifier.weight(1f).fillMaxHeight(),
-            ) { item ->
-                if (item?.detail != null) {
-                    Column(Modifier.fillMaxSize().glass()) {
-                        FadingColumn(Modifier.fillMaxSize(), padding = 16.dp) { item.detail.invoke(this) }
-                    }
-                }
-            }
-        }
-    } else {
-        FadingColumn(modifier.fillMaxSize(), spacing = 8.dp) {
-            header?.invoke(this)
-            items.forEach { item ->
-                val open = item.key == selected && item.detail != null
-                Column(Modifier.fillMaxWidth().glass(RoundedCornerShape(20.dp), selected = open)) {
-                    PaneRow(item, selected = false, expandable = item.detail != null, expanded = open, flat = true) {
-                        when {
-                            item.onOpen != null -> item.onOpen.invoke()
-                            open -> onSelect(null)
-                            else -> onSelect(item.key)
-                        }
-                    }
-                    AnimatedVisibility(open, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-                        Column(
-                            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
-                            verticalArrangement = Arrangement.spacedBy(14.dp),
-                        ) { item.detail?.invoke(this) }
-                    }
+    fun tap(open: (String) -> Unit) = when {
+        onOpen != null -> onOpen.invoke()
+        detail != null -> open(key)
+        on != null -> onSwitch(!on)
+        else -> Unit
+    }
+}
+
+/** The entries as blocks that share the page evenly: nothing to scroll, nothing hidden. */
+@Composable
+fun PaneBlocks(items: List<PaneItem>, columns: Int, onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        items.chunked(columns).forEach { row ->
+            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                row.forEach { i ->
+                    BigBlock(
+                        i.icon, i.hue, i.title, Modifier.weight(1f).fillMaxHeight(), caption = i.summary,
+                        captionLines = if (i.detail == null && i.on != null) 3 else 1, on = i.on, onSwitch = i.onSwitch,
+                    ) { i.tap(onOpen) }
                 }
             }
         }
     }
 }
 
+/** The page an entry opens. Its title and way back are on the top bar. */
 @Composable
-private fun PaneRow(
-    item: PaneItem,
-    selected: Boolean,
-    expandable: Boolean,
-    expanded: Boolean = false,
-    flat: Boolean = false,
-    onClick: () -> Unit,
-) {
-    val p = LocalPalette.current
-    val base = if (flat) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().glass(RoundedCornerShape(18.dp), selected)
-    Row(
-        base.clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = if (flat) 10.dp else 5.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        IconTile(item.icon, item.hue, if (flat) 38.dp else 34.dp)
-        Column(Modifier.weight(1f)) {
-            // One line, shrinking a little when a translation is long (e.g. "Macros & wheels"),
-            // so the summary below is never pushed out of the row.
-            var titleSize by remember(item.title) { mutableFloatStateOf(15f) }
-            Text(item.title, color = p.text, fontSize = titleSize.sp, fontWeight = FontWeight.ExtraBold, fontFamily = Rounded,
-                maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, lineHeight = 18.sp,
-                onTextLayout = { if (it.hasVisualOverflow && titleSize > 12f) titleSize -= 0.5f })
-            if (item.badges.isNotEmpty()) {
-                Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    item.badges.forEach { b ->
-                        Box(Modifier.size(22.dp).clip(CircleShape).background(p.surfaceHigh), contentAlignment = Alignment.Center) {
-                            Icon(b, null, tint = p.muted, modifier = Modifier.size(14.dp))
-                        }
-                    }
-                }
-            } else if (item.summary.isNotEmpty()) {
-                Text(item.summary, color = p.muted, fontSize = 12.sp, fontFamily = Rounded, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
-        // Without the 48 dp touch padding, a switch does not make the row taller than the others.
-        item.trailing?.let { t ->
-            CompositionLocalProvider(androidx.compose.material3.LocalMinimumInteractiveComponentSize provides 0.dp) {
-                Box(Modifier.scale(0.86f)) { t() }
-            }
-        }
-        when {
-            item.onOpen != null -> Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = p.faint)
-            expandable -> Icon(if (expanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown, null, tint = p.faint)
+fun PaneDetail(item: PaneItem, modifier: Modifier = Modifier) {
+    val detail = item.detail ?: return
+    when (item.fit) {
+        PaneFit.FULL -> Column(modifier.fillMaxSize()) { detail() }
+        PaneFit.GALLERY -> FadingColumn(modifier.fillMaxSize()) { detail() }
+        PaneFit.PANEL -> FadingColumn(modifier.fillMaxSize()) {
+            Column(
+                Modifier.align(Alignment.CenterHorizontally).widthIn(max = 620.dp).fillMaxWidth().glass(BlockShape).padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) { detail() }
         }
     }
 }

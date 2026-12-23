@@ -1,42 +1,36 @@
 package io.github.pedropasinn.mobilepad.ui
 
-import io.github.pedropasinn.mobilepad.str
-import io.github.pedropasinn.mobilepad.R
-import androidx.compose.foundation.background
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.rounded.Android
-import androidx.compose.material.icons.rounded.Computer
-import androidx.compose.material3.Icon
-import androidx.compose.runtime.remember
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Android
+import androidx.compose.material.icons.rounded.Computer
+import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.Lan
+import androidx.compose.material.icons.rounded.ScreenRotation
+import androidx.compose.material.icons.rounded.Sensors
+import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
@@ -44,27 +38,30 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Explore
-import androidx.compose.material.icons.rounded.Lan
-import androidx.compose.material.icons.rounded.ScreenRotation
-import androidx.compose.material.icons.rounded.Sensors
-import androidx.compose.material.icons.rounded.Vibration
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import io.github.pedropasinn.mobilepad.R
 import io.github.pedropasinn.mobilepad.motion.AxisPreset
 import io.github.pedropasinn.mobilepad.motion.GyroMode
 import io.github.pedropasinn.mobilepad.motion.MotionController
 import io.github.pedropasinn.mobilepad.motion.MotionSettings
 import io.github.pedropasinn.mobilepad.protocol.Buttons
+import io.github.pedropasinn.mobilepad.str
 import kotlin.math.roundToInt
 
 private val ShakeButtons get() = listOf(
@@ -82,26 +79,20 @@ private val ShakeButtons get() = listOf(
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun MotionPage(motion: MotionController, wide: Boolean) {
+fun motionItems(motion: MotionController, wide: Boolean): List<PaneItem> {
     val s by motion.settings.collectAsState()
-    val steer by motion.steer.collectAsState()
     val dsuStatus by motion.dsu.status.collectAsState()
     val set = motion::update
-    var selected by rememberSaveable { mutableStateOf<String?>(if (wide) "steer" else null) }
-    fun state(on: Boolean) = if (on) str(R.string.state_on_text) else str(R.string.state_off_text)
+    @Composable fun state(on: Boolean) = if (on) str(R.string.state_on_text) else str(R.string.state_off_text)
 
-    if (!motion.hasTilt) {
-        MasterDetail(
-            listOf(PaneItem("none", Icons.Rounded.Explore, Hue.SLATE, str(R.string.nav_motion), str(R.string.no_sensors))),
-            null, {}, wide,
-        )
-        return
-    }
-    val items = buildList {
+    if (!motion.hasTilt) return listOf(PaneItem("none", Icons.Rounded.Explore, Hue.SLATE, str(R.string.nav_motion), str(R.string.no_sensors)))
+    return buildList {
         add(PaneItem(
             "steer", Icons.Rounded.ScreenRotation, Hue.TEAL, str(R.string.motion_steer), state(s.steering),
-            trailing = { AppSwitch(s.steering, { on -> set { it.copy(steering = on) } }) },
+            on = s.steering, onSwitch = { on -> set { it.copy(steering = on) } },
         ) {
+            // Read only while this page is open: it changes with every movement of the phone.
+            val steer by motion.steer.collectAsState()
             FeatureHeader(Icons.Rounded.ScreenRotation, Hue.TEAL, str(R.string.steer_note),
                 listOf(Icons.Rounded.Computer, SwitchConsoleIcon, Icons.Rounded.Android))
             Gate(s.steering) {
@@ -134,7 +125,7 @@ fun MotionPage(motion: MotionController, wide: Boolean) {
         add(PaneItem(
             "gyro", Icons.Rounded.Sensors, Hue.VIOLET, str(R.string.motion_gyro),
             if (motion.hasGyro) state(s.gyro) else str(R.string.no_gyro),
-            trailing = if (motion.hasGyro) ({ AppSwitch(s.gyro, { on -> set { it.copy(gyro = on) } }) }) else null,
+            on = s.gyro.takeIf { motion.hasGyro }, onSwitch = { on -> set { it.copy(gyro = on) } },
         ) {
             FeatureHeader(Icons.Rounded.Sensors, Hue.VIOLET, str(R.string.gyro_note), listOf(SwitchConsoleIcon))
             if (!motion.hasGyro) { Note(str(R.string.no_gyro)); return@PaneItem }
@@ -164,7 +155,7 @@ fun MotionPage(motion: MotionController, wide: Boolean) {
         })
         add(PaneItem(
             "shake", Icons.Rounded.Vibration, Hue.ORANGE, str(R.string.motion_shake), state(s.shake),
-            trailing = { AppSwitch(s.shake, { on -> set { it.copy(shake = on) } }) },
+            on = s.shake, onSwitch = { on -> set { it.copy(shake = on) } },
         ) {
             FeatureHeader(Icons.Rounded.Vibration, Hue.ORANGE, str(R.string.shake_toggle_note),
                 listOf(Icons.Rounded.Computer, SwitchConsoleIcon, Icons.Rounded.Android))
@@ -186,7 +177,7 @@ fun MotionPage(motion: MotionController, wide: Boolean) {
         })
         if (motion.hasGyro) add(PaneItem(
             "dsu", Icons.Rounded.Lan, Hue.BLUE, str(R.string.motion_dsu), state(s.dsu),
-            trailing = { AppSwitch(s.dsu, { on -> set { it.copy(dsu = on) } }) },
+            on = s.dsu, onSwitch = { on -> set { it.copy(dsu = on) } },
         ) {
             FeatureHeader(Icons.Rounded.Lan, Hue.BLUE, str(R.string.dsu_note), listOf(Icons.Rounded.Computer))
             Gate(s.dsu) {
@@ -203,7 +194,6 @@ fun MotionPage(motion: MotionController, wide: Boolean) {
             }
         })
     }
-    MasterDetail(items, selected, { selected = it }, wide, listWidth = 240.dp)
 }
 
 /** What the function does and what it works with. */

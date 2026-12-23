@@ -19,11 +19,7 @@
     <string name="bt_enable">Bluetooth をオンにする</string>
     <string name="bt_visible">検出可能にする</string>
     <string name="bt_disable">オフにする</string>
-    <string name="appearance">外観</string>
-    <string name="appearance_sub">メニューの配色。コントローラーには専用のスキンがあります</string>
-    <string name="theme_dark">ダーク</string>
     <string name="theme_oled">OLED ブラック</string>
-    <string name="theme_oled_note">OLED ブラックは純黒を使用：OLED 画面では黒いピクセルが消灯します。</string>
     <string name="orient_landscape">横向き（カメラが左）</string>
     <string name="orient_reverse">横向き（反転）</string>
     <string name="orient_system">Android の回転設定に従う</string>
@@ -234,9 +230,6 @@
     <string name="menu_axes">モーション軸</string>
     <string name="menu_axes_kart">カート</string>
     <string name="menu_axes_cappy">キャッピー</string>
-    <string name="wifi_caption">同じネットワークの PC か Switch</string>
-    <string name="usb_caption">ケーブル · 最低遅延</string>
-    <string name="bt_caption">ソフト不要</string>
     <string name="skin">スキン</string>
     <string name="skin_violet">バイオレット</string>
     <string name="skin_rose">ローズ</string>
@@ -275,7 +268,6 @@
     <string name="layout_hide">非表示にする</string>
     <string name="layout_hidden_parts">非表示：</string>
     <string name="layout_reset_part">戻す</string>
-    <string name="layout_note">コントローラーを編集モードで開きます。パーツの移動、サイズと不透明度の変更、非表示ができます。横向きと縦向きは別々に保存されます。</string>
     <string name="remap_functions">ボタンの送信内容</string>
     <string name="part_lt">左トリガー</string>
     <string name="part_lb">左バンパー</string>
@@ -322,10 +314,7 @@
     <string name="pc_launch_failed">PC で %1$s を開けませんでした</string>
 
     <!-- Setup guide: first launch and "How to set up" -->
-    <string name="setup_title">設定のしかた</string>
-    <string name="setup_caption">何を入れるか、手順で案内</string>
     <string name="setup_intro">はじめに</string>
-    <string name="setup_intro_sub">ようこそ画面と設定ガイドをもう一度見る</string>
     <string name="setup_skip">スキップ</string>
     <string name="setup_welcome_title">スマホがコントローラーになります</string>
     <string name="setup_where">どこで遊びますか？</string>
@@ -360,19 +349,16 @@
     <string name="play_by_wifi">この Wi‑Fi</string>
     <string name="play_no_answer">応答なし</string>
     <string name="play_this_pc">このパソコン</string>
-    <string name="play_nothing">パソコンがまだありません</string>
     <string name="play_nothing_note">PC で Mobilepad companion を開き、表示されたコードを読み取ってください。</string>
     <string name="play_open">コントローラーに戻る</string>
     <string name="play_disconnect">切断</string>
     <string name="link_cable">ケーブル</string>
     <string name="play_on">%1$s でプレイ</string>
     <string name="auto_play">すぐに開く</string>
-    <string name="auto_play_note">アプリを開いたときにパソコンの準備ができていれば、タップなしで接続してコントローラーを表示します。</string>
     <string name="menu_layouts">レイアウト</string>
     <string name="menu_home">ホーム</string>
     <string name="menu_macros_edit">マクロを編集</string>
     <string name="host_silent">%1$s が応答しません。PC で companion を開いていますか？</string>
-    <string name="play_ready">準備完了：%1$d</string>
     <string name="pause_title">ポーズ</string>
     <string name="pause_games">ゲーム</string>
     <string name="pause_tilt">ハンドル</string>
@@ -390,4 +376,8 @@
     <string name="guide_connected">準備完了！</string>
     <string name="guide_next">次へ</string>
     <string name="guide_bluetooth">スマホを Bluetooth コントローラーに</string>
+    <string name="home_help">ヘルプ</string>
+    <string name="home_all_games">すべてのゲーム</string>
+    <string name="home_oled">メニューを真っ黒に</string>
+    <string name="home_auto">アプリを開くとすぐに接続</string>
 </resources>

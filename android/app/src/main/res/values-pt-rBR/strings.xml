@@ -19,11 +19,7 @@
     <string name="bt_enable">Ativar Bluetooth</string>
     <string name="bt_visible">Tornar visível</string>
     <string name="bt_disable">Desativar</string>
-    <string name="appearance">Aparência</string>
-    <string name="appearance_sub">Cores dos menus; o controle tem skin própria</string>
-    <string name="theme_dark">Escuro</string>
     <string name="theme_oled">Preto OLED</string>
-    <string name="theme_oled_note">O preto OLED usa preto puro: em telas OLED os pixels pretos ficam apagados.</string>
     <string name="orient_landscape">Paisagem (câmeras à esquerda)</string>
     <string name="orient_reverse">Paisagem, invertida</string>
     <string name="orient_system">Seguir a rotação do Android</string>
@@ -234,9 +230,6 @@
     <string name="menu_axes">Eixos de movimento</string>
     <string name="menu_axes_kart">Kart</string>
     <string name="menu_axes_cappy">Cappy</string>
-    <string name="wifi_caption">PC ou Switch na rede</string>
-    <string name="usb_caption">Cabo · menor latência</string>
-    <string name="bt_caption">Nenhum software necessário</string>
     <string name="skin">Skin</string>
     <string name="skin_violet">Violeta</string>
     <string name="skin_rose">Rosa</string>
@@ -275,7 +268,6 @@
     <string name="layout_hide">Ocultar</string>
     <string name="layout_hidden_parts">Ocultos:</string>
     <string name="layout_reset_part">Restaurar</string>
-    <string name="layout_note">Abre o controle em modo de edição: arraste qualquer peça, mude o tamanho e a opacidade ou esconda. Deitado e em pé são salvos separadamente.</string>
     <string name="remap_functions">O que cada botão envia</string>
     <string name="part_lt">Gatilho esquerdo</string>
     <string name="part_lb">Ombro esquerdo</string>
@@ -322,10 +314,7 @@
     <string name="pc_launch_failed">O PC não conseguiu abrir %1$s</string>
 
     <!-- Setup guide: first launch and "How to set up" -->
-    <string name="setup_title">Como configurar</string>
-    <string name="setup_caption">O que instalar, passo a passo</string>
     <string name="setup_intro">Apresentação</string>
-    <string name="setup_intro_sub">Rever as boas-vindas e o guia de configuração</string>
     <string name="setup_skip">Pular</string>
     <string name="setup_welcome_title">O celular vira o controle</string>
     <string name="setup_where">Onde você quer jogar?</string>
@@ -360,19 +349,16 @@
     <string name="play_by_wifi">Neste Wi‑Fi</string>
     <string name="play_no_answer">Sem resposta</string>
     <string name="play_this_pc">este computador</string>
-    <string name="play_nothing">Nenhum computador ainda</string>
     <string name="play_nothing_note">Abra o companion do Mobilepad no PC e escaneie o código que ele mostra.</string>
     <string name="play_open">Voltar ao controle</string>
     <string name="play_disconnect">Desconectar</string>
     <string name="link_cable">Cabo</string>
     <string name="play_on">Jogar em %1$s</string>
     <string name="auto_play">Entrar direto</string>
-    <string name="auto_play_note">Quando o app abre e há um computador pronto, ele conecta e mostra o controle sem nenhum toque.</string>
     <string name="menu_layouts">Layouts</string>
     <string name="menu_home">Início</string>
     <string name="menu_macros_edit">Editar macros</string>
     <string name="host_silent">%1$s não respondeu. O companion está aberto no PC?</string>
-    <string name="play_ready">Prontos: %1$d</string>
     <string name="pause_title">Pausa</string>
     <string name="pause_games">Jogos</string>
     <string name="pause_tilt">Volante</string>
@@ -390,4 +376,8 @@
     <string name="guide_connected">Tudo pronto!</string>
     <string name="guide_next">Próximo</string>
     <string name="guide_bluetooth">O celular como controle Bluetooth</string>
+    <string name="home_help">Ajuda</string>
+    <string name="home_all_games">Todos os jogos</string>
+    <string name="home_oled">Menus em preto puro</string>
+    <string name="home_auto">Conecta assim que o app abre</string>
 </resources>

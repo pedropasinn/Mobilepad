@@ -19,11 +19,7 @@
     <string name="bt_enable">Turn on Bluetooth</string>
     <string name="bt_visible">Make visible</string>
     <string name="bt_disable">Turn off</string>
-    <string name="appearance">Appearance</string>
-    <string name="appearance_sub">Colours of the menus; the controller has its own skin</string>
-    <string name="theme_dark">Dark</string>
     <string name="theme_oled">OLED black</string>
-    <string name="theme_oled_note">OLED black uses pure black: on OLED screens black pixels stay off.</string>
     <string name="orient_landscape">Landscape (cameras on the left)</string>
     <string name="orient_reverse">Landscape, flipped</string>
     <string name="orient_system">Follow Android\'s rotation</string>
@@ -234,9 +230,6 @@
     <string name="menu_axes">Motion axes</string>
     <string name="menu_axes_kart">Kart</string>
     <string name="menu_axes_cappy">Cappy</string>
-    <string name="wifi_caption">PC or Switch on the network</string>
-    <string name="usb_caption">Cable · lowest latency</string>
-    <string name="bt_caption">No software needed</string>
     <string name="skin">Skin</string>
     <string name="skin_violet">Violet</string>
     <string name="skin_rose">Rose</string>
@@ -275,7 +268,6 @@
     <string name="layout_hide">Hide</string>
     <string name="layout_hidden_parts">Hidden:</string>
     <string name="layout_reset_part">Reset</string>
-    <string name="layout_note">Opens the controller in edit mode: drag any part, change its size and opacity, or hide it. Landscape and portrait are saved separately.</string>
     <string name="remap_functions">What the buttons send</string>
     <string name="part_lt">Left trigger</string>
     <string name="part_lb">Left bumper</string>
@@ -322,10 +314,7 @@
     <string name="pc_launch_failed">The PC could not open %1$s</string>
 
     <!-- Setup guide: first launch and "How to set up" -->
-    <string name="setup_title">How to set up</string>
-    <string name="setup_caption">What to install, step by step</string>
     <string name="setup_intro">Introduction</string>
-    <string name="setup_intro_sub">See the welcome and the setup guide again</string>
     <string name="setup_skip">Skip</string>
     <string name="setup_welcome_title">Your phone becomes the controller</string>
     <string name="setup_where">Where do you want to play?</string>
@@ -360,19 +349,16 @@
     <string name="play_by_wifi">On this Wi‑Fi</string>
     <string name="play_no_answer">Not answering</string>
     <string name="play_this_pc">this computer</string>
-    <string name="play_nothing">No computer yet</string>
     <string name="play_nothing_note">Open the Mobilepad companion on the PC and scan the code it shows.</string>
     <string name="play_open">Back to the controller</string>
     <string name="play_disconnect">Disconnect</string>
     <string name="link_cable">Cable</string>
     <string name="play_on">Play on %1$s</string>
     <string name="auto_play">Open straight away</string>
-    <string name="auto_play_note">When the app opens and a computer is ready, it connects and shows the controller without a tap.</string>
     <string name="menu_layouts">Layouts</string>
     <string name="menu_home">Home</string>
     <string name="menu_macros_edit">Edit macros</string>
     <string name="host_silent">%1$s did not answer. Is the companion open on the PC?</string>
-    <string name="play_ready">Ready: %1$d</string>
     <string name="pause_title">Paused</string>
     <string name="pause_games">Games</string>
     <string name="pause_tilt">Tilt steering</string>
@@ -390,4 +376,8 @@
     <string name="guide_connected">All set!</string>
     <string name="guide_next">Next</string>
     <string name="guide_bluetooth">Your phone as a Bluetooth controller</string>
+    <string name="home_help">Help</string>
+    <string name="home_all_games">All games</string>
+    <string name="home_oled">Pure black menus</string>
+    <string name="home_auto">Connects as soon as the app opens</string>
 </resources>

@@ -1,5 +1,6 @@
 package io.github.pedropasinn.mobilepad.capturas
 
+import androidx.compose.material.icons.rounded.Explore
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import com.android.resources.Density
@@ -65,7 +66,7 @@ abstract class BaseInicio(device: DeviceConfig) {
         }
     }
 
-    protected fun tela(play: PlayPanel, tema: AppTheme = AppTheme.DARK, secao: Section = Section.CONNECT) = paparazzi.snapshot {
+    protected fun tela(play: PlayPanel, tema: AppTheme = AppTheme.DARK, secao: Section = Section.CONNECT, aberto: String? = null) = paparazzi.snapshot {
         MobilepadTheme(tema) {
             HomeScreen(
                 status = "Conectado", statusKind = play.kind, link = play.link, onScan = {}, searching = false, onSearch = {},
@@ -78,7 +79,7 @@ abstract class BaseInicio(device: DeviceConfig) {
                     layout = LayoutPreset.MARIO_KART_8.build(772f, 360f, false),
                 ),
                 settings = SettingsPanel(theme = tema, onTheme = {}, language = "", onLanguage = {}, shizuku = io.github.pedropasinn.mobilepad.screen.ShizukuScreen.Availability.READY, onShizukuPermission = {}),
-                section = secao, motion = {},
+                section = secao, startOpen = aberto, motion = { listOf(io.github.pedropasinn.mobilepad.ui.PaneItem("a", androidx.compose.material.icons.Icons.Rounded.Explore, io.github.pedropasinn.mobilepad.ui.Hue.TEAL, "Volante por inclinação", "Ligado", on = true) {}, io.github.pedropasinn.mobilepad.ui.PaneItem("b", androidx.compose.material.icons.Icons.Rounded.Explore, io.github.pedropasinn.mobilepad.ui.Hue.VIOLET, "Giroscópio", "Desligado", on = false) {}) },
             )
         }
     }
@@ -102,6 +103,12 @@ class InicioCapturas : BaseInicio(Deitado) {
     @Test fun erro() = tela(painel(StatusKind.IDLE, listOf(rede), "10.0.0.2 não respondeu. O companion está aberto no PC?"))
     @Test fun conectando() = tela(painel(StatusKind.BUSY))
     @Test fun conectado() = tela(painel(StatusKind.CONNECTED))
+    @Test fun movimento() = tela(painel(StatusKind.IDLE), secao = Section.MOTION)
+    @Test fun controle_skin() = tela(painel(StatusKind.IDLE), secao = Section.CONTROLLER, aberto = "skin")
+    @Test fun controle_layout() = tela(painel(StatusKind.IDLE), secao = Section.CONTROLLER, aberto = "layout")
+    @Test fun wifi() = tela(painel(StatusKind.IDLE), aberto = "wifi")
+    @Test fun bluetooth() = tela(painel(StatusKind.IDLE), aberto = "bt")
+    @Test fun idioma() = tela(painel(StatusKind.IDLE), secao = Section.SETTINGS, aberto = "language")
     @Test fun conectado_oled() = tela(painel(StatusKind.CONNECTED), AppTheme.OLED)
     @Test fun controle() = tela(painel(StatusKind.CONNECTED), secao = Section.CONTROLLER)
     @Test fun ajustes() = tela(painel(StatusKind.CONNECTED), secao = Section.SETTINGS)
@@ -115,5 +122,8 @@ class InicioEmPeCapturas : BaseInicio(Deitado.copy(orientation = ScreenOrientati
     @Test fun pronto() = tela(painel(StatusKind.IDLE, listOf(cabo, rede, mudo)))
     @Test fun conectado() = tela(painel(StatusKind.CONNECTED), AppTheme.DARK)
     @Test fun ajustes() = tela(painel(StatusKind.IDLE), secao = Section.SETTINGS)
+    @Test fun controle() = tela(painel(StatusKind.IDLE), secao = Section.CONTROLLER)
+    @Test fun wifi() = tela(painel(StatusKind.IDLE), aberto = "wifi")
+    @Test fun vazio() = tela(painel(StatusKind.IDLE))
     @Test fun menu() = pausa(io.github.pedropasinn.mobilepad.ui.PausePage.MAIN)
 }

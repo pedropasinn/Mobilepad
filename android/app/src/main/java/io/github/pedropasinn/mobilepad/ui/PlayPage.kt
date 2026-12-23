@@ -4,31 +4,38 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.LinkOff
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.QrCodeScanner
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material.icons.rounded.Usb
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -92,77 +99,130 @@ private fun PlayTarget.how(): String = when (this) {
 private val PlayTarget.icon: ImageVector get() = if (this is PlayTarget.Cable) Icons.Rounded.Usb else Icons.Rounded.Wifi
 private val PlayTarget.hue: Hue get() = if (!ready) Hue.SLATE else if (this is PlayTarget.Cable) Hue.ORANGE else Hue.TEAL
 
-/** The player's own controller beside the one thing to do next. */
-@Composable
-internal fun PlayDetail(wide: Boolean, play: PlayPanel, c: ControllerPanel, onScan: () -> Unit, searching: Boolean, onSearch: () -> Unit) {
-    val screen = rememberPresetScreen()
-    val picture: @Composable (Modifier) -> Unit = { m ->
-        c.style?.let { ControllerPreview(it, m, layout = c.layout, screen = screen.landscape, onClick = play.onOpen) }
-    }
-    if (wide) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            picture(Modifier.weight(0.8f))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) { Next(play, onScan, searching, onSearch) }
-        }
-    } else {
-        Next(play, onScan, searching, onSearch)
-        picture(Modifier.fillMaxWidth())
-    }
-}
+internal const val GAMES_PAGE = "games"
 
+/** What the big block of the first page says and does. */
+private class Hero(val label: String, val note: String, val icon: ImageVector, val trouble: Boolean = false, val onClick: () -> Unit)
+
+/**
+ * First page: one big block with the player's own controller and the one thing to do next. Beside it,
+ * the other computers and the ways to connect or, once connected, the games of the PC.
+ */
 @Composable
-private fun Next(play: PlayPanel, onScan: () -> Unit, searching: Boolean, onSearch: () -> Unit) {
-    if (play.error.isNotEmpty() && play.kind != StatusKind.CONNECTED && play.kind != StatusKind.BUSY)
-        Text(play.error, color = Danger, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold, fontFamily = Rounded)
+internal fun PlayHome(wide: Boolean, play: PlayPanel, c: ControllerPanel, items: List<PaneItem>, onScan: () -> Unit, onOpen: (String) -> Unit) {
+    val busy = play.kind == StatusKind.BUSY
+    val connected = play.kind == StatusKind.CONNECTED
     val best = play.targets.firstOrNull()
-    when {
-        play.kind == StatusKind.CONNECTED -> {
-            PlayButton(str(R.string.play_open), listOfNotNull(play.peer.ifEmpty { null }, linkWords(play.link), play.rttMs?.let(::latencyWords)).joinToString(" · "),
-                Icons.Rounded.SportsEsports, play.onOpen)
-            play.games.forEach { g -> GameRow(Icons.Rounded.PlayArrow, Hue.VIOLET, g.name, "") { play.onGame(g) } }
-            TextButton(onClick = play.onDisconnect) { Text(str(R.string.play_disconnect), color = Danger) }
-        }
-        play.kind == StatusKind.BUSY -> {
-            Row(Modifier.height(48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Dot(statusColor(StatusKind.BUSY), 10.dp)
-                Text(str(R.string.connecting_to, play.peer), color = Ink, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, fontFamily = Rounded)
+    val error = play.error.takeIf { it.isNotEmpty() && !busy && !connected }
+    val hero = when {
+        connected -> Hero(str(R.string.play_open), listOfNotNull(play.peer.ifEmpty { null }, linkWords(play.link), play.rttMs?.let(::latencyWords)).joinToString(" · "), Icons.Rounded.PlayArrow, onClick = play.onOpen)
+        busy -> Hero(str(R.string.connecting_to, play.peer), str(R.string.cancel), Icons.Rounded.Close, onClick = play.onDisconnect)
+        best != null -> Hero(best.knownName()?.let { str(R.string.play_on, it) } ?: str(R.string.nav_play), error ?: best.how(), Icons.Rounded.PlayArrow, error != null, play.onPlay)
+        else -> Hero(str(R.string.scan_qr), error ?: str(R.string.play_nothing_note), Icons.Rounded.QrCodeScanner, error != null, onScan)
+    }
+    // The picture does what the block does, unless that is only setting up: then it shows the controller.
+    val onPad = if (best != null || busy) hero.onClick else play.onOpen
+    val others = play.targets.drop(1)
+        // The same computer by another way is left to the pages of the ways, unless the best way just failed.
+        .filter { error != null || it.knownName() != best?.knownName() }.take(2)
+    val listed = others.isNotEmpty() && !busy && !connected
+    val links = items.filter { it.key != GAMES_PAGE }
+    val side: @Composable (Modifier) -> Unit = { m ->
+        Column(m, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            when {
+                connected && play.games.isNotEmpty() -> {
+                    GameBlocks(play, onOpen, Modifier.weight(1f).fillMaxWidth())
+                    Chip(Icons.Rounded.LinkOff, str(R.string.play_disconnect), tint = Color(0xFFFF8FA3), onClick = play.onDisconnect)
+                }
+                connected -> {
+                    PaneBlocks(links, 2, onOpen, Modifier.weight(1f).fillMaxWidth())
+                    Chip(Icons.Rounded.LinkOff, str(R.string.play_disconnect), tint = Color(0xFFFF8FA3), onClick = play.onDisconnect)
+                }
+                !listed -> PaneBlocks(links, 2, onOpen, Modifier.weight(1f).fillMaxWidth())
+                else -> {
+                    others.forEach { t -> GameRow(t.icon, t.hue, t.knownName().orEmpty(), t.how()) { play.onTarget(t) } }
+                    Row((if (wide) Modifier.weight(1f) else Modifier.height(112.dp)).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        links.forEach { LinkTile(it, Modifier.weight(1f).fillMaxHeight()) { it.tap(onOpen) } }
+                    }
+                }
             }
-            OutlinedButton(onClick = play.onDisconnect, modifier = Modifier.fillMaxWidth()) { Text(str(R.string.cancel)) }
         }
-        best != null -> {
-            val name = best.knownName()
-            PlayButton(if (name != null) str(R.string.play_on, name) else str(R.string.nav_play), best.how(), best.icon, play.onPlay)
-            play.targets.drop(1).forEach { t -> GameRow(t.icon, t.hue, t.knownName().orEmpty(), t.how()) { play.onTarget(t) } }
+    }
+    if (wide) Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        HeroBlock(hero, c, onPad, Modifier.weight(1f).fillMaxHeight())
+        side(Modifier.weight(1f).fillMaxHeight())
+    } else Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        HeroBlock(hero, c, onPad, Modifier.weight(1f).fillMaxWidth())
+        side(if (listed) Modifier.fillMaxWidth() else Modifier.weight(1f).fillMaxWidth())
+    }
+}
+
+/** The violet of the round button, as large as the page allows. */
+@Composable
+private fun HeroBlock(h: Hero, c: ControllerPanel, onOpenPad: () -> Unit, modifier: Modifier) {
+    val screen = rememberPresetScreen()
+    Column(
+        modifier.press(h.onClick).clip(BlockShape)
+            .background(Brush.linearGradient(listOf(Color(0xFFA77BFF), Color(0xFF6A2BE8))))
+            .drawBehind { for (r in 1..3) drawCircle(Color.White.copy(alpha = 0.06f), size.minDimension * (0.25f + 0.2f * r), Offset(size.width / 2, size.height * 0.38f)) }
+            .border(1.5.dp, LitEdge, BlockShape).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            c.style?.let { PhoneFrame { m -> ControllerPreview(it, m, layout = c.layout, screen = screen.landscape, onClick = onOpenPad) } }
         }
-        else -> {
-            PlayButton(str(R.string.scan_qr), "", Icons.Rounded.QrCodeScanner, onScan)
-            OutlinedButton(onClick = onSearch, enabled = !searching, modifier = Modifier.fillMaxWidth().height(46.dp)) {
-                Icon(Icons.Rounded.Search, null, Modifier.size(20.dp))
-                Text(str(if (searching) R.string.searching else R.string.search), Modifier.padding(start = 8.dp), maxLines = 1)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.weight(1f)) {
+                Text(h.label, color = Color.White, fontSize = 21.sp, lineHeight = 25.sp, fontWeight = FontWeight.Black, fontFamily = Rounded, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (h.trouble) Icon(Icons.Rounded.ErrorOutline, null, tint = Color(0xFFFFD7A8), modifier = Modifier.size(17.dp))
+                    Text(h.note, color = if (h.trouble) Color(0xFFFFE3C2) else Color.White.copy(alpha = 0.88f), fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold,
+                        fontFamily = Rounded, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                }
             }
-            Note(str(R.string.play_nothing_note))
+            Box(Modifier.size(56.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
+                Icon(h.icon, null, tint = Color(0xFF6A2BE8), modifier = Modifier.size(34.dp))
+            }
         }
     }
 }
 
-/** The violet of the round button, wide enough to say where it leads. */
+/** The controller on a phone, as large as fits in the space it is given. */
 @Composable
-private fun PlayButton(label: String, note: String, icon: ImageVector, onClick: () -> Unit) {
+internal fun PhoneFrame(modifier: Modifier = Modifier, screen: @Composable (Modifier) -> Unit) {
+    val ratio = rememberPresetScreen().landscape.let { it.width / it.height }
     val shape = RoundedCornerShape(20.dp)
-    Row(
-        Modifier.fillMaxWidth().shadow(10.dp, shape, ambientColor = Accent, spotColor = Accent).clip(shape)
-            .background(Brush.linearGradient(listOf(Color(0xFFA77BFF), Color(0xFF6A2BE8))))
-            .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.4f), Color.Transparent)), shape)
-            .clickable(role = Role.Button, onClick = onClick).heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Icon(icon, null, tint = Color.White, modifier = Modifier.size(28.dp))
-        Column(Modifier.weight(1f)) {
-            Text(label, color = Color.White, fontSize = 17.sp, lineHeight = 21.sp, fontWeight = FontWeight.Black, fontFamily = Rounded, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (note.isNotEmpty()) Text(note, color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold, fontFamily = Rounded, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
+    BoxWithConstraints(modifier) {
+        val bezel = 12.dp
+        val width = minOf(maxWidth, (maxHeight - bezel) * ratio + bezel)
+        Box(Modifier.width(width).clip(shape).background(Color(0xFF08060F)).border(1.5.dp, LitEdge, shape).padding(bezel / 2)) { screen(Modifier.fillMaxWidth()) }
     }
+}
+
+/** A way to connect, small: icon over its name. */
+@Composable
+private fun LinkTile(item: PaneItem, modifier: Modifier, onClick: () -> Unit) {
+    Column(
+        modifier.press(onClick).glass(RoundedCornerShape(22.dp)).padding(4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+    ) {
+        IconTile(item.icon, item.hue, 42.dp)
+        Text(item.title, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, fontFamily = Rounded, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** Up to four blocks: the first games and, when there are more, the way to all of them. */
+@Composable
+private fun GameBlocks(play: PlayPanel, onOpen: (String) -> Unit, modifier: Modifier) {
+    val shown = if (play.games.size <= 4) play.games else play.games.take(3)
+    val systems = play.games.map { splitGame(it.name).second }.filter { it.isNotEmpty() }.distinct()
+    PaneBlocks(
+        shown.map { g ->
+            val (name, system) = splitGame(g.name)
+            PaneItem(g.id, Icons.Rounded.SportsEsports, if (system.isEmpty()) Hue.VIOLET else SystemHues[systems.indexOf(system) % SystemHues.size], name, system, onOpen = { play.onGame(g) })
+        } + if (play.games.size > 4) listOf(PaneItem(GAMES_PAGE, Icons.Rounded.Apps, Hue.SLATE, str(R.string.home_all_games), play.games.size.toString(), onOpen = { onOpen(GAMES_PAGE) })) else emptyList(),
+        2, onOpen, modifier,
+    )
 }
 
 /** One line of a list: a computer, a game of the PC. */

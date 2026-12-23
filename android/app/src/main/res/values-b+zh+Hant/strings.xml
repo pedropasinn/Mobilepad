@@ -19,11 +19,7 @@
     <string name="bt_enable">開啟藍牙</string>
     <string name="bt_visible">設為可見</string>
     <string name="bt_disable">關閉</string>
-    <string name="appearance">外觀</string>
-    <string name="appearance_sub">選單的配色；控制器有自己的外觀</string>
-    <string name="theme_dark">深色</string>
     <string name="theme_oled">OLED 純黑</string>
-    <string name="theme_oled_note">OLED 純黑使用純黑色：在 OLED 螢幕上黑色像素保持關閉。</string>
     <string name="orient_landscape">橫向（相機在左）</string>
     <string name="orient_reverse">橫向（反向）</string>
     <string name="orient_system">跟隨 Android 旋轉設定</string>
@@ -234,9 +230,6 @@
     <string name="menu_axes">體感軸</string>
     <string name="menu_axes_kart">賽車</string>
     <string name="menu_axes_cappy">Cappy</string>
-    <string name="wifi_caption">同一網路中的電腦或 Switch</string>
-    <string name="usb_caption">傳輸線 · 延遲最低</string>
-    <string name="bt_caption">無需安裝軟體</string>
     <string name="skin">外觀</string>
     <string name="skin_violet">紫色</string>
     <string name="skin_rose">粉色</string>
@@ -275,7 +268,6 @@
     <string name="layout_hide">隱藏</string>
     <string name="layout_hidden_parts">已隱藏：</string>
     <string name="layout_reset_part">還原</string>
-    <string name="layout_note">以編輯模式開啟手把：拖曳任何部件、調整大小與不透明度，或將其隱藏。橫向與直向分開儲存。</string>
     <string name="remap_functions">按鍵送出的內容</string>
     <string name="part_lt">左扳機</string>
     <string name="part_lb">左肩鍵</string>
@@ -322,10 +314,7 @@
     <string name="pc_launch_failed">電腦無法開啟 %1$s</string>
 
     <!-- Setup guide: first launch and "How to set up" -->
-    <string name="setup_title">如何設定</string>
-    <string name="setup_caption">需要安裝什麼，逐步說明</string>
     <string name="setup_intro">入門介紹</string>
-    <string name="setup_intro_sub">再次查看歡迎頁和設定指南</string>
     <string name="setup_skip">略過</string>
     <string name="setup_welcome_title">手機變成控制器</string>
     <string name="setup_where">你想在哪裡玩？</string>
@@ -360,19 +349,16 @@
     <string name="play_by_wifi">在此 Wi‑Fi</string>
     <string name="play_no_answer">無回應</string>
     <string name="play_this_pc">這台電腦</string>
-    <string name="play_nothing">還沒有電腦</string>
     <string name="play_nothing_note">在電腦上開啟 Mobilepad companion，然後掃描它顯示的 QR 碼。</string>
     <string name="play_open">返回手把</string>
     <string name="play_disconnect">中斷連線</string>
     <string name="link_cable">傳輸線</string>
     <string name="play_on">在 %1$s 上玩</string>
     <string name="auto_play">直接進入</string>
-    <string name="auto_play_note">開啟 App 時若有電腦就緒，會自動連線並顯示手把，無需點按。</string>
     <string name="menu_layouts">版面</string>
     <string name="menu_home">主頁</string>
     <string name="menu_macros_edit">編輯巨集</string>
     <string name="host_silent">%1$s 沒有回應。電腦上的 companion 開啟了嗎？</string>
-    <string name="play_ready">就緒：%1$d</string>
     <string name="pause_title">暫停</string>
     <string name="pause_games">遊戲</string>
     <string name="pause_tilt">方向盤</string>
@@ -390,4 +376,8 @@
     <string name="guide_connected">一切就緒！</string>
     <string name="guide_next">下一步</string>
     <string name="guide_bluetooth">把手機變成藍牙手把</string>
+    <string name="home_help">說明</string>
+    <string name="home_all_games">所有遊戲</string>
+    <string name="home_oled">選單使用純黑</string>
+    <string name="home_auto">開啟 App 即自動連線</string>
 </resources>

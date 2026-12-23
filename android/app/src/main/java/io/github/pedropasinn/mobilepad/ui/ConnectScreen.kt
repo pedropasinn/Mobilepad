@@ -5,6 +5,7 @@ import android.os.BatteryManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -19,45 +20,45 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Bluetooth
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Computer
+import androidx.compose.material.icons.rounded.Dashboard
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.Gamepad
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.Language
-import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.LinkOff
+import androidx.compose.material.icons.rounded.OpenWith
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.QrCodeScanner
-import androidx.compose.material.icons.rounded.ScreenRotation
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material.icons.rounded.Style
-import androidx.compose.material.icons.rounded.SwapHoriz
-import androidx.compose.material.icons.rounded.OpenWith
+import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.Usb
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.Button
@@ -78,28 +79,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.material.icons.rounded.Gamepad
-import androidx.compose.ui.draw.shadow
-import androidx.compose.material.icons.rounded.Bolt
-import androidx.compose.material.icons.rounded.Android
-import androidx.compose.material.icons.rounded.VideogameAsset
-import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.layout.offset
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.material.icons.rounded.LinkOff
-import androidx.compose.material.icons.rounded.Sync
-import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -112,9 +102,9 @@ import io.github.pedropasinn.mobilepad.bt.SwitchProProfile
 import io.github.pedropasinn.mobilepad.screen.ShizukuScreen
 import io.github.pedropasinn.mobilepad.skin.DeltaSkin
 import io.github.pedropasinn.mobilepad.str
-import kotlinx.coroutines.delay
 import java.text.DateFormat
 import java.util.Date
+import kotlinx.coroutines.delay
 
 enum class StatusKind { IDLE, BUSY, CONNECTED, ERROR }
 
@@ -200,53 +190,57 @@ fun HomeScreen(
     settings: SettingsPanel,
     section: Section = Section.CONNECT,
     onSection: (Section) -> Unit = {},
-    motion: (@Composable (wide: Boolean) -> Unit)? = null,
+    motion: (@Composable (wide: Boolean) -> List<PaneItem>)? = null,
     /** Opens the setup guide ("How to set up"). */
     onGuide: () -> Unit = {},
     /** Entry of the Connect page to unfold ("usb", "wifi", "bt"), asked by the guide; null: none. */
     openCard: String? = null,
     onCardOpened: () -> Unit = {},
+    /** Screenshots: opens at the page of an entry. */
+    startOpen: String? = null,
 ) {
-    BackHandler(enabled = section != Section.CONNECT) { onSection(Section.CONNECT) }
     val sections = Section.entries.filter { it != Section.MOTION || motion != null }
-    // Landscape phones and tablets: navigation on the side, list beside detail.
     val wide = LocalConfiguration.current.screenWidthDp >= 600
+    /** Entry whose page is open over the section's blocks. */
+    var open by rememberSaveable { mutableStateOf(startOpen) }
+    // The guide ends on the entry of the link it explained.
+    LaunchedEffect(openCard) {
+        if (openCard != null) { open = openCard; onCardOpened() }
+    }
+    val itemsOf: @Composable (Section) -> List<PaneItem> = { s ->
+        when (s) {
+            Section.CONNECT -> connectItems(wide, play, initialTarget, onScan, found, searching, onSearch, onFound, onUsb, onConnect, bluetooth, onGuide)
+            Section.CONTROLLER -> controllerItems(controller)
+            Section.MOTION -> motion?.invoke(wide).orEmpty()
+            Section.SETTINGS -> settingsItems(settings)
+        }
+    }
+    val current = itemsOf(section).firstOrNull { it.key == open && it.detail != null }
+    BackHandler(enabled = current != null || section != Section.CONNECT) { if (current != null) open = null else onSection(Section.CONNECT) }
 
     AppBackground {
-        val page: @Composable (Modifier) -> Unit = { modifier ->
+        Column(
+            Modifier.fillMaxSize().cutoutPadding().padding(horizontal = 14.dp, vertical = if (wide) 8.dp else 10.dp),
+            verticalArrangement = Arrangement.spacedBy(if (wide) 10.dp else 14.dp),
+        ) {
+            TopBar(if (section == Section.CONNECT) "Mobilepad" else str(section.label), current, status, statusKind, link, play.rttMs, wide) { open = null }
             AnimatedContent(
-                targetState = section,
+                section to current?.key,
                 transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(90)) },
-                label = "section",
-                modifier = modifier,
-            ) { shown ->
-                Box(Modifier.fillMaxSize().padding(horizontal = if (wide) 0.dp else 14.dp)) {
-                    when (shown) {
-                        Section.CONNECT -> ConnectPage(
-                            wide, play, controller, initialTarget, onScan, found, searching, onSearch, onFound, onUsb, onConnect, bluetooth,
-                            onGuide, openCard, onCardOpened,
-                        )
-                        Section.CONTROLLER -> ControllerPage(wide, controller)
-                        Section.MOTION -> motion?.invoke(wide)
-                        Section.SETTINGS -> SettingsPage(wide, settings)
-                    }
+                label = "page",
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+            ) { (shown, key) ->
+                val items = itemsOf(shown)
+                val item = items.firstOrNull { it.key == key }
+                when {
+                    item != null -> PaneDetail(item)
+                    shown == Section.CONNECT -> PlayHome(wide, play, controller, items, onScan) { open = it }
+                    shown == Section.CONTROLLER -> ControllerHome(wide, controller, items) { open = it }
+                    else -> PaneBlocks(items, if (wide && items.size > 4) 3 else 2, { open = it }, Modifier.fillMaxSize())
                 }
             }
-        }
-        Column(
-            Modifier.fillMaxSize().cutoutPadding()
-                .padding(horizontal = if (wide) 14.dp else 0.dp, vertical = if (wide) 6.dp else 0.dp),
-            verticalArrangement = Arrangement.spacedBy(if (wide) 8.dp else 0.dp),
-        ) {
-            TopBar(status, statusKind, link, play.rttMs, wide)
-            page(Modifier.weight(1f).fillMaxWidth())
-            BottomDock(sections, section, wide, play::onBigButton) { onSection(it) }
-        }
-        // Portrait: the dock takes the width, so the button floats just above its right end.
-        if (!wide) {
-            Box(Modifier.fillMaxSize().cutoutPadding().padding(end = 16.dp, bottom = 86.dp), contentAlignment = Alignment.BottomEnd) {
-                ControllerButton(play::onBigButton)
-            }
+            // An open page gets the whole height; its way out is the arrow on top.
+            if (current == null) BottomDock(sections, section, wide, play::onBigButton) { open = null; onSection(it) }
         }
         controller.preview?.let { SkinPreviewDialog(it, controller.onPreviewDone) }
     }
@@ -265,27 +259,33 @@ internal fun linkIcon(kind: StatusKind, link: Link) = when {
     else -> Icons.Rounded.Wifi
 }
 
-/** The name on the left; connection, clock and battery together on the right. */
+/** Where we are on the left (with the way back, on the page of an entry); connection, clock and battery on the right. */
 @Composable
-private fun TopBar(status: String, statusKind: StatusKind, link: Link, rttMs: Float?, wide: Boolean) {
+private fun TopBar(title: String, page: PaneItem?, status: String, statusKind: StatusKind, link: Link, rttMs: Float?, wide: Boolean, onBack: () -> Unit) {
     val p = LocalPalette.current
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = if (wide) 4.dp else 16.dp, vertical = if (wide) 0.dp else 10.dp),
+        Modifier.fillMaxWidth().heightIn(min = 40.dp).padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Mobilepad", color = p.text, fontSize = 22.sp, fontWeight = FontWeight.Black, fontFamily = Rounded)
-        Spacer(Modifier.weight(1f))
-        StatusCluster(status, statusKind, link, rttMs)
+        if (page != null) {
+            RoundIconButton(Icons.AutoMirrored.Rounded.ArrowBack, str(R.string.back), onBack, 40.dp)
+            IconTile(page.icon, page.hue, 34.dp)
+        }
+        Text(page?.title ?: title, color = p.text, fontSize = if (page != null) 20.sp else 24.sp, fontWeight = FontWeight.Black, fontFamily = Rounded,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        if (page?.on != null) AppSwitch(page.on, page.onSwitch)
+        StatusCluster(status, statusKind, link, rttMs, wide, clock = wide || page == null)
     }
 }
 
 /**
  * One pill: an icon for the connection (coloured by its state), the time and the battery. Text
- * only while connecting or after an error; connected, how long the PC takes to answer.
+ * only while connecting or after an error; connected, how long the PC takes to answer. Portrait has
+ * no room for all of it beside a title: the battery loses its number and an open page the [clock].
  */
 @Composable
-private fun StatusCluster(status: String, kind: StatusKind, link: Link, rttMs: Float?) {
+private fun StatusCluster(status: String, kind: StatusKind, link: Link, rttMs: Float?, wide: Boolean, clock: Boolean) {
     val context = LocalContext.current
     val p = LocalPalette.current
     var now by remember { mutableStateOf(Date()) }
@@ -304,7 +304,7 @@ private fun StatusCluster(status: String, kind: StatusKind, link: Link, rttMs: F
     Row(
         Modifier
             .glass(PillShape)
-            .padding(start = 6.dp, end = 14.dp, top = 5.dp, bottom = 5.dp)
+            .padding(start = 6.dp, end = if (clock) 14.dp else 6.dp, top = 5.dp, bottom = 5.dp)
             .semantics(mergeDescendants = true) { contentDescription = status },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -313,17 +313,18 @@ private fun StatusCluster(status: String, kind: StatusKind, link: Link, rttMs: F
             Modifier.size(28.dp).clip(CircleShape).background(statusColor(kind).copy(alpha = if (connected) 0.22f else 0.14f)),
             contentAlignment = Alignment.Center,
         ) { Icon(icon, null, tint = if (kind == StatusKind.IDLE) p.muted else statusColor(kind), modifier = Modifier.size(17.dp)) }
-        if (kind == StatusKind.BUSY || kind == StatusKind.ERROR) {
+        if ((kind == StatusKind.BUSY || kind == StatusKind.ERROR) && wide) {
             Text(status, color = p.text, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = Rounded,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 160.dp))
         }
-        if (connected && rttMs != null) Text(latencyWords(rttMs), color = p.text, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = Rounded)
+        if (connected && rttMs != null && clock) Text(latencyWords(rttMs), color = p.text, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = Rounded)
+        if (!clock) return@Row
         Box(Modifier.width(1.dp).height(14.dp).background(p.outline))
         Text(time, color = p.text, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, fontFamily = Rounded)
         if (battery >= 0) {
             val color = if (battery <= 20) Danger else Success
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("$battery%", color = p.muted, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = Rounded)
+                if (wide) Text("$battery%", color = p.muted, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = Rounded)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.width(22.dp).height(11.dp).clip(RoundedCornerShape(3.dp)).border(1.5.dp, Muted, RoundedCornerShape(3.dp)).padding(2.dp)) {
                         Box(Modifier.fillMaxWidth(battery.coerceIn(5, 100) / 100f).fillMaxSize().clip(RoundedCornerShape(1.dp)).background(color))
@@ -351,69 +352,44 @@ private fun ControllerButton(onClick: () -> Unit, modifier: Modifier = Modifier)
     ) { Icon(Icons.Rounded.SportsEsports, null, tint = Color.White, modifier = Modifier.size(28.dp)) }
 }
 
-/** Dock at the bottom, centred: icons, with the name of the page in view beside its icon. */
+/**
+ * Dock at the bottom, centred; landscape has room for the name of the page in view. The round button
+ * sits on the same line, over nothing. The first page has no need for it: playing is its big block.
+ */
 @Composable
 private fun BottomDock(sections: List<Section>, current: Section, wide: Boolean, onPlay: () -> Unit, onSection: (Section) -> Unit) {
-    Box(Modifier.fillMaxWidth().padding(bottom = if (wide) 0.dp else 10.dp), contentAlignment = Alignment.Center) {
-        Row(
-            Modifier.glass(RoundedCornerShape(26.dp)).padding(horizontal = 4.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(if (wide) 6.dp else 2.dp),
-        ) {
-            sections.forEach { s -> NavItem(s, current == s, Modifier, compact = true, roomy = wide) { onSection(s) } }
+    Box(Modifier.fillMaxWidth().heightIn(min = 54.dp), contentAlignment = Alignment.Center) {
+        Row(Modifier.glass(RoundedCornerShape(26.dp)).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(if (wide) 6.dp else 2.dp)) {
+            sections.forEach { s -> NavItem(s, current == s, named = wide) { onSection(s) } }
         }
-        // Landscape: in the bottom right corner, on the dock's line.
-        if (wide) ControllerButton(onPlay, Modifier.align(Alignment.CenterEnd))
+        if (current != Section.CONNECT) ControllerButton(onPlay, Modifier.align(Alignment.CenterEnd))
     }
 }
 
 @Composable
-private fun NavItem(section: Section, selected: Boolean, modifier: Modifier, compact: Boolean = false, roomy: Boolean = true, onClick: () -> Unit) {
+private fun NavItem(section: Section, selected: Boolean, named: Boolean, onClick: () -> Unit) {
     val p = LocalPalette.current
-    val bg by animateColorAsState(if (selected) Color.White.copy(alpha = 0.10f) else Color.Transparent, label = "nav")
-    if (compact) {
-        // Landscape dock: icons, and the name of the page in view beside its icon.
-        Row(
-            modifier.clip(PillShape).background(bg).clickable(onClick = onClick)
-                .animateContentSize().padding(horizontal = if (roomy) 12.dp else 8.dp, vertical = 6.dp)
-                .semantics { contentDescription = str(section.label) },
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            IconTile(section.icon, if (selected) section.hue else Hue.SLATE, if (roomy) 30.dp else 28.dp)
-            if (selected) Text(str(section.label), color = p.text, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold,
-                fontFamily = Rounded, maxLines = 1, modifier = Modifier.padding(end = 4.dp))
-        }
-        return
-    }
-    Column(
-        modifier.clip(RoundedCornerShape(18.dp)).background(bg).clickable(onClick = onClick).padding(vertical = if (compact) 3.dp else 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(3.dp),
+    val bg by animateColorAsState(if (selected) Color.White.copy(alpha = 0.12f) else Color.Transparent, label = "nav")
+    Row(
+        Modifier.clip(PillShape).background(bg).clickable(onClick = onClick)
+            .animateContentSize().padding(horizontal = if (named) 12.dp else 8.dp, vertical = 6.dp)
+            .semantics { contentDescription = str(section.label) },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Box(Modifier.then(if (selected) Modifier else Modifier.background(Color.Transparent))) {
-            IconTile(section.icon, if (selected) section.hue else Hue.SLATE, 28.dp)
-        }
-        Text(
-            str(section.label), color = if (selected) p.text else p.muted, fontSize = 11.sp,
-            fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Bold, fontFamily = Rounded,
-            maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
-        )
+        IconTile(section.icon, if (selected) section.hue else Hue.SLATE, 32.dp)
+        if (selected && named) Text(str(section.label), color = p.text, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold,
+            fontFamily = Rounded, maxLines = 1, modifier = Modifier.padding(end = 4.dp))
     }
 }
 
 // ---------------------------------------------------------------- Connect
 
-/** Who the player is connected to, or how many computers are ready. */
-private fun playCaption(play: PlayPanel): String = when {
-    play.kind == StatusKind.CONNECTED || play.kind == StatusKind.BUSY -> play.peer
-    else -> play.targets.count { it.ready }.let { if (it == 0) str(R.string.play_nothing) else str(R.string.play_ready, it) }
-}
-
+/** The ways to connect, the guide and, once connected, every game of the PC. */
 @Composable
-private fun ConnectPage(
+private fun connectItems(
     wide: Boolean,
     play: PlayPanel,
-    controller: ControllerPanel,
     initialTarget: String,
     onScan: () -> Unit,
     found: List<io.github.pedropasinn.mobilepad.net.FoundHost>,
@@ -424,42 +400,20 @@ private fun ConnectPage(
     onConnect: (String) -> Unit,
     bluetooth: BluetoothPanel,
     onGuide: () -> Unit,
-    openCard: String?,
-    onCardOpened: () -> Unit,
-) {
-    var selected by rememberSaveable { mutableStateOf<String?>("play") }
-    // The guide ends on the entry of the link it explained.
-    LaunchedEffect(openCard) {
-        if (openCard != null) { selected = openCard; onCardOpened() }
-    }
-    MasterDetail(
-        items = listOf(
-            PaneItem("play", Icons.Rounded.SportsEsports, Hue.VIOLET, str(R.string.nav_play), playCaption(play)) {
-                PlayDetail(wide, play, controller, onScan, searching, onSearch)
-            },
-            PaneItem("wifi", Icons.Rounded.Wifi, Hue.TEAL, "Wi‑Fi", str(R.string.wifi_caption), badges = listOf(Icons.Rounded.Computer, SwitchConsoleIcon)) {
-                WifiDetail(initialTarget, onScan, found, searching, onSearch, onFound, onConnect)
-            },
-            PaneItem("usb", Icons.Rounded.Usb, Hue.ORANGE, "USB", str(R.string.usb_caption), badges = listOf(Icons.Rounded.Computer, Icons.Rounded.Bolt)) {
-                Note(str(R.string.usb_subtitle))
-                Button(onClick = onUsb, modifier = Modifier.fillMaxWidth().height(48.dp)) { Text(str(R.string.usb_connect)) }
-                Note(str(R.string.usb_note))
-            },
-            PaneItem(
-                "bt", Icons.Rounded.Bluetooth, Hue.BLUE, "Bluetooth", bluetooth.status.ifEmpty { str(R.string.bt_caption) },
-                // While active, the state says more than the icons.
-                badges = if (bluetooth.status.isEmpty()) listOf(Icons.Rounded.Computer, Icons.Rounded.Android, SwitchConsoleIcon) else emptyList(),
-            ) {
-                BluetoothDetail(bluetooth)
-            },
-            PaneItem("guide", Icons.AutoMirrored.Rounded.HelpOutline, Hue.GOLD, str(R.string.setup_title), str(R.string.setup_caption), onOpen = onGuide),
-        ),
-        selected = selected,
-        onSelect = { selected = it },
-        wide = wide,
-        listWidth = 210.dp,
-    )
-}
+): List<PaneItem> = listOf(
+    PaneItem("wifi", Icons.Rounded.Wifi, Hue.TEAL, "Wi‑Fi") { WifiDetail(initialTarget, onScan, found, searching, onSearch, onFound, onConnect) },
+    PaneItem("usb", Icons.Rounded.Usb, Hue.ORANGE, str(R.string.link_cable)) {
+        Note(str(R.string.usb_subtitle))
+        Button(onClick = onUsb, modifier = Modifier.fillMaxWidth().height(48.dp)) { Text(str(R.string.usb_connect)) }
+        Note(str(R.string.usb_note))
+    },
+    PaneItem("bt", Icons.Rounded.Bluetooth, Hue.BLUE, "Bluetooth") {
+        if (bluetooth.status.isNotEmpty()) Text(bluetooth.status, color = Ink, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Bold, fontFamily = Rounded)
+        BluetoothDetail(bluetooth)
+    },
+    PaneItem("guide", Icons.AutoMirrored.Rounded.HelpOutline, Hue.GOLD, str(R.string.home_help), onOpen = onGuide),
+    PaneItem(GAMES_PAGE, Icons.Rounded.SportsEsports, Hue.VIOLET, str(R.string.pause_games), fit = PaneFit.FULL) { Games(play.games, if (wide) 3 else 1, play.onGame) },
+)
 
 @Composable
 private fun WifiDetail(
@@ -558,25 +512,32 @@ private fun BluetoothName(bt: BluetoothPanel) {
 // ---------------------------------------------------------------- Controller
 
 @Composable
-private fun ControllerPage(wide: Boolean, c: ControllerPanel) {
-    var selected by rememberSaveable { mutableStateOf<String?>("profiles") }
-    MasterDetail(
-        items = listOf(
-            PaneItem("profiles", Icons.Rounded.SportsEsports, Hue.TEAL, str(R.string.profiles_title),
-                c.profiles.firstOrNull { it.id == c.activeProfile }?.name ?: str(R.string.profiles_none)) { ProfilesPane(c) },
-            PaneItem("skin", Icons.Rounded.Style, Hue.VIOLET, str(R.string.skin), c.currentName) { SkinGallery(c, large = !wide) },
-            PaneItem("layout", Icons.Rounded.OpenWith, Hue.ORANGE, str(R.string.layout_title),
-                (if (c.layoutChanges == 0) str(R.string.remap_none) else str(R.string.layout_count, c.layoutChanges)) +
-                    " · " + namesLabel(c.buttonNames)) {
-                LayoutPane(c)
-            },
-            PaneItem("macros", Icons.Rounded.AutoAwesome, Hue.ROSE, str(R.string.nav_macros), c.macroSummary, onOpen = c.onMacros),
-        ),
-        selected = selected,
-        onSelect = { selected = it },
-        wide = wide,
-        listWidth = 236.dp,
-    )
+private fun controllerItems(c: ControllerPanel): List<PaneItem> = listOf(
+    PaneItem("skin", Icons.Rounded.Style, Hue.VIOLET, str(R.string.skin), c.currentName, fit = PaneFit.GALLERY) { SkinGallery(c) },
+    PaneItem("layout", Icons.Rounded.Dashboard, Hue.BLUE, str(R.string.layout_title),
+        if (c.layoutChanges == 0) str(R.string.remap_none) else str(R.string.layout_count, c.layoutChanges), fit = PaneFit.GALLERY) { LayoutPane(c) },
+    PaneItem("profiles", Icons.Rounded.SportsEsports, Hue.TEAL, str(R.string.profiles_title),
+        c.profiles.firstOrNull { it.id == c.activeProfile }?.name ?: str(R.string.profiles_none), fit = PaneFit.GALLERY) { ProfilesPane(c) },
+    PaneItem("macros", Icons.Rounded.AutoAwesome, Hue.ROSE, str(R.string.nav_macros), c.macroSummary, onOpen = c.onMacros),
+)
+
+/** The controller as it is now, in large and one tap from being rearranged, beside what can be changed about it. */
+@Composable
+private fun ControllerHome(wide: Boolean, c: ControllerPanel, items: List<PaneItem>, onOpen: (String) -> Unit) {
+    val screen = rememberPresetScreen()
+    val stage: @Composable (Modifier) -> Unit = { m ->
+        Column(m.glass(BlockShape).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically)) {
+            c.style?.let { PhoneFrame(Modifier.weight(1f, fill = false)) { m2 -> ControllerPreview(it, m2, layout = c.layout, screen = screen.landscape, onClick = c.onEditLayout) } }
+            Chip(Icons.Rounded.OpenWith, str(R.string.layout_edit), onClick = c.onEditLayout)
+        }
+    }
+    if (wide) Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        stage(Modifier.weight(1f).fillMaxHeight())
+        PaneBlocks(items, 2, onOpen, Modifier.weight(1.1f).fillMaxHeight())
+    } else Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        stage(Modifier.fillMaxWidth())
+        PaneBlocks(items, 2, onOpen, Modifier.weight(1f).fillMaxWidth())
+    }
 }
 
 @Composable
@@ -594,23 +555,14 @@ private fun orientationName(o: ScreenOrientation) = when (o) {
 @Composable
 private fun LayoutPane(c: ControllerPanel) {
     val screen = rememberPresetScreen()
-    SectionLabel(str(R.string.button_names))
-    Segmented(
-        ButtonNames.entries.map { it to namesLabel(it) },
-        c.buttonNames, c.onButtonNames, Modifier.fillMaxWidth(),
-    )
-    Note(str(R.string.button_names_note))
-    c.style?.let {
-        LayoutPresetPicker(it, screen, c.layout, c.portraitLayout, 108.dp, c.onLayoutPreset)
-    }
+    c.style?.let { LayoutPresetPicker(it, screen, c.layout, c.portraitLayout, 150.dp, c.onLayoutPreset) }
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Button(onClick = c.onEditLayout) {
-            Icon(Icons.Rounded.OpenWith, null)
-            Text(" " + str(R.string.layout_edit))
-        }
+        Chip(Icons.Rounded.OpenWith, str(R.string.layout_edit), onClick = c.onEditLayout)
         if (c.layoutChanges > 0) TextButton(onClick = c.onResetLayout) { Text(str(R.string.layout_reset_all)) }
     }
-    Note(str(R.string.layout_note))
+    SectionLabel(str(R.string.button_names))
+    Segmented(ButtonNames.entries.map { it to namesLabel(it) }, c.buttonNames, c.onButtonNames, Modifier.widthIn(max = 520.dp).fillMaxWidth())
+    Note(str(R.string.button_names_note))
     // Orientation lives with the layout: it decides which of the two layouts is used.
     SectionLabel(str(R.string.controller_orientation))
     OptionList(ScreenOrientation.entries.map { it to orientationName(it) }, c.orientation, c.onOrientation)
@@ -619,17 +571,9 @@ private fun LayoutPane(c: ControllerPanel) {
     RemapEditor(c.remap, c.onRemap)
 }
 
-/** The skin in use in large, then every skin as a miniature of the real controller. */
+/** Every skin as a miniature of the real controller. */
 @Composable
-private fun SkinGallery(c: ControllerPanel, large: Boolean) {
-    val current = c.skins.firstOrNull { it.dir.name == c.selected }
-    val currentStyle = if (current != null) rememberDeltaStyle(current) else builtInStyle(c.builtIn, c.currentName)
-    // Portrait has room for the skin in use in large; in landscape the cards are the previews.
-    if (large) {
-        if (currentStyle != null) ControllerPreview(currentStyle, Modifier.fillMaxWidth().widthIn(max = 520.dp))
-        else Box(Modifier.fillMaxWidth().height(120.dp).clip(RoundedCornerShape(14.dp)).background(LocalPalette.current.surfaceHigh))
-    }
-
+private fun SkinGallery(c: ControllerPanel) {
     // Every skin at a glance: a grid instead of a row to scroll sideways.
     CardGrid(buildList {
         SkinId.entries.forEach { id ->
@@ -647,7 +591,7 @@ private fun SkinGallery(c: ControllerPanel, large: Boolean) {
             }
         }
         add { m: Modifier -> ImportCard(c.onImport, m) }
-    })
+    }, minWidth = 150.dp)
     Note(str(R.string.skin_import_note))
     val uri = LocalUriHandler.current
     TextButton(onClick = { uri.openUri("https://deltastyles.com") }) { Text("deltastyles.com ↗", maxLines = 1) }
@@ -737,24 +681,13 @@ private fun SkinPreviewDialog(skin: DeltaSkin, onDone: (Boolean) -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SettingsPage(wide: Boolean, s: SettingsPanel) {
-    var selected by rememberSaveable { mutableStateOf<String?>(if (wide) "appearance" else null) }
+private fun settingsItems(s: SettingsPanel): List<PaneItem> {
     val languageName = io.github.pedropasinn.mobilepad.MobilepadApp.LANGUAGES.firstOrNull { it.first == s.language }?.second ?: str(R.string.language_system)
     val uri = LocalUriHandler.current
-    MasterDetail(
-        items = listOf(
-            PaneItem("appearance", Icons.Rounded.Palette, Hue.ROSE, str(R.string.appearance),
-                if (s.theme == AppTheme.OLED) str(R.string.theme_oled) else str(R.string.theme_dark)) {
-                Segmented(
-                    listOf(AppTheme.DARK to str(R.string.theme_dark), AppTheme.OLED to str(R.string.theme_oled)),
-                    s.theme, s.onTheme, Modifier.fillMaxWidth(),
-                )
-                Note(str(R.string.appearance_sub) + " · " + str(R.string.theme_oled_note))
-            },
-            PaneItem("start", Icons.Rounded.Bolt, Hue.VIOLET, str(R.string.auto_play), str(if (s.autoPlay) R.string.state_on_text else R.string.state_off_text),
-                trailing = { AppSwitch(s.autoPlay, s.onAutoPlay) }) {
-                Note(str(R.string.auto_play_note))
-            },
+    return listOf(
+            PaneItem("start", Icons.Rounded.Bolt, Hue.VIOLET, str(R.string.auto_play), str(R.string.home_auto), on = s.autoPlay, onSwitch = s.onAutoPlay),
+            PaneItem("oled", Icons.Rounded.Palette, Hue.ROSE, str(R.string.theme_oled), str(R.string.home_oled),
+                on = s.theme == AppTheme.OLED, onSwitch = { s.onTheme(if (it) AppTheme.OLED else AppTheme.DARK) }),
             PaneItem("language", Icons.Rounded.Language, Hue.TEAL, str(R.string.language), languageName) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(selected = s.language.isEmpty(), onClick = { s.onLanguage("") }, label = { Text(str(R.string.language_system)) })
@@ -783,16 +716,12 @@ private fun SettingsPage(wide: Boolean, s: SettingsPanel) {
                 }
                 Note(str(R.string.shizuku_sub))
             },
-            PaneItem("intro", Icons.AutoMirrored.Rounded.HelpOutline, Hue.GOLD, str(R.string.setup_intro), str(R.string.setup_intro_sub), onOpen = s.onIntro),
+            PaneItem("intro", Icons.AutoMirrored.Rounded.HelpOutline, Hue.GOLD, str(R.string.setup_intro), onOpen = s.onIntro),
             PaneItem("about", Icons.Rounded.Info, Hue.SLATE, str(R.string.about), "Mobilepad ${BuildConfig.VERSION_NAME}") {
                 Text(str(R.string.about_sub, BuildConfig.VERSION_NAME), color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = Rounded)
                 Note(str(R.string.about_note))
                 OutlinedButton(onClick = { uri.openUri("https://github.com/pedropasinn/Mobilepad") }) { Text(str(R.string.about_source)) }
             },
-        ),
-        selected = selected,
-        onSelect = { selected = it },
-        wide = wide,
     )
 }
 

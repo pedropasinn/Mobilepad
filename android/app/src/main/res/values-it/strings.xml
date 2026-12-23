@@ -19,11 +19,7 @@
     <string name="bt_enable">Attiva Bluetooth</string>
     <string name="bt_visible">Rendi visibile</string>
     <string name="bt_disable">Disattiva</string>
-    <string name="appearance">Aspetto</string>
-    <string name="appearance_sub">Colori dei menu; il controller ha la sua skin</string>
-    <string name="theme_dark">Scuro</string>
     <string name="theme_oled">Nero OLED</string>
-    <string name="theme_oled_note">Nero OLED usa il nero puro: sugli schermi OLED i pixel neri restano spenti.</string>
     <string name="orient_landscape">Orizzontale (fotocamere a sinistra)</string>
     <string name="orient_reverse">Orizzontale capovolto</string>
     <string name="orient_system">Segui la rotazione di Android</string>
@@ -234,9 +230,6 @@
     <string name="menu_axes">Assi di movimento</string>
     <string name="menu_axes_kart">Kart</string>
     <string name="menu_axes_cappy">Cappy</string>
-    <string name="wifi_caption">PC o Switch in rete</string>
-    <string name="usb_caption">Cavo · latenza minima</string>
-    <string name="bt_caption">Nessun software</string>
     <string name="skin">Skin</string>
     <string name="skin_violet">Viola</string>
     <string name="skin_rose">Rosa</string>
@@ -275,7 +268,6 @@
     <string name="layout_hide">Nascondi</string>
     <string name="layout_hidden_parts">Nascosti:</string>
     <string name="layout_reset_part">Ripristina</string>
-    <string name="layout_note">Apre il controller in modifica: trascina ogni elemento, cambia dimensione e opacità o nascondilo. Orizzontale e verticale sono salvati a parte.</string>
     <string name="remap_functions">Cosa inviano i tasti</string>
     <string name="part_lt">Grilletto sinistro</string>
     <string name="part_lb">Dorsale sinistro</string>
@@ -322,10 +314,7 @@
     <string name="pc_launch_failed">Il PC non è riuscito ad aprire %1$s</string>
 
     <!-- Setup guide: first launch and "How to set up" -->
-    <string name="setup_title">Come configurare</string>
-    <string name="setup_caption">Cosa installare, passo per passo</string>
     <string name="setup_intro">Introduzione</string>
-    <string name="setup_intro_sub">Rivedi il benvenuto e la guida alla configurazione</string>
     <string name="setup_skip">Salta</string>
     <string name="setup_welcome_title">Il telefono diventa il controller</string>
     <string name="setup_where">Dove vuoi giocare?</string>
@@ -360,19 +349,16 @@
     <string name="play_by_wifi">Su questo Wi‑Fi</string>
     <string name="play_no_answer">Non risponde</string>
     <string name="play_this_pc">questo computer</string>
-    <string name="play_nothing">Ancora nessun computer</string>
     <string name="play_nothing_note">Apri il companion di Mobilepad sul PC e scansiona il codice che mostra.</string>
     <string name="play_open">Torna al controller</string>
     <string name="play_disconnect">Disconnetti</string>
     <string name="link_cable">Cavo</string>
     <string name="play_on">Gioca su %1$s</string>
     <string name="auto_play">Entra subito</string>
-    <string name="auto_play_note">Quando l\'app si apre e un computer è pronto, si connette e mostra il controller senza toccare nulla.</string>
     <string name="menu_layouts">Layout</string>
     <string name="menu_home">Home</string>
     <string name="menu_macros_edit">Modifica macro</string>
     <string name="host_silent">%1$s non ha risposto. Il companion è aperto sul PC?</string>
-    <string name="play_ready">Pronti: %1$d</string>
     <string name="pause_title">Pausa</string>
     <string name="pause_games">Giochi</string>
     <string name="pause_tilt">Volante</string>
@@ -390,4 +376,8 @@
     <string name="guide_connected">Tutto pronto!</string>
     <string name="guide_next">Avanti</string>
     <string name="guide_bluetooth">Il telefono come controller Bluetooth</string>
+    <string name="home_help">Aiuto</string>
+    <string name="home_all_games">Tutti i giochi</string>
+    <string name="home_oled">Menu in nero puro</string>
+    <string name="home_auto">Si connette appena apri l\'app</string>
 </resources>

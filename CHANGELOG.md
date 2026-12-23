@@ -5,6 +5,7 @@
 - App: a primeira página é "Jogar": acha sozinha o cabo e os computadores do Wi‑Fi e conecta com um toque. O menu do controle ganhou Início (sem desconectar), troca de layout e o atraso em ms.
 - Controle redesenhado, com o mesmo visual: botões com relevo e encaixe, letras legíveis em todas as skins, e um anel fino de luz em volta do que está apertado.
 - Menu do controle refeito como tela de pausa: Continuar em destaque e páginas próprias para jogos, layouts e macros.
+- App: páginas com nova disposição, no mesmo estilo. Jogar é um bloco grande com o seu controle e, ao lado, os computadores ou os jogos do PC. Controle, Movimento e Ajustes são blocos, cada um com página própria; o que é só ligar e desligar fica no próprio bloco. Os blocos cabem na tela sem rolar, deitado e em pé.
 - Guia inicial refeito no app e no companion, uma tela por vez: o app procura o computador e termina conectado, e liga o Bluetooth ali mesmo; o companion percebe o celular e mostra o controle ao vivo. Portas, adb e permissões ficaram em "Não conectou?".
 - O polegar pode escorregar entre A, B, X e Y e apertar dois juntos; um botão só solta quando o dedo levanta.
 - Companion (Linux): controle ao vivo com forma de controle de verdade, quatro lugares de jogador com atraso, menu em dock, página de jogos com um clique para abrir ou adicionar, e escolha de idioma. Gasta menos processador com o celular conectado.

@@ -697,7 +697,7 @@ class MainActivity : ComponentActivity() {
                     ),
                     section = homeSection,
                     onSection = { homeSection = it },
-                    motion = { wide -> io.github.pedropasinn.mobilepad.ui.MotionPage(motion, wide) },
+                    motion = { wide -> io.github.pedropasinn.mobilepad.ui.motionItems(motion, wide) },
                     openCard = connectCard,
                     onCardOpened = { connectCard = null },
                 )

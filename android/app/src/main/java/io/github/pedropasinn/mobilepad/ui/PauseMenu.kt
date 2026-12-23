@@ -41,12 +41,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.pedropasinn.mobilepad.R
-import io.github.pedropasinn.mobilepad.ui.editor.MacroRow
-import io.github.pedropasinn.mobilepad.ui.editor.WheelRow
-import io.github.pedropasinn.mobilepad.motion.AxisPreset
 import io.github.pedropasinn.mobilepad.macro.MacroConfig
+import io.github.pedropasinn.mobilepad.motion.AxisPreset
 import io.github.pedropasinn.mobilepad.net.PcLauncher
 import io.github.pedropasinn.mobilepad.str
+import io.github.pedropasinn.mobilepad.ui.editor.MacroRow
+import io.github.pedropasinn.mobilepad.ui.editor.WheelRow
 
 /** Pages of the pause menu: the first one, and one for each choice that needs room. */
 enum class PausePage { MAIN, LAYOUTS, GAMES, MACROS }
@@ -174,7 +174,7 @@ internal fun Modifier.press(onClick: () -> Unit): Modifier {
     return graphicsLayer { scaleX = scale; scaleY = scale }.clickable(source, indication = null, onClick = onClick)
 }
 
-private val BlockShape = RoundedCornerShape(26.dp)
+internal val BlockShape = RoundedCornerShape(26.dp)
 internal val LitEdge = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.45f), Color.White.copy(alpha = 0.06f)))
 
 @Composable
@@ -212,24 +212,44 @@ private fun Blocks(blocks: List<Block>, modifier: Modifier) {
     }
 }
 
-/** A choice as a big coloured block: icon on top, name (and a short [caption]) at the bottom. */
+/**
+ * A choice as a big coloured block: icon on top, name (and a short [caption]) at the bottom.
+ * [on]: it can be switched on and off right there, and is lit while on.
+ */
 @Composable
 internal fun BigBlock(
-    icon: ImageVector, hue: Hue, label: String, modifier: Modifier, caption: String = "",
+    icon: ImageVector, hue: Hue, label: String, modifier: Modifier, caption: String = "", captionLines: Int = 1,
+    on: Boolean? = null, onSwitch: (Boolean) -> Unit = {},
     picture: (@Composable (Modifier) -> Unit)? = null, onClick: () -> Unit,
 ) {
+    val lit = if (on == true) 1.4f else 1f
     BoxWithConstraints(
         modifier.press(onClick).clip(BlockShape)
             .background(Color(0xFF1D1830))
-            .background(Brush.linearGradient(listOf(hue.top.copy(alpha = 0.42f), hue.bottom.copy(alpha = 0.16f))))
+            .background(Brush.linearGradient(listOf(hue.top.copy(alpha = 0.42f * lit), hue.bottom.copy(alpha = 0.16f * lit))))
             .border(1.5.dp, LitEdge, BlockShape).padding(horizontal = 12.dp, vertical = 14.dp),
     ) {
-        if (picture != null) picture(Modifier.align(Alignment.TopEnd).fillMaxWidth(0.52f))
-        IconTile(icon, hue, 46.dp)
-        Column(Modifier.align(Alignment.BottomStart)) {
-            Text(label, color = Color.White, fontSize = 17.sp, lineHeight = 21.sp, fontWeight = FontWeight.ExtraBold, fontFamily = Rounded, maxLines = if (this@BoxWithConstraints.maxHeight > 90.dp) 2 else 1, overflow = TextOverflow.Ellipsis)
-            if (caption.isNotEmpty()) Text(caption, color = LocalPalette.current.muted, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold, fontFamily = Rounded, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // A low block has its icon beside the name instead of above it.
+        val low = maxHeight < 68.dp
+        val twoLines = maxHeight > 90.dp
+        val notes = if (maxHeight > 100.dp) captionLines else 1
+        val words: @Composable (Modifier) -> Unit = { m ->
+            Column(m) {
+                Text(label, color = Color.White, fontSize = if (low) 14.sp else 17.sp, lineHeight = if (low) 17.sp else 21.sp, fontWeight = FontWeight.ExtraBold, fontFamily = Rounded,
+                    maxLines = if (twoLines || low) 2 else 1, overflow = TextOverflow.Ellipsis)
+                if (caption.isNotEmpty()) Text(caption, color = Color.White.copy(alpha = 0.72f), fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold, fontFamily = Rounded,
+                    maxLines = notes, overflow = TextOverflow.Ellipsis)
+            }
         }
+        if (picture != null) picture(Modifier.align(Alignment.TopEnd).fillMaxWidth(0.52f))
+        if (low) Row(Modifier.align(Alignment.CenterStart), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            IconTile(icon, hue, 34.dp)
+            words(Modifier)
+        } else {
+            IconTile(icon, hue, if (caption.isNotEmpty() && !twoLines) 36.dp else 46.dp)
+            words(Modifier.align(Alignment.BottomStart))
+        }
+        if (on != null) Box(Modifier.align(Alignment.TopEnd)) { AppSwitch(on, onSwitch) }
     }
 }
 
@@ -279,7 +299,7 @@ private fun Page(title: String, onBack: () -> Unit, action: @Composable () -> Un
     }
 }
 
-private val SystemHues = listOf(Hue.VIOLET, Hue.ORANGE, Hue.TEAL, Hue.BLUE, Hue.ROSE)
+internal val SystemHues = listOf(Hue.VIOLET, Hue.ORANGE, Hue.TEAL, Hue.BLUE, Hue.ROSE)
 
 /** "Name (3DS)" as the name and the console, as the companion lists it. */
 internal fun splitGame(name: String): Pair<String, String> {
@@ -288,7 +308,7 @@ internal fun splitGame(name: String): Pair<String, String> {
 }
 
 @Composable
-private fun Games(games: List<PcLauncher>, columns: Int, onGame: (PcLauncher) -> Unit) {
+internal fun Games(games: List<PcLauncher>, columns: Int, onGame: (PcLauncher) -> Unit) {
     val systems = games.map { splitGame(it.name).second }.filter { it.isNotEmpty() }.distinct()
     FadingColumn(Modifier.fillMaxSize(), spacing = 12.dp) {
         games.chunked(columns).forEach { row ->
