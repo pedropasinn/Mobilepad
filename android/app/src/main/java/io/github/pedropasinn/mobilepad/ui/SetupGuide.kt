@@ -347,7 +347,10 @@ private fun Install(host: GuideHost, wide: Boolean, phone: @Composable (Modifier
 /** Looks for the companion by itself; the computers that answer turn into buttons. */
 @Composable
 private fun Connect(host: GuideHost, wide: Boolean, phone: @Composable (Modifier) -> Unit, c: GuideConnection) {
-    val found = c.targets.filter { it.ready }
+    val ready = c.targets.filter { it.ready }
+    // The computer on the cable also answers over Wi-Fi: once is enough, and the cable is faster.
+    val wired = ready.firstOrNull { it is PlayTarget.Cable }?.name.orEmpty()
+    val found = ready.filterNot { it is PlayTarget.Network && wired.isNotEmpty() && it.name == wired }
     val state = if (c.connected || found.isNotEmpty()) LinkState.ON else LinkState.SEARCHING
     val first = found.firstOrNull()
     Scene(wide, { Picture(host, phone, if (c.trying != null) LinkState.SEARCHING else state, if (first is PlayTarget.Cable) Icons.Rounded.Usb else Icons.Rounded.Wifi) }) {
