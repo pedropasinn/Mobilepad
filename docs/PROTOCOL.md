@@ -164,6 +164,11 @@ starts the entry. Type 34 is sent when a script on the PC writes a layout name i
 `layout-request` file next to `launchers.json` (a game launcher choosing the layout for what it
 opens); a phone that connects within a minute of the write gets it too.
 
+### 38 – Host name (Mobilepad extension, companion)
+
+PC → phone, once after the handshake and only to a phone that sent the `"MBP"` marker: the computer's
+name in UTF-8, which the app shows in place of the address. Phones that do not know it ignore it.
+
 ### 35–37 – Link health (Mobilepad extension, companion)
 
 Over the control channel (TCP), only when both sides sent the `"MBP"` marker. Phones and hosts that do

@@ -42,6 +42,16 @@ class Prefs(context: Context) {
 
     private fun editedKey(name: String, portrait: Boolean) = "preset_edit_${name}_${if (portrait) "port" else "land"}"
 
+    /** Name of the computer last played with over the cable ("" none, or an older companion). */
+    var cableName: String
+        get() = prefs.getString("cable_name", "") ?: ""
+        set(value) = prefs.edit().putString("cable_name", value).apply()
+
+    /** Opening the app goes straight to the controller when a computer is ready. */
+    var autoPlay: Boolean
+        get() = prefs.getBoolean("auto_play", false)
+        set(value) = prefs.edit().putBoolean("auto_play", value).apply()
+
     /** See [io.github.pedropasinn.mobilepad.net.KnownHosts]. */
     var knownHosts: String
         get() = prefs.getString(KEY_KNOWN_HOSTS, "") ?: ""

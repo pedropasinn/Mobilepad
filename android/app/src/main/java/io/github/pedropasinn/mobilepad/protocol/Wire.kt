@@ -45,6 +45,8 @@ object Wire {
     const val TYPE_HEARTBEAT_ECHO = 36
     /** Phone → host, empty: the user disconnected; the host unplugs the pad instead of keeping it for a reconnection. */
     const val TYPE_GOODBYE = 37
+    /** Host → phone, once after the handshake: UTF-8 name of the computer (over the cable the phone has no other way to know it). */
+    const val TYPE_HOST_NAME = 38
     /** Heartbeat flag: the host received no state for a while and set its pad to neutral. */
     const val HEARTBEAT_STALLED = 1
 

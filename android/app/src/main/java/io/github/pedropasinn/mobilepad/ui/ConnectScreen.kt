@@ -47,7 +47,7 @@ import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.Language
-import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.QrCodeScanner
@@ -119,8 +119,8 @@ import java.util.Date
 enum class StatusKind { IDLE, BUSY, CONNECTED, ERROR }
 
 /** Pages of the home screen; the controller and the macro editor open as their own screens. */
-private enum class Section(val icon: ImageVector, val hue: Hue, val label: Int) {
-    CONNECT(Icons.Rounded.Link, Hue.VIOLET, R.string.nav_connect),
+enum class Section(val icon: ImageVector, val hue: Hue, val label: Int) {
+    CONNECT(Icons.Rounded.PlayArrow, Hue.VIOLET, R.string.nav_play),
     CONTROLLER(Icons.Rounded.Gamepad, Hue.ROSE, R.string.nav_controller_setup),
     MOTION(Icons.Rounded.Explore, Hue.TEAL, R.string.nav_motion),
     SETTINGS(Icons.Rounded.Settings, Hue.BLUE, R.string.nav_settings_short),
@@ -177,6 +177,8 @@ class SettingsPanel(
     val onShizukuPermission: () -> Unit,
     /** Shows the introduction of the first launch again. */
     val onIntro: () -> Unit = {},
+    val autoPlay: Boolean = false,
+    val onAutoPlay: (Boolean) -> Unit = {},
 )
 
 @Composable
@@ -191,13 +193,13 @@ fun HomeScreen(
     onFound: (io.github.pedropasinn.mobilepad.net.FoundHost) -> Unit,
     onUsb: () -> Unit,
     onConnect: (String) -> Unit,
-    onPlay: () -> Unit,
+    play: PlayPanel,
     link: Link = Link.NONE,
     bluetooth: BluetoothPanel,
     controller: ControllerPanel,
     settings: SettingsPanel,
-    sectionIndex: Int = 0,
-    onSection: (Int) -> Unit = {},
+    section: Section = Section.CONNECT,
+    onSection: (Section) -> Unit = {},
     motion: (@Composable (wide: Boolean) -> Unit)? = null,
     /** Opens the setup guide ("How to set up"). */
     onGuide: () -> Unit = {},
@@ -205,9 +207,7 @@ fun HomeScreen(
     openCard: String? = null,
     onCardOpened: () -> Unit = {},
 ) {
-    // Held by the activity: it survives the rebuild that follows a language change.
-    val section = Section.entries.getOrElse(sectionIndex) { Section.CONNECT }
-    BackHandler(enabled = section != Section.CONNECT) { onSection(Section.CONNECT.ordinal) }
+    BackHandler(enabled = section != Section.CONNECT) { onSection(Section.CONNECT) }
     val sections = Section.entries.filter { it != Section.MOTION || motion != null }
     // Landscape phones and tablets: navigation on the side, list beside detail.
     val wide = LocalConfiguration.current.screenWidthDp >= 600
@@ -223,7 +223,7 @@ fun HomeScreen(
                 Box(Modifier.fillMaxSize().padding(horizontal = if (wide) 0.dp else 14.dp)) {
                     when (shown) {
                         Section.CONNECT -> ConnectPage(
-                            wide, initialTarget, onScan, found, searching, onSearch, onFound, onUsb, onConnect, bluetooth,
+                            wide, play, controller, initialTarget, onScan, found, searching, onSearch, onFound, onUsb, onConnect, bluetooth,
                             onGuide, openCard, onCardOpened,
                         )
                         Section.CONTROLLER -> ControllerPage(wide, controller)
@@ -238,14 +238,14 @@ fun HomeScreen(
                 .padding(horizontal = if (wide) 14.dp else 0.dp, vertical = if (wide) 6.dp else 0.dp),
             verticalArrangement = Arrangement.spacedBy(if (wide) 8.dp else 0.dp),
         ) {
-            TopBar(status, statusKind, link, wide, onPlay)
+            TopBar(status, statusKind, link, play.rttMs, wide)
             page(Modifier.weight(1f).fillMaxWidth())
-            BottomDock(sections, section, wide, onPlay) { onSection(it.ordinal) }
+            BottomDock(sections, section, wide, play::onBigButton) { onSection(it) }
         }
         // Portrait: the dock takes the width, so the button floats just above its right end.
         if (!wide) {
             Box(Modifier.fillMaxSize().cutoutPadding().padding(end = 16.dp, bottom = 86.dp), contentAlignment = Alignment.BottomEnd) {
-                ControllerButton(onPlay)
+                ControllerButton(play::onBigButton)
             }
         }
         controller.preview?.let { SkinPreviewDialog(it, controller.onPreviewDone) }
@@ -267,7 +267,7 @@ internal fun linkIcon(kind: StatusKind, link: Link) = when {
 
 /** The name on the left; connection, clock and battery together on the right. */
 @Composable
-private fun TopBar(status: String, statusKind: StatusKind, link: Link, wide: Boolean, onPlay: () -> Unit) {
+private fun TopBar(status: String, statusKind: StatusKind, link: Link, rttMs: Float?, wide: Boolean) {
     val p = LocalPalette.current
     Row(
         Modifier.fillMaxWidth().padding(horizontal = if (wide) 4.dp else 16.dp, vertical = if (wide) 0.dp else 10.dp),
@@ -276,16 +276,16 @@ private fun TopBar(status: String, statusKind: StatusKind, link: Link, wide: Boo
     ) {
         Text("Mobilepad", color = p.text, fontSize = 22.sp, fontWeight = FontWeight.Black, fontFamily = Rounded)
         Spacer(Modifier.weight(1f))
-        StatusCluster(status, statusKind, link, onPlay)
+        StatusCluster(status, statusKind, link, rttMs)
     }
 }
 
 /**
  * One pill: an icon for the connection (coloured by its state), the time and the battery. Text
- * only while connecting or after an error.
+ * only while connecting or after an error; connected, how long the PC takes to answer.
  */
 @Composable
-private fun StatusCluster(status: String, kind: StatusKind, link: Link, onPlay: () -> Unit) {
+private fun StatusCluster(status: String, kind: StatusKind, link: Link, rttMs: Float?) {
     val context = LocalContext.current
     val p = LocalPalette.current
     var now by remember { mutableStateOf(Date()) }
@@ -317,6 +317,7 @@ private fun StatusCluster(status: String, kind: StatusKind, link: Link, onPlay: 
             Text(status, color = p.text, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = Rounded,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 160.dp))
         }
+        if (connected && rttMs != null) Text(latencyWords(rttMs), color = p.text, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = Rounded)
         Box(Modifier.width(1.dp).height(14.dp).background(p.outline))
         Text(time, color = p.text, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, fontFamily = Rounded)
         if (battery >= 0) {
@@ -402,9 +403,17 @@ private fun NavItem(section: Section, selected: Boolean, modifier: Modifier, com
 
 // ---------------------------------------------------------------- Connect
 
+/** Who the player is connected to, or how many computers are ready. */
+private fun playCaption(play: PlayPanel): String = when {
+    play.kind == StatusKind.CONNECTED || play.kind == StatusKind.BUSY -> play.peer
+    else -> play.targets.count { it.ready }.let { if (it == 0) str(R.string.play_nothing) else str(R.string.play_ready, it) }
+}
+
 @Composable
 private fun ConnectPage(
     wide: Boolean,
+    play: PlayPanel,
+    controller: ControllerPanel,
     initialTarget: String,
     onScan: () -> Unit,
     found: List<io.github.pedropasinn.mobilepad.net.FoundHost>,
@@ -418,14 +427,16 @@ private fun ConnectPage(
     openCard: String?,
     onCardOpened: () -> Unit,
 ) {
-    var selected by rememberSaveable { mutableStateOf<String?>(if (bluetooth.active) "bt" else "wifi") }
+    var selected by rememberSaveable { mutableStateOf<String?>("play") }
     // The guide ends on the entry of the link it explained.
     LaunchedEffect(openCard) {
         if (openCard != null) { selected = openCard; onCardOpened() }
     }
     MasterDetail(
         items = listOf(
-            PaneItem("guide", Icons.AutoMirrored.Rounded.HelpOutline, Hue.GOLD, str(R.string.setup_title), str(R.string.setup_caption), onOpen = onGuide),
+            PaneItem("play", Icons.Rounded.SportsEsports, Hue.VIOLET, str(R.string.nav_play), playCaption(play)) {
+                PlayDetail(wide, play, controller, onScan, searching, onSearch)
+            },
             PaneItem("wifi", Icons.Rounded.Wifi, Hue.TEAL, "Wi‑Fi", str(R.string.wifi_caption), badges = listOf(Icons.Rounded.Computer, SwitchConsoleIcon)) {
                 WifiDetail(initialTarget, onScan, found, searching, onSearch, onFound, onConnect)
             },
@@ -441,6 +452,7 @@ private fun ConnectPage(
             ) {
                 BluetoothDetail(bluetooth)
             },
+            PaneItem("guide", Icons.AutoMirrored.Rounded.HelpOutline, Hue.GOLD, str(R.string.setup_title), str(R.string.setup_caption), onOpen = onGuide),
         ),
         selected = selected,
         onSelect = { selected = it },
@@ -738,6 +750,10 @@ private fun SettingsPage(wide: Boolean, s: SettingsPanel) {
                     s.theme, s.onTheme, Modifier.fillMaxWidth(),
                 )
                 Note(str(R.string.appearance_sub) + " · " + str(R.string.theme_oled_note))
+            },
+            PaneItem("start", Icons.Rounded.Bolt, Hue.VIOLET, str(R.string.auto_play), str(if (s.autoPlay) R.string.state_on_text else R.string.state_off_text),
+                trailing = { AppSwitch(s.autoPlay, s.onAutoPlay) }) {
+                Note(str(R.string.auto_play_note))
             },
             PaneItem("language", Icons.Rounded.Language, Hue.TEAL, str(R.string.language), languageName) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

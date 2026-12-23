@@ -234,7 +234,6 @@
     <string name="menu_rumble">Vibrazione</string>
     <string name="menu_steering">Sterzo inclinando</string>
     <string name="menu_sensor">Sensore di movimento</string>
-    <string name="menu_leave">Esci dal controller</string>
     <string name="menu_axes">Assi di movimento</string>
     <string name="menu_axes_kart">Kart</string>
     <string name="menu_axes_cappy">Cappy</string>
@@ -385,4 +384,22 @@
     <string name="bt_audio_shared">Questo computer riceve anche l\'audio del telefono via Bluetooth, che ritarda i comandi e li fa arrivare a raffiche. Nelle impostazioni Bluetooth del telefono, apri questo computer e disattiva Audio e Chiamate.</string>
     <string name="usb_not_seen">Il computer non vede questo telefono tramite il cavo. Attiva il debug USB, accetta l\'avviso sul telefono e lascia aperto il companion di Mobilepad sul computer.</string>
     <string name="bt_paused_companion">Bluetooth in pausa: questo telefono è già collegato al computer tramite il companion, e insieme sarebbero due controller.</string>
+    <string name="nav_play">Gioca</string>
+    <string name="play_by_cable">Via cavo</string>
+    <string name="play_by_wifi">Su questo Wi‑Fi</string>
+    <string name="play_no_answer">Non risponde</string>
+    <string name="play_this_pc">questo computer</string>
+    <string name="play_nothing">Ancora nessun computer</string>
+    <string name="play_nothing_note">Apri il companion di Mobilepad sul PC e scansiona il codice che mostra.</string>
+    <string name="play_open">Torna al controller</string>
+    <string name="play_disconnect">Disconnetti</string>
+    <string name="link_cable">Cavo</string>
+    <string name="play_on">Gioca su %1$s</string>
+    <string name="auto_play">Entra subito</string>
+    <string name="auto_play_note">Quando l\'app si apre e un computer è pronto, si connette e mostra il controller senza toccare nulla.</string>
+    <string name="menu_layouts">Layout</string>
+    <string name="menu_home">Home</string>
+    <string name="menu_macros_edit">Modifica macro</string>
+    <string name="host_silent">%1$s non ha risposto. Il companion è aperto sul PC?</string>
+    <string name="play_ready">Pronti: %1$d</string>
 </resources>

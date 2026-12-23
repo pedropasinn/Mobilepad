@@ -234,7 +234,6 @@
     <string name="menu_rumble">Vibration</string>
     <string name="menu_steering">Tilt steering</string>
     <string name="menu_sensor">Motion sensor</string>
-    <string name="menu_leave">Leave controller</string>
     <string name="menu_axes">Motion axes</string>
     <string name="menu_axes_kart">Kart</string>
     <string name="menu_axes_cappy">Cappy</string>
@@ -385,4 +384,22 @@
     <string name="bt_audio_shared">This computer also gets this phone\'s audio over Bluetooth, which delays the controls and makes them arrive in bursts. In the phone\'s Bluetooth settings, open this computer and turn off Audio and Calls.</string>
     <string name="usb_not_seen">The computer does not see this phone over the cable. Turn on USB debugging, accept the prompt on the phone and keep the Mobilepad companion open on the computer.</string>
     <string name="bt_paused_companion">Bluetooth paused: this phone is already connected to the computer through the companion, and both at once would be two controllers.</string>
+    <string name="nav_play">Play</string>
+    <string name="play_by_cable">By cable</string>
+    <string name="play_by_wifi">On this Wi‑Fi</string>
+    <string name="play_no_answer">Not answering</string>
+    <string name="play_this_pc">this computer</string>
+    <string name="play_nothing">No computer yet</string>
+    <string name="play_nothing_note">Open the Mobilepad companion on the PC and scan the code it shows.</string>
+    <string name="play_open">Back to the controller</string>
+    <string name="play_disconnect">Disconnect</string>
+    <string name="link_cable">Cable</string>
+    <string name="play_on">Play on %1$s</string>
+    <string name="auto_play">Open straight away</string>
+    <string name="auto_play_note">When the app opens and a computer is ready, it connects and shows the controller without a tap.</string>
+    <string name="menu_layouts">Layouts</string>
+    <string name="menu_home">Home</string>
+    <string name="menu_macros_edit">Edit macros</string>
+    <string name="host_silent">%1$s did not answer. Is the companion open on the PC?</string>
+    <string name="play_ready">Ready: %1$d</string>
 </resources>

@@ -45,13 +45,23 @@ object Discovery {
         }
     }
 
-    private fun searchUdp(timeoutMs: Long): List<FoundHost> {
+    /**
+     * Who answers right now, for the home screen: a question to the broadcast addresses and to the
+     * computers already known, without sweeping the network. Cheap enough to repeat every few seconds.
+     */
+    suspend fun presence(known: List<FoundHost>, timeoutMs: Long = 450): List<FoundHost> = withContext(Dispatchers.IO) {
+        runCatching {
+            searchUdp(timeoutMs, broadcastAddresses() + known.mapNotNull { runCatching { InetAddress.getByName(it.host) }.getOrNull() })
+        }.getOrDefault(emptyList())
+    }
+
+    private fun searchUdp(timeoutMs: Long, targets: List<InetAddress> = broadcastAddresses() + broadcastAddresses() + subnetHosts()): List<FoundHost> {
         val found = LinkedHashMap<String, FoundHost>()
         DatagramSocket().use { socket ->
             socket.broadcast = true
-            socket.soTimeout = 250
+            socket.soTimeout = 150
             val request = REQUEST.toByteArray()
-            for (target in broadcastAddresses() + broadcastAddresses() + subnetHosts()) {
+            for (target in targets) {
                 runCatching { socket.send(DatagramPacket(request, request.size, target, PORT)) }
             }
             val buffer = ByteArray(256)

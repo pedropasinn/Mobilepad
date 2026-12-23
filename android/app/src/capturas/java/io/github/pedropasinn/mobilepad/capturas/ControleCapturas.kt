@@ -13,6 +13,8 @@ import io.github.pedropasinn.mobilepad.ui.Link
 import io.github.pedropasinn.mobilepad.ui.MobilepadTheme
 import io.github.pedropasinn.mobilepad.ui.PadLayout
 import io.github.pedropasinn.mobilepad.ui.StatusKind
+import io.github.pedropasinn.mobilepad.ui.SkinId
+import io.github.pedropasinn.mobilepad.ui.builtInStyle
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -35,12 +37,12 @@ class ControleCapturas {
 
     @Before fun textos() { previewResources = paparazzi.context.resources }
 
-    private fun controle(status: String, kind: StatusKind, link: Link, layout: PadLayout = PadLayout()) {
+    private fun controle(status: String, kind: StatusKind, link: Link, layout: PadLayout = PadLayout(), skin: SkinId = SkinId.VIOLET) {
         paparazzi.snapshot {
             Tema {
                 ControllerScreen(
                     input = GamepadInput(), status = status, radial = null,
-                    statusKind = kind, link = link, onDisconnect = {}, landscapeLayout = layout,
+                    statusKind = kind, link = link, style = builtInStyle(skin, ""), onDisconnect = {}, landscapeLayout = layout,
                 )
             }
         }
@@ -51,4 +53,8 @@ class ControleCapturas {
     @Test fun atual_conectado_usb() = controle("Conectado por USB", StatusKind.CONNECTED, Link.USB)
     @Test fun atual_reconectando() = controle("Conectando a USB…", StatusKind.BUSY, Link.NONE)
     @Test fun atual_falhou() = controle("Conexão perdida", StatusKind.ERROR, Link.NONE)
+    @Test fun skin_rosa() = controle("", StatusKind.CONNECTED, Link.WIFI, skin = SkinId.ROSE)
+    @Test fun skin_creme() = controle("", StatusKind.CONNECTED, Link.WIFI, skin = SkinId.CREAM)
+    @Test fun skin_neon() = controle("", StatusKind.CONNECTED, Link.WIFI, skin = SkinId.NEON)
+    @Test fun skin_gelo() = controle("", StatusKind.CONNECTED, Link.WIFI, skin = SkinId.FROST)
 }

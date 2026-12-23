@@ -234,7 +234,6 @@
     <string name="menu_rumble">震動</string>
     <string name="menu_steering">傾斜轉向</string>
     <string name="menu_sensor">體感感測器</string>
-    <string name="menu_leave">離開控制器</string>
     <string name="menu_axes">體感軸</string>
     <string name="menu_axes_kart">賽車</string>
     <string name="menu_axes_cappy">Cappy</string>
@@ -385,4 +384,22 @@
     <string name="bt_audio_shared">這台電腦也在透過藍牙接收手機的音訊，會讓操作延遲並成批到達。請在手機的藍牙設定中開啟這台電腦，關閉「音訊」和「通話」。</string>
     <string name="usb_not_seen">電腦無法透過傳輸線辨識這支手機。請開啟 USB 偵錯，在手機上接受提示，並讓電腦上的 Mobilepad 伴侶程式保持開啟。</string>
     <string name="bt_paused_companion">藍牙已暫停：這支手機已透過伴侶程式連線到電腦，兩者同時使用會變成兩個控制器。</string>
+    <string name="nav_play">開始</string>
+    <string name="play_by_cable">透過傳輸線</string>
+    <string name="play_by_wifi">在此 Wi‑Fi</string>
+    <string name="play_no_answer">無回應</string>
+    <string name="play_this_pc">這台電腦</string>
+    <string name="play_nothing">還沒有電腦</string>
+    <string name="play_nothing_note">在電腦上開啟 Mobilepad companion，然後掃描它顯示的 QR 碼。</string>
+    <string name="play_open">返回手把</string>
+    <string name="play_disconnect">中斷連線</string>
+    <string name="link_cable">傳輸線</string>
+    <string name="play_on">在 %1$s 上玩</string>
+    <string name="auto_play">直接進入</string>
+    <string name="auto_play_note">開啟 App 時若有電腦就緒，會自動連線並顯示手把，無需點按。</string>
+    <string name="menu_layouts">版面</string>
+    <string name="menu_home">主頁</string>
+    <string name="menu_macros_edit">編輯巨集</string>
+    <string name="host_silent">%1$s 沒有回應。電腦上的 companion 開啟了嗎？</string>
+    <string name="play_ready">就緒：%1$d</string>
 </resources>

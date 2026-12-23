@@ -38,11 +38,13 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import io.github.pedropasinn.mobilepad.bt.BluetoothGamepad
@@ -112,11 +114,22 @@ class MainActivity : ComponentActivity() {
     private var editFromHome = false
     private val skinLibrary by lazy { io.github.pedropasinn.mobilepad.skin.DeltaSkinLibrary(filesDir) }
     private var language by mutableStateOf("")
-    private var homeSection by mutableStateOf(0)
+    private var homeSection by mutableStateOf(io.github.pedropasinn.mobilepad.ui.Section.CONNECT)
+    /** The player went back to the home screen with the link up: a reconnection must not take them out of it. */
+    private var stayHome = false
+    /** Name of the computer a tap on Play is trying now; null: no attempt under way. */
+    private var trying by mutableStateOf<String?>(null)
+    private var playJob: Job? = null
+    /** Why the last attempt failed, shown on the Play page. */
+    private var playError by mutableStateOf("")
+    private var playTargets by mutableStateOf(emptyList<io.github.pedropasinn.mobilepad.net.PlayTarget>())
+    /** The next Bluetooth failure answers a tap: at start-up it is not worth a message. */
+    private var bluetoothAsked = false
     /** The setup guide over the home screen, and where it starts; null: closed. */
     private var guide by mutableStateOf<io.github.pedropasinn.mobilepad.ui.GuideStart?>(null)
     /** Entry of the Connect page the guide asked to unfold. */
     private var connectCard by mutableStateOf<String?>(null)
+    private var autoPlay by mutableStateOf(false)
     private var showMacros by mutableStateOf(false)
     private var showJson by mutableStateOf(false)
     private var foundHosts by mutableStateOf(emptyList<io.github.pedropasinn.mobilepad.net.FoundHost>())
@@ -238,6 +251,7 @@ class MainActivity : ComponentActivity() {
         rumbleOn = prefs.rumble
         orientation = prefs.orientation
         theme = prefs.theme
+        autoPlay = prefs.autoPlay
         skin = prefs.skin
         deltaSkinId = prefs.deltaSkin
         remap = prefs.remap
@@ -293,8 +307,8 @@ class MainActivity : ComponentActivity() {
         }
         lifecycleScope.launch {
             bluetooth.state.collect { state ->
-                if (state is BluetoothGamepad.State.Connected) showPad = true
-                if (state is BluetoothGamepad.State.Failed) toast("Bluetooth: ${state.reason}")
+                if (state is BluetoothGamepad.State.Connected && !stayHome) showPad = true
+                if (state is BluetoothGamepad.State.Failed && bluetoothAsked) toast("Bluetooth: ${state.reason}")
             }
         }
         lifecycleScope.launch {
@@ -316,7 +330,10 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             connection.status.collect { status ->
                 if (status is ConnectionStatus.Connected) wifiLock.acquire() else if (wifiLock.isHeld) wifiLock.release()
-                if (status is ConnectionStatus.Connected) showPad = true
+                if (status is ConnectionStatus.Connected) {
+                    playError = ""
+                    if (!stayHome) showPad = true
+                }
                 if (status is ConnectionStatus.Connected && status.target != "USB") rememberHost(status.host)
                 // What the PC can start for us; a host that does not know the request ignores it.
                 if (status is ConnectionStatus.Connected) connection.sendControl(Wire.TYPE_LAUNCH_LIST_REQUEST, ByteArray(0))
@@ -328,7 +345,11 @@ class MainActivity : ComponentActivity() {
                 }
                 // Stick moves reach the PC as soon as the screen samples them (not once per frame).
                 io.github.pedropasinn.mobilepad.ui.TouchDispatch.unbuffered = status is ConnectionStatus.Connected
-                if (status is ConnectionStatus.Failed) toast(str(R.string.connection_lost, status.reason))
+                if (status is ConnectionStatus.Failed) {
+                    // The Play page says it where the button is; elsewhere it takes a message.
+                    playError = status.reason
+                    if (trying == null && (showPad || homeSection != io.github.pedropasinn.mobilepad.ui.Section.CONNECT)) toast(status.reason)
+                }
             }
         }
         ContextCompat.registerReceiver(
@@ -348,6 +369,7 @@ class MainActivity : ComponentActivity() {
                         val id = String(m.payload, 1, (m.payload.size - 1).coerceAtLeast(0), Charsets.UTF_8)
                         toast(str(R.string.pc_launch_failed, pcLaunchers.firstOrNull { it.id == id }?.name ?: id))
                     }
+                    Wire.TYPE_HOST_NAME -> rememberName(String(m.payload, Charsets.UTF_8).trim())
                     // A game launcher on the PC picks the layout that suits what it is opening.
                     Wire.TYPE_LAYOUT -> presetRequests.trySend(String(m.payload, Charsets.UTF_8).trim())
                 }
@@ -355,6 +377,7 @@ class MainActivity : ComponentActivity() {
         }
         if (prefs.bluetoothEnabled && hasBluetoothPermission()) enableBluetooth()
         if (BuildConfig.DEBUG) applyTestExtras()
+        watchForComputers(autoPlay = prefs.autoPlay && savedInstanceState == null && !startedByAutomation(intent))
         startLatencyTest(intent)
         LabRunner.busyElsewhere = { LatencyTest.running }
         // A lab run keeps the screen on (leaving the foreground stops it).
@@ -421,6 +444,15 @@ class MainActivity : ComponentActivity() {
                     "Bluetooth: ${it.name}"
                 }
             } ?: describe(status)
+            val health by connection.health.collectAsState()
+            // Who is on the other side, by name when it is known.
+            val peer = trying ?: when (val s = status) {
+                is ConnectionStatus.Connected ->
+                    if (s.target == "USB") prefs.cableName.ifEmpty { s.pcOs.substringBefore(',').trim() }
+                    else knownHosts.firstOrNull { it.host == s.host && it.name != io.github.pedropasinn.mobilepad.net.KnownHosts.UNNAMED }?.name ?: s.host.ifEmpty { s.target }
+                is ConnectionStatus.Connecting -> s.target
+                else -> (btState as? BluetoothGamepad.State.Connected)?.name.orEmpty()
+            }
             val statusKind = when {
                 btState is BluetoothGamepad.State.Connected || status is ConnectionStatus.Connected -> StatusKind.CONNECTED
                 status is ConnectionStatus.Failed -> StatusKind.ERROR
@@ -441,6 +473,7 @@ class MainActivity : ComponentActivity() {
                 btState is BluetoothGamepad.State.Connected -> io.github.pedropasinn.mobilepad.ui.Link.BLUETOOTH
                 else -> io.github.pedropasinn.mobilepad.ui.Link.NONE
             }
+            val rtt = health.rttMs?.takeIf { status is ConnectionStatus.Connected }
             // While a profile is in use, whatever changes is saved into it.
             val motionNow by motion.settings.collectAsState()
             androidx.compose.runtime.LaunchedEffect(activeProfile, skin, deltaSkinId, layoutLand, layoutPort, altLand, altPort, buttonNames, remap, macroConfig, motionNow) {
@@ -483,18 +516,25 @@ class MainActivity : ComponentActivity() {
                 }
                 ControllerScreen(
                     input = input,
-                    status = statusText,
+                    // By cable or Wi-Fi: the computer and the link; Bluetooth and errors have their own line.
+                    status = if (status is ConnectionStatus.Connected) listOfNotNull(
+                        peer, io.github.pedropasinn.mobilepad.ui.linkWords(link),
+                        if (playerLed > 0) str(R.string.player, playerLed) else null,
+                    ).joinToString(" · ") else statusText,
+                    rttMs = rtt,
                     radial = radial,
                     style = padStyle,
                     statusKind = statusKind,
                     link = link,
                     nintendoLayout = resolvedNames == io.github.pedropasinn.mobilepad.ui.ButtonNames.NINTENDO,
-                    onDisconnect = {
-                        connection.disconnect()
-                        bluetooth.disconnectHost()
+                    onDisconnect = ::disconnectAll,
+                    onHome = {
                         input.releaseAll()
+                        stayHome = true
+                        homeSection = io.github.pedropasinn.mobilepad.ui.Section.CONNECT
                         showPad = false
                     },
+                    onLayoutPreset = ::useLayouts,
                     onRadialTap = macros::tapSlice,
                     onRadialBack = macros::radialBack,
                     steering = motionSettings.steering && motion.hasTilt,
@@ -535,11 +575,7 @@ class MainActivity : ComponentActivity() {
                     onEditLayout = { editLayout = true },
                     onSwapLayout = ::swapLayouts,
                     pcLaunchers = pcLaunchers,
-                    onPcLaunch = { launcher ->
-                        connection.sendControl(Wire.TYPE_LAUNCH, launcher.id.toByteArray(Charsets.UTF_8))
-                        if (launcher.layout.isNotEmpty()) presetRequests.trySend(launcher.layout)
-                        toast(str(R.string.pc_launch_started, launcher.name))
-                    },
+                    onPcLaunch = ::launchOnPc,
                     onEditLayoutDone = {
                         editLayout = false
                         if (editFromHome) { editFromHome = false; showPad = false }
@@ -551,23 +587,37 @@ class MainActivity : ComponentActivity() {
                     onDone = { link ->
                         prefs.onboardingDone = true
                         guide = null
-                        if (link != null) { homeSection = 0; connectCard = link.card }
+                        if (link != null) { homeSection = io.github.pedropasinn.mobilepad.ui.Section.CONNECT; connectCard = link.card }
                     },
                 )
             } else {
                 HomeScreen(
-                    status = statusText,
-                    statusKind = statusKind,
-                    initialTarget = prefs.lastTarget,
+                    status = if (trying != null) str(R.string.connecting_to, peer) else statusText,
+                    statusKind = if (trying != null) StatusKind.BUSY else statusKind,
+                    link = link,
+                    play = io.github.pedropasinn.mobilepad.ui.PlayPanel(
+                        kind = if (trying != null) StatusKind.BUSY else statusKind,
+                        link = link,
+                        peer = peer,
+                        rttMs = rtt,
+                        error = playError,
+                        targets = playTargets,
+                        games = pcLaunchers,
+                        onPlay = { play(io.github.pedropasinn.mobilepad.net.PlayTarget.attempts(playTargets)) },
+                        onTarget = { play(listOf(it)) },
+                        onOpen = ::openPad,
+                        onDisconnect = ::disconnectAll,
+                        onGame = { launchOnPc(it); openPad() },
+                    ),
                     onScan = ::scan,
-                    found = io.github.pedropasinn.mobilepad.net.KnownHosts.merge(knownHosts, foundHosts),
                     searching = searching,
                     onSearch = ::searchLan,
+                    onGuide = { guide = io.github.pedropasinn.mobilepad.ui.GuideStart.HOSTS },
+                    initialTarget = prefs.lastTarget,
+                    found = io.github.pedropasinn.mobilepad.net.KnownHosts.merge(knownHosts, foundHosts),
                     onFound = ::connectHost,
-                    onUsb = { connection.connect(ConnectTarget.usb()) },
+                    onUsb = { connect(ConnectTarget.usb()) },
                     onConnect = ::connectTo,
-                    onPlay = { showPad = true },
-                    link = link,
                     bluetooth = bluetoothPanel(btState),
                     controller = io.github.pedropasinn.mobilepad.ui.ControllerPanel(
                         builtIn = skin,
@@ -618,12 +668,7 @@ class MainActivity : ComponentActivity() {
                             prefs.forgetEditedPreset(prefs.presetName); prefs.presetName = ""
                         },
                         portraitLayout = layoutPort,
-                        onLayoutPreset = { land, port ->
-                            layoutLand = land; prefs.layoutLandscape = land
-                            layoutPort = port; prefs.layoutPortrait = port
-                            // Picked by hand: a fresh copy, and no longer the one the PC asked for.
-                            prefs.forgetEditedPreset(prefs.presetName); prefs.presetName = ""
-                        },
+                        onLayoutPreset = ::useLayouts,
                     ),
                     settings = io.github.pedropasinn.mobilepad.ui.SettingsPanel(
                         theme = theme,
@@ -637,11 +682,12 @@ class MainActivity : ComponentActivity() {
                         shizuku = shizukuState,
                         onShizukuPermission = { shizuku.requestPermission { refreshShizuku() } },
                         onIntro = { guide = io.github.pedropasinn.mobilepad.ui.GuideStart.WELCOME },
+                        autoPlay = autoPlay,
+                        onAutoPlay = { autoPlay = it; prefs.autoPlay = it },
                     ),
-                    sectionIndex = homeSection,
+                    section = homeSection,
                     onSection = { homeSection = it },
                     motion = { wide -> io.github.pedropasinn.mobilepad.ui.MotionPage(motion, wide) },
-                    onGuide = { guide = io.github.pedropasinn.mobilepad.ui.GuideStart.HOSTS },
                     openCard = connectCard,
                     onCardOpened = { connectCard = null },
                 )
@@ -804,6 +850,7 @@ class MainActivity : ComponentActivity() {
         checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
 
     private fun startBluetooth() {
+        bluetoothAsked = true
         if (hasBluetoothPermission()) {
             enableBluetooth()
         } else {
@@ -907,6 +954,94 @@ class MainActivity : ComponentActivity() {
         )
     }
 
+    /** A connection the player asked for: it opens the controller when it is up. */
+    private fun connect(target: ConnectTarget) {
+        stayHome = false
+        playError = ""
+        connection.connect(target)
+    }
+
+    private fun openPad() { stayHome = false; showPad = true }
+
+    private fun disconnectAll() {
+        playJob?.cancel()
+        trying = null
+        playError = ""
+        connection.disconnect()
+        bluetooth.disconnectHost()
+        input.releaseAll()
+        showPad = false
+    }
+
+    /** Tries [targets] in order until one connects; what went wrong with the last one is shown on the page. */
+    private fun play(targets: List<io.github.pedropasinn.mobilepad.net.PlayTarget>) {
+        playJob?.cancel()
+        playJob = lifecycleScope.launch {
+            try {
+                for (t in targets) {
+                    trying = t.name.ifEmpty { str(R.string.play_this_pc) }
+                    // Silent where it was: it may be at another address, or not answer the short question.
+                    if (t is io.github.pedropasinn.mobilepad.net.PlayTarget.Network && !t.ready) {
+                        foundHosts = runCatching { io.github.pedropasinn.mobilepad.net.Discovery.search() }.getOrDefault(emptyList())
+                        val now = io.github.pedropasinn.mobilepad.net.KnownHosts.locate(t.host, foundHosts)
+                        if (now == null) { playError = str(R.string.known_host_missing, t.name); continue }
+                        connect(now.target())
+                    } else connect(t.target())
+                    if (connection.status.first { it is ConnectionStatus.Connected || it is ConnectionStatus.Failed } is ConnectionStatus.Connected) return@launch
+                    // By name, not by address: that is how the page lists it.
+                    if (t is io.github.pedropasinn.mobilepad.net.PlayTarget.Network && t.name != io.github.pedropasinn.mobilepad.net.KnownHosts.UNNAMED)
+                        playError = playError.replace(t.host.host, t.name)
+                }
+            } finally {
+                trying = null
+            }
+        }
+    }
+
+    /**
+     * While the home screen is in front and nothing is connected, keeps the list of computers that
+     * can be played on up to date. Neither look opens a session on the PC.
+     */
+    private fun watchForComputers(autoPlay: Boolean) = lifecycleScope.launch {
+        var auto = autoPlay
+        repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+            while (true) {
+                if (!showPad && !showMacros && connection.status.value !is ConnectionStatus.Connected && trying == null) {
+                    val cable = withContext(Dispatchers.IO) { io.github.pedropasinn.mobilepad.net.CableLink.ready() }
+                    if (cable != playTargets.any { it is io.github.pedropasinn.mobilepad.net.PlayTarget.Cable }) android.util.Log.i("MainActivity", "cable ready: $cable")
+                    val seen = io.github.pedropasinn.mobilepad.net.Discovery.presence(knownHosts)
+                    playTargets = io.github.pedropasinn.mobilepad.net.PlayTarget.rank(cable, prefs.cableName, knownHosts, seen)
+                    if (auto && guide == null && trying == null) {
+                        val ready = playTargets.filter { it.ready }
+                        if (ready.isNotEmpty()) play(ready)
+                    }
+                    auto = false
+                }
+                delay(PRESENCE_MS)
+            }
+        }
+    }
+
+    /** The PC said its name: over the cable it is the only way to know it. */
+    private fun rememberName(name: String) {
+        if (name.isEmpty()) return
+        if ((connection.status.value as? ConnectionStatus.Connected)?.target == "USB" || connection.lastTarget?.usb == true) prefs.cableName = name
+    }
+
+    private fun launchOnPc(launcher: io.github.pedropasinn.mobilepad.net.PcLauncher) {
+        connection.sendControl(Wire.TYPE_LAUNCH, launcher.id.toByteArray(Charsets.UTF_8))
+        if (launcher.layout.isNotEmpty()) presetRequests.trySend(launcher.layout)
+        toast(str(R.string.pc_launch_started, launcher.name))
+    }
+
+    /** A ready-made layout picked by hand: a fresh copy, and no longer the one the PC asked for. */
+    private fun useLayouts(land: io.github.pedropasinn.mobilepad.ui.PadLayout, port: io.github.pedropasinn.mobilepad.ui.PadLayout) {
+        input.resetTouch()
+        layoutLand = land; prefs.layoutLandscape = land
+        layoutPort = port; prefs.layoutPortrait = port
+        prefs.forgetEditedPreset(prefs.presetName); prefs.presetName = ""
+    }
+
     private fun connectTo(raw: String) {
         android.util.Log.i("MainActivity", "connect target: $raw")
         val target = ConnectTarget.parse(raw)
@@ -914,7 +1049,7 @@ class MainActivity : ComponentActivity() {
             toast(str(R.string.bad_format, raw))
             return
         }
-        connection.connect(target)
+        connect(target)
     }
 
     /**
@@ -923,7 +1058,7 @@ class MainActivity : ComponentActivity() {
      */
     private fun connectHost(host: io.github.pedropasinn.mobilepad.net.FoundHost) {
         if (host !in knownHosts) {
-            connection.connect(host.target())
+            connect(host.target())
             return
         }
         searching = true
@@ -938,7 +1073,7 @@ class MainActivity : ComponentActivity() {
                 io.github.pedropasinn.mobilepad.net.KnownHosts.locate(host, foundHosts)
             }
             searching = false
-            if (now == null) toast(str(R.string.known_host_missing, host.name)) else connection.connect(now.target())
+            if (now == null) toast(str(R.string.known_host_missing, host.name)) else connect(now.target())
         }
     }
 
@@ -1109,7 +1244,7 @@ class MainActivity : ComponentActivity() {
 
     private fun applyTestExtras() {
         intent.getStringExtra("target")?.let(::connectTo)
-        if (intent.getBooleanExtra("usb", false) && connection.status.value !is ConnectionStatus.Connected) connection.connect(ConnectTarget.usb())
+        if (intent.getBooleanExtra("usb", false) && connection.status.value !is ConnectionStatus.Connected) connect(ConnectTarget.usb())
         intent.getStringExtra("preset")?.let { presetRequests.trySend(it) }
         intent.getStringExtra("macrosFile")?.let { path ->
             runCatching { applyMacros(MacroConfig.parse(java.io.File(path).readText()), save = false) }
@@ -1155,6 +1290,7 @@ class MainActivity : ComponentActivity() {
     private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
 
     companion object {
+        private const val PRESENCE_MS = 3_000L
         private const val RUMBLE_MAX_MS = 10_000L
         private const val GAMEPAD_DEVICE_CLASS = 0x002508 // peripheral, gamepad
     }

@@ -50,7 +50,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.rounded.LinkOff
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material.icons.rounded.CenterFocusStrong
@@ -99,11 +100,13 @@ import io.github.pedropasinn.mobilepad.protocol.Buttons
 import io.github.pedropasinn.mobilepad.protocol.ControllerState
 import io.github.pedropasinn.mobilepad.str
 
+private const val FACE_MASK = Buttons.A or Buttons.B or Buttons.X or Buttons.Y
 private val DPAD_MASK = Buttons.DPAD_UP or Buttons.DPAD_DOWN or Buttons.DPAD_LEFT or Buttons.DPAD_RIGHT
 
 /** What the in-game menu offers; null actions hide their tile. */
 private class MenuActions(
     val onDisconnect: () -> Unit,
+    val onHome: () -> Unit,
     val steering: Boolean,
     val onSteering: (() -> Unit)?,
     val motionSensor: Boolean,
@@ -134,6 +137,10 @@ fun ControllerScreen(
     /** How the phone is linked, shown as an icon under MENU. */
     link: Link = Link.NONE,
     onDisconnect: () -> Unit,
+    /** To the home screen, leaving the connection up. */
+    onHome: () -> Unit = {},
+    /** Round trip to the PC in ms, shown in the menu; null when nobody measures it. */
+    rttMs: Float? = null,
     onRadialTap: (Int) -> Unit = {},
     onRadialBack: () -> Unit = {},
     steering: Boolean = false,
@@ -166,8 +173,12 @@ fun ControllerScreen(
     /** Programs the PC offers to start, listed in the menu (empty hides the tab). */
     pcLaunchers: List<io.github.pedropasinn.mobilepad.net.PcLauncher> = emptyList(),
     onPcLaunch: (io.github.pedropasinn.mobilepad.net.PcLauncher) -> Unit = {},
+    /** Puts a ready-made layout to use, picked in the menu. */
+    onLayoutPreset: (landscape: PadLayout, portrait: PadLayout) -> Unit = { _, _ -> },
+    /** Screenshots: the menu is already open. */
+    startWithMenu: Boolean = false,
 ) {
-    var menuOpen by remember { mutableStateOf(false) }
+    var menuOpen by remember { mutableStateOf(startWithMenu) }
     // Back never leaves the controller by accident mid-game: it opens the pause menu, where
     // "Leave" is; pressed again it closes the menu.
     BackHandler(enabled = !editingLayout) { menuOpen = !menuOpen }
@@ -198,7 +209,7 @@ fun ControllerScreen(
         editingLayout, selectedPart.takeIf { editingLayout }, partBounds,
     )
     val actions = MenuActions(
-        onDisconnect, steering, onSteering, motionSensor, onMotionSensor,
+        onDisconnect, onHome, steering, onSteering, motionSensor, onMotionSensor,
         axisPreset, onAxisPreset, rumble, onRumble, onRecenter, auxScreen, onAuxScreen,
     )
     fun button(mask: Int): (Boolean) -> Unit =
@@ -273,7 +284,13 @@ fun ControllerScreen(
                 RadialMenuOverlay(it, nintendoLayout = nintendoLayout, onTap = onRadialTap, onBack = onRadialBack)
             }
             AnimatedVisibility(menuOpen, enter = fadeIn(), exit = fadeOut()) {
-                ControllerMenu(status, statusKind, actions, macroConfig, onEditMacros, onOpenWheel, onEditLayout, onSwapLayout, pcLaunchers, onPcLaunch, onClose = { menuOpen = false })
+                val screen = rememberPresetScreen()
+                ControllerMenu(
+                    if (statusKind == StatusKind.CONNECTED && rttMs != null) "$status · ${latencyWords(rttMs)}" else status,
+                    statusKind, actions, macroConfig, onEditMacros, onOpenWheel, onEditLayout, onSwapLayout, pcLaunchers, onPcLaunch,
+                    layouts = { LayoutPresetPicker(style, screen, landscapeLayout, portraitLayout) { l, p -> onLayoutPreset(l, p); menuOpen = false } },
+                    onClose = { menuOpen = false },
+                )
             }
         }
     }
@@ -393,7 +410,7 @@ private fun BoxScope.LandscapeLayout(
         Modifier.align(Alignment.BottomStart).offset(x = 20.dp, y = (-18).dp).tweak(PadPart.L3).size(46.dp), fontSize = 13)
 
     // Right side: ABXY + stick + R3
-    FaceButtons(labels, face, button, Modifier.align(Alignment.CenterEnd).offset(x = (-36).dp, y = (-20).dp))
+    FaceButtons(labels, face, input, Modifier.align(Alignment.CenterEnd).offset(x = (-36).dp, y = (-20).dp))
     Stick(
         onMove = { x, y -> input.touch { it.copy(rightX = ControllerState.axis(x), rightY = ControllerState.axis(y)) } },
         modifier = Modifier.align(Alignment.BottomEnd).offset(x = -(face * 3 + 56.dp), y = (-12).dp).tweak(PadPart.RSTICK),
@@ -525,15 +542,19 @@ private fun ButtonNames.labels() = when (this) {
 val ActiveButtonNames = androidx.compose.runtime.mutableStateOf(ButtonNames.XBOX)
 
 @Composable
-private fun FaceButtons(labels: PadLabels, face: Dp, button: (Int) -> (Boolean) -> Unit, modifier: Modifier = Modifier) {
+private fun FaceButtons(labels: PadLabels, face: Dp, input: GamepadInput, modifier: Modifier = Modifier) {
     // A skin with its own coloured buttons keeps its ink; otherwise symbols use their colour.
     val ownColours = LocalSkin.current.faceColors != null
+    var held by remember { mutableIntStateOf(0) }
     @Composable
     fun Face(m: FaceMark, mask: Int, place: Modifier) = PadButton(
-        m.text, button(mask), place.size(face), fontSize = 20, part = mask,
-        icon = m.icon, color = if (ownColours) Color.Unspecified else m.color,
+        m.text, {}, place.size(face), fontSize = 20, part = mask,
+        icon = m.icon, color = if (ownColours) Color.Unspecified else m.color, held = held and mask != 0,
     )
-    Box(modifier.tweak(PadPart.FACE).size(face * 3)) {
+    Box(modifier.tweak(PadPart.FACE).size(face * 3).faceTouch { mask ->
+        held = mask
+        input.touch { it.copy(buttons = (it.buttons and FACE_MASK.inv()) or mask) }
+    }) {
         Face(labels.y, Buttons.Y, Modifier.align(Alignment.TopCenter))
         Face(labels.x, Buttons.X, Modifier.align(Alignment.CenterStart))
         Face(labels.b, Buttons.B, Modifier.align(Alignment.CenterEnd))
@@ -620,7 +641,7 @@ private fun PortraitLayout(
                 modifier = Modifier.tweak(PadPart.DPAD),
                 size = stick * 0.9f,
             )
-            FaceButtons(labels, face, button)
+            FaceButtons(labels, face, input)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
             PadButton("L3", button(Buttons.LEFT_THUMB), Modifier.tweak(PadPart.L3).size(44.dp), fontSize = 13)
@@ -646,6 +667,7 @@ private fun ControllerMenu(
     onSwapLayout: (() -> Unit)?,
     pcLaunchers: List<io.github.pedropasinn.mobilepad.net.PcLauncher>,
     onPcLaunch: (io.github.pedropasinn.mobilepad.net.PcLauncher) -> Unit,
+    layouts: @Composable () -> Unit,
     onClose: () -> Unit,
 ) {
     val p = LocalPalette.current
@@ -672,10 +694,10 @@ private fun ControllerMenu(
         val actions: @Composable (Boolean) -> Unit = { column ->
             val items = buildList {
                 add(Triple(Icons.Rounded.PlayArrow, Hue.GREEN, str(R.string.menu_resume)) to onClose)
-                onEditMacros?.let { add(Triple(Icons.Rounded.AutoAwesome, Hue.ROSE, str(R.string.nav_macros)) to { onClose(); it() }) }
                 onSwapLayout?.let { add(Triple(Icons.Rounded.SwapHoriz, Hue.ORANGE, str(R.string.layout_swap)) to { onClose(); it() }) }
                 onEditLayout?.let { add(Triple(Icons.Rounded.OpenWith, Hue.TEAL, str(R.string.layout_edit)) to { onClose(); it() }) }
-                add(Triple(Icons.AutoMirrored.Rounded.Logout, Hue.ROSE, str(R.string.menu_leave)) to { onClose(); a.onDisconnect() })
+                add(Triple(Icons.Rounded.Home, Hue.BLUE, str(R.string.menu_home)) to { onClose(); a.onHome() })
+                if (statusKind != StatusKind.IDLE) add(Triple(Icons.Rounded.LinkOff, Hue.ROSE, str(R.string.play_disconnect)) to { onClose(); a.onDisconnect() })
             }
             if (column) {
                 items.forEach { (t, action) -> ActionRow(t.first, t.second, t.third, primary = t.first == Icons.Rounded.PlayArrow, onClick = action) }
@@ -688,9 +710,10 @@ private fun ControllerMenu(
         val tabs: @Composable ColumnScope.() -> Unit = {
             Segmented(
                 buildList {
-                    add("quick" to str(R.string.menu_quick)); add("macros" to str(R.string.nav_macros))
+                    add("quick" to str(R.string.nav_settings_short)); add("layouts" to str(R.string.menu_layouts))
                     // What the PC can start: the game library first, so the phone alone gets a session going.
                     if (pcLaunchers.isNotEmpty()) add("pc" to str(R.string.menu_pc))
+                    add("macros" to str(R.string.nav_macros_short))
                 },
                 tab, { tab = it }, Modifier.fillMaxWidth(),
             )
@@ -699,7 +722,8 @@ private fun ControllerMenu(
                     tab == "pc" && pcLaunchers.isNotEmpty() -> pcLaunchers.forEach { l ->
                         ActionRow(Icons.Rounded.SportsEsports, Hue.VIOLET, l.name) { onClose(); onPcLaunch(l) }
                     }
-                    tab == "macros" -> MacroReference(macros, onOpenWheel?.let { open -> { id: String -> onClose(); open(id) } })
+                    tab == "layouts" -> layouts()
+                    tab == "macros" -> MacroReference(onEditMacros?.let { { onClose(); it() } }, macros, onOpenWheel?.let { open -> { id: String -> onClose(); open(id) } })
                     else -> QuickSettings(a)
                 }
             }
@@ -755,7 +779,8 @@ private fun QuickSettings(a: MenuActions) {
 
 /** What each macro and wheel does, to look up mid-game; a wheel can be opened from here. */
 @Composable
-private fun MacroReference(config: MacroConfig?, onOpenWheel: ((String) -> Unit)?) {
+private fun MacroReference(onEdit: (() -> Unit)?, config: MacroConfig?, onOpenWheel: ((String) -> Unit)?) {
+    onEdit?.let { ActionRow(Icons.Rounded.AutoAwesome, Hue.ROSE, str(R.string.menu_macros_edit), onClick = it) }
     if (config == null || (config.macros.isEmpty() && config.radials.isEmpty())) {
         Note(str(R.string.no_macros))
         return

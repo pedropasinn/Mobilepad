@@ -1,0 +1,93 @@
+package io.github.pedropasinn.mobilepad.capturas
+
+import app.cash.paparazzi.DeviceConfig
+import app.cash.paparazzi.Paparazzi
+import com.android.resources.Density
+import com.android.resources.ScreenOrientation
+import io.github.pedropasinn.mobilepad.net.FoundHost
+import io.github.pedropasinn.mobilepad.net.PcLauncher
+import io.github.pedropasinn.mobilepad.net.PlayTarget
+import io.github.pedropasinn.mobilepad.previewResources
+import io.github.pedropasinn.mobilepad.ui.AppTheme
+import io.github.pedropasinn.mobilepad.ui.BluetoothPanel
+import io.github.pedropasinn.mobilepad.ui.ControllerPanel
+import io.github.pedropasinn.mobilepad.ui.HomeScreen
+import io.github.pedropasinn.mobilepad.ui.LayoutPreset
+import io.github.pedropasinn.mobilepad.ui.Link
+import io.github.pedropasinn.mobilepad.ui.MobilepadTheme
+import io.github.pedropasinn.mobilepad.ui.PlayPanel
+import io.github.pedropasinn.mobilepad.ui.Section
+import io.github.pedropasinn.mobilepad.ui.SettingsPanel
+import io.github.pedropasinn.mobilepad.ui.SkinId
+import io.github.pedropasinn.mobilepad.ui.StatusKind
+import io.github.pedropasinn.mobilepad.ui.builtInStyle
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+
+private val Deitado = DeviceConfig.PIXEL_5.copy(
+    screenWidth = 2340, screenHeight = 1080, xdpi = 480, ydpi = 480,
+    density = Density.create(480), orientation = ScreenOrientation.LANDSCAPE, locale = "pt-rBR",
+)
+
+/** The home screen in its states, as the Galaxy S25 shows it (480 dpi: 780 × 360 dp), in Portuguese. */
+abstract class BaseInicio(device: DeviceConfig) {
+    @get:Rule
+    val paparazzi = Paparazzi(deviceConfig = device, showSystemUi = false, maxPercentDifference = 0.1)
+
+    @Before fun textos() { previewResources = paparazzi.context.resources }
+
+    protected val cabo = PlayTarget.Cable("sala")
+    protected val rede = PlayTarget.Network(FoundHost("quarto", "10.0.0.2", 47800), true)
+    protected val mudo = PlayTarget.Network(FoundHost("escritorio", "10.0.0.3", 47800), false)
+    protected val jogos = listOf(PcLauncher("1", "ES-DE", ""), PcLauncher("2", "Mario Kart 8 Deluxe", ""), PcLauncher("3", "Hollow Knight", ""))
+
+    protected fun painel(kind: StatusKind, alvos: List<PlayTarget> = emptyList(), erro: String = "") = PlayPanel(
+        kind, if (kind == StatusKind.CONNECTED) Link.USB else Link.NONE, if (kind == StatusKind.IDLE) "" else "sala", 1.4f.takeIf { kind == StatusKind.CONNECTED },
+        erro, alvos, jogos, {}, {}, {}, {}, {},
+    )
+
+    protected fun tela(play: PlayPanel, tema: AppTheme = AppTheme.DARK, secao: Section = Section.CONNECT) = paparazzi.snapshot {
+        MobilepadTheme(tema) {
+            HomeScreen(
+                status = "Conectado", statusKind = play.kind, link = play.link, onScan = {}, searching = false, onSearch = {},
+                play = play, initialTarget = "", found = listOf(FoundHost("quarto", "10.0.0.2", 47800)), onFound = {}, onUsb = {}, onConnect = {},
+                bluetooth = BluetoothPanel(false, "", emptyList(), {}, {}, {}, "", {}, {}),
+                controller = ControllerPanel(
+                    builtIn = SkinId.VIOLET, onBuiltIn = {}, skins = emptyList(), selected = null, onSelect = {}, onImport = {}, onDelete = {}, preview = null, onPreviewDone = {},
+                    currentName = "Violeta", macroSummary = "2 macros, 1 roda", onMacros = {}, orientation = io.github.pedropasinn.mobilepad.ScreenOrientation.LANDSCAPE,
+                    onOrientation = {}, remap = emptyMap(), onRemap = {}, style = builtInStyle(SkinId.VIOLET, "Violeta"),
+                    layout = LayoutPreset.MARIO_KART_8.build(772f, 360f, false),
+                ),
+                settings = SettingsPanel(theme = tema, onTheme = {}, language = "", onLanguage = {}, shizuku = io.github.pedropasinn.mobilepad.screen.ShizukuScreen.Availability.READY, onShizukuPermission = {}),
+                section = secao, motion = {},
+            )
+        }
+    }
+}
+
+class InicioCapturas : BaseInicio(Deitado) {
+    @Test fun menu() = paparazzi.snapshot {
+        MobilepadTheme(AppTheme.DARK) {
+            io.github.pedropasinn.mobilepad.ui.ControllerScreen(
+                input = io.github.pedropasinn.mobilepad.input.GamepadInput(), status = "sala · Cabo", radial = null, rttMs = 1.4f,
+                statusKind = StatusKind.CONNECTED, link = Link.USB, onDisconnect = {}, onEditLayout = {}, onSwapLayout = {}, pcLaunchers = jogos, startWithMenu = true,
+            )
+        }
+    }
+
+    @Test fun pronto() = tela(painel(StatusKind.IDLE, listOf(cabo, rede, mudo)))
+    @Test fun vazio() = tela(painel(StatusKind.IDLE))
+    @Test fun erro() = tela(painel(StatusKind.IDLE, listOf(rede), "10.0.0.2 não respondeu. O companion está aberto no PC?"))
+    @Test fun conectando() = tela(painel(StatusKind.BUSY))
+    @Test fun conectado() = tela(painel(StatusKind.CONNECTED))
+    @Test fun conectado_oled() = tela(painel(StatusKind.CONNECTED), AppTheme.OLED)
+    @Test fun controle() = tela(painel(StatusKind.CONNECTED), secao = Section.CONTROLLER)
+    @Test fun ajustes() = tela(painel(StatusKind.CONNECTED), secao = Section.SETTINGS)
+}
+
+class InicioEmPeCapturas : BaseInicio(Deitado.copy(orientation = ScreenOrientation.PORTRAIT, screenWidth = 1080, screenHeight = 2340)) {
+    @Test fun pronto() = tela(painel(StatusKind.IDLE, listOf(cabo, rede, mudo)))
+    @Test fun conectado() = tela(painel(StatusKind.CONNECTED), AppTheme.DARK)
+    @Test fun ajustes() = tela(painel(StatusKind.IDLE), secao = Section.SETTINGS)
+}

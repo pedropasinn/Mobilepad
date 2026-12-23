@@ -152,7 +152,11 @@ class WifiConnection(private val deviceId: Long) {
                     } catch (e: IOException) {
                         // Over the cable the address is always 127.0.0.1, which tells the player nothing:
                         // a refused connection there means the PC has not set up this phone (adb reverse).
-                        lastError = if (target.usb) str(R.string.usb_not_seen) else "$host: ${e.message ?: e.javaClass.simpleName}"
+                        lastError = if (target.usb) str(R.string.usb_not_seen) else when (e) {
+                            is java.net.ConnectException, is java.net.SocketTimeoutException, is java.net.NoRouteToHostException ->
+                                str(R.string.host_silent, host)
+                            else -> "$host: ${e.message ?: e.javaClass.simpleName}"
+                        }
                         Log.w(TAG, "connection to $host failed", e)
                         closeSockets()
                     }
@@ -368,7 +372,7 @@ class WifiConnection(private val deviceId: Long) {
         packet[0] = lo.toByte()
         packet[1] = hi.toByte()
         input.readFully(packet, 2, length - 2)
-        Log.v(TAG, "rx " + packet.joinToString(" ") { "%02x".format(it) })
+        if (Log.isLoggable(TAG, Log.VERBOSE)) Log.v(TAG, "rx " + packet.joinToString(" ") { "%02x".format(it) })
         return Wire.parse(packet) ?: throw IOException(str(R.string.bad_packet))
     }
 

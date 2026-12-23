@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- App: a primeira página é "Jogar": acha sozinha o cabo e os computadores do Wi‑Fi e conecta com um toque. O menu do controle ganhou Início (sem desconectar), troca de layout e o atraso em ms.
+- Controle redesenhado, com o mesmo visual: botões com relevo e encaixe, letras legíveis em todas as skins, e uma luz em volta do botão, do direcional e da borda do analógico que aparece além do dedo.
+- O polegar pode escorregar entre A, B, X e Y e apertar dois juntos; um botão só solta quando o dedo levanta.
+- Companion (Linux): controle ao vivo igual ao do celular, quatro lugares de jogador com atraso, menu em dock, página de jogos com um clique para abrir ou adicionar, e escolha de idioma. Gasta menos processador com o celular conectado.
+- Companion em português do Brasil (Linux e Windows).
+- Protocol: message 38 carries the computer's name to the phone.
+
 - A segunda tela do PC só existe nos layouts feitos para ela (Mario Kart com tela, 3DS, Switch), onde ocupa o maior espaço livre; nos outros ela fica desligada e some do menu, em vez de cobrir os controles.
 - Conectado ao companion (cabo ou Wi‑Fi), o celular para de mandar comandos também pelo Bluetooth: o mesmo PC via dois controles mexendo juntos.
 - `tools/celular-falso.py`: um segundo controle simulado (teclado ou demonstração) para testar vários jogadores sem outro celular.

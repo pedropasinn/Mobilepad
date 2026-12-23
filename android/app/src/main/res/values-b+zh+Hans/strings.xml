@@ -234,7 +234,6 @@
     <string name="menu_rumble">振动</string>
     <string name="menu_steering">倾斜转向</string>
     <string name="menu_sensor">体感传感器</string>
-    <string name="menu_leave">离开控制器</string>
     <string name="menu_axes">体感轴</string>
     <string name="menu_axes_kart">赛车</string>
     <string name="menu_axes_cappy">Cappy</string>
@@ -385,4 +384,22 @@
     <string name="bt_audio_shared">这台电脑也在通过蓝牙接收手机的音频，会让操作延迟并成批到达。请在手机的蓝牙设置中打开这台电脑，关闭“音频”和“通话”。</string>
     <string name="usb_not_seen">电脑无法通过数据线识别这部手机。请开启 USB 调试，在手机上接受提示，并让电脑上的 Mobilepad 伴侣程序保持打开。</string>
     <string name="bt_paused_companion">蓝牙已暂停：这部手机已通过伴侣程序连接到电脑，两者同时使用会变成两个控制器。</string>
+    <string name="nav_play">开始</string>
+    <string name="play_by_cable">通过数据线</string>
+    <string name="play_by_wifi">在此 Wi‑Fi</string>
+    <string name="play_no_answer">无响应</string>
+    <string name="play_this_pc">这台电脑</string>
+    <string name="play_nothing">还没有电脑</string>
+    <string name="play_nothing_note">在电脑上打开 Mobilepad companion，然后扫描它显示的二维码。</string>
+    <string name="play_open">返回手柄</string>
+    <string name="play_disconnect">断开连接</string>
+    <string name="link_cable">数据线</string>
+    <string name="play_on">在 %1$s 上玩</string>
+    <string name="auto_play">直接进入</string>
+    <string name="auto_play_note">打开应用时如果有电脑就绪，会自动连接并显示手柄，无需点按。</string>
+    <string name="menu_layouts">布局</string>
+    <string name="menu_home">主页</string>
+    <string name="menu_macros_edit">编辑宏</string>
+    <string name="host_silent">%1$s 没有响应。电脑上的 companion 打开了吗？</string>
+    <string name="play_ready">就绪：%1$d</string>
 </resources>
