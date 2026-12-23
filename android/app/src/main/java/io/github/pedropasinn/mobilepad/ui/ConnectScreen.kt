@@ -601,7 +601,7 @@ private fun LayoutPane(c: ControllerPanel) {
     )
     Note(str(R.string.button_names_note))
     c.style?.let {
-        LayoutPresetPicker(it, screen, c.layout, c.portraitLayout, c.onLayoutPreset)
+        LayoutPresetPicker(it, screen, c.layout, c.portraitLayout, 108.dp, c.onLayoutPreset)
     }
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
         Button(onClick = c.onEditLayout) {

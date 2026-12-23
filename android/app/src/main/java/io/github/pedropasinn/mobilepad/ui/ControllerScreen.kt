@@ -104,7 +104,7 @@ private const val FACE_MASK = Buttons.A or Buttons.B or Buttons.X or Buttons.Y
 private val DPAD_MASK = Buttons.DPAD_UP or Buttons.DPAD_DOWN or Buttons.DPAD_LEFT or Buttons.DPAD_RIGHT
 
 /** What the in-game menu offers; null actions hide their tile. */
-private class MenuActions(
+internal class MenuActions(
     val onDisconnect: () -> Unit,
     val onHome: () -> Unit,
     val steering: Boolean,
@@ -177,6 +177,7 @@ fun ControllerScreen(
     onLayoutPreset: (landscape: PadLayout, portrait: PadLayout) -> Unit = { _, _ -> },
     /** Screenshots: the menu is already open. */
     startWithMenu: Boolean = false,
+    startPage: PausePage = PausePage.MAIN,
 ) {
     var menuOpen by remember { mutableStateOf(startWithMenu) }
     // Back never leaves the controller by accident mid-game: it opens the pause menu, where
@@ -285,11 +286,13 @@ fun ControllerScreen(
             }
             AnimatedVisibility(menuOpen, enter = fadeIn(), exit = fadeOut()) {
                 val screen = rememberPresetScreen()
-                ControllerMenu(
+                PauseMenu(
                     if (statusKind == StatusKind.CONNECTED && rttMs != null) "$status · ${latencyWords(rttMs)}" else status,
                     statusKind, actions, macroConfig, onEditMacros, onOpenWheel, onEditLayout, onSwapLayout, pcLaunchers, onPcLaunch,
-                    layouts = { LayoutPresetPicker(style, screen, landscapeLayout, portraitLayout) { l, p -> onLayoutPreset(l, p); menuOpen = false } },
+                    preview = { ControllerPreview(style, it, layout = layoutNow, screen = screen.landscape) },
+                    layouts = { LayoutPresetPicker(style, screen, landscapeLayout, portraitLayout, minCard = 160.dp) { l, p -> onLayoutPreset(l, p); menuOpen = false } },
                     onClose = { menuOpen = false },
+                    startPage = if (startWithMenu) startPage else PausePage.MAIN,
                 )
             }
         }
@@ -648,187 +651,5 @@ private fun PortraitLayout(
             SystemButtons(labels, button)
             PadButton("R3", button(Buttons.RIGHT_THUMB), Modifier.tweak(PadPart.R3).size(44.dp), fontSize = 13)
         }
-    }
-}
-
-/**
- * In-game menu, like a console pause screen: the main actions on one side, quick settings and a
- * reference of the macros and wheels on the other. Taps outside the panel close it.
- */
-@Composable
-private fun ControllerMenu(
-    status: String,
-    statusKind: StatusKind,
-    a: MenuActions,
-    macros: MacroConfig?,
-    onEditMacros: (() -> Unit)?,
-    onOpenWheel: ((String) -> Unit)?,
-    onEditLayout: (() -> Unit)?,
-    onSwapLayout: (() -> Unit)?,
-    pcLaunchers: List<io.github.pedropasinn.mobilepad.net.PcLauncher>,
-    onPcLaunch: (io.github.pedropasinn.mobilepad.net.PcLauncher) -> Unit,
-    layouts: @Composable () -> Unit,
-    onClose: () -> Unit,
-) {
-    val p = LocalPalette.current
-    var tab by rememberSaveable { mutableStateOf("quick") }
-    BoxWithConstraints(
-        Modifier
-            .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.66f))
-            .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onClose),
-        contentAlignment = Alignment.Center,
-    ) {
-        val wide = maxWidth > maxHeight
-        val panel = Modifier
-            .padding(if (wide) 14.dp else 12.dp)
-            .widthIn(max = 900.dp)
-            .fillMaxHeight(if (wide) 1f else 0.92f)
-            .clip(RoundedCornerShape(30.dp))
-            .background(p.background.copy(alpha = 0.94f))
-            .glass(RoundedCornerShape(30.dp))
-            // Swallows taps on the panel itself.
-            .clickable(remember { MutableInteractionSource() }, indication = null) {}
-            .padding(16.dp)
-
-        val actions: @Composable (Boolean) -> Unit = { column ->
-            val items = buildList {
-                add(Triple(Icons.Rounded.PlayArrow, Hue.GREEN, str(R.string.menu_resume)) to onClose)
-                onSwapLayout?.let { add(Triple(Icons.Rounded.SwapHoriz, Hue.ORANGE, str(R.string.layout_swap)) to { onClose(); it() }) }
-                onEditLayout?.let { add(Triple(Icons.Rounded.OpenWith, Hue.TEAL, str(R.string.layout_edit)) to { onClose(); it() }) }
-                add(Triple(Icons.Rounded.Home, Hue.BLUE, str(R.string.menu_home)) to { onClose(); a.onHome() })
-                if (statusKind != StatusKind.IDLE) add(Triple(Icons.Rounded.LinkOff, Hue.ROSE, str(R.string.play_disconnect)) to { onClose(); a.onDisconnect() })
-            }
-            if (column) {
-                items.forEach { (t, action) -> ActionRow(t.first, t.second, t.third, primary = t.first == Icons.Rounded.PlayArrow, onClick = action) }
-            } else {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items.forEach { (t, action) -> ActionTile(t.first, t.second, t.third, Modifier.weight(1f), onClick = action) }
-                }
-            }
-        }
-        val tabs: @Composable ColumnScope.() -> Unit = {
-            Segmented(
-                buildList {
-                    add("quick" to str(R.string.nav_settings_short)); add("layouts" to str(R.string.menu_layouts))
-                    // What the PC can start: the game library first, so the phone alone gets a session going.
-                    if (pcLaunchers.isNotEmpty()) add("pc" to str(R.string.menu_pc))
-                    add("macros" to str(R.string.nav_macros_short))
-                },
-                tab, { tab = it }, Modifier.fillMaxWidth(),
-            )
-            FadingColumn(Modifier.fillMaxWidth().weight(1f), spacing = 8.dp) {
-                when {
-                    tab == "pc" && pcLaunchers.isNotEmpty() -> pcLaunchers.forEach { l ->
-                        ActionRow(Icons.Rounded.SportsEsports, Hue.VIOLET, l.name) { onClose(); onPcLaunch(l) }
-                    }
-                    tab == "layouts" -> layouts()
-                    tab == "macros" -> MacroReference(onEditMacros?.let { { onClose(); it() } }, macros, onOpenWheel?.let { open -> { id: String -> onClose(); open(id) } })
-                    else -> QuickSettings(a)
-                }
-            }
-        }
-
-        if (wide) {
-            Row(panel, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Column(Modifier.width(250.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    // Title and status on one line: the actions below get the height.
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(str(R.string.pad_menu_title), color = p.text, fontSize = 22.sp, fontWeight = FontWeight.Black, fontFamily = Rounded,
-                            modifier = Modifier.padding(end = 6.dp))
-                        Dot(statusColor(statusKind), 7.dp)
-                        Text(status, color = p.muted, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = Rounded, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    FadingColumn(Modifier.weight(1f), spacing = 6.dp) { actions(true) }
-                }
-                Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp), content = tabs)
-            }
-        } else {
-            Column(panel, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(str(R.string.pad_menu_title), color = p.text, fontSize = 22.sp, fontWeight = FontWeight.Black, fontFamily = Rounded)
-                    StatusPill(status, statusKind, Modifier.weight(1f, fill = false))
-                }
-                actions(false)
-                tabs()
-            }
-        }
-    }
-}
-
-/** Switches for what is often changed mid-game. */
-@Composable
-private fun QuickSettings(a: MenuActions) {
-    a.onRumble?.let { SwitchRow(Icons.Rounded.Vibration, Hue.ORANGE, str(R.string.menu_rumble), a.rumble) { it() } }
-    a.onAuxScreen?.let { SwitchRow(Icons.Rounded.Tv, Hue.TEAL, str(R.string.menu_aux), a.auxScreen) { it() } }
-    a.onSteering?.let { SwitchRow(Icons.Rounded.ScreenRotation, Hue.TEAL, str(R.string.menu_steering), a.steering) { it() } }
-    a.onMotionSensor?.let { SwitchRow(Icons.Rounded.Sensors, Hue.VIOLET, str(R.string.menu_sensor), a.motionSensor) { it() } }
-    a.axisPreset?.let { preset ->
-        Column(Modifier.fillMaxWidth().glass(RoundedCornerShape(18.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SectionLabel(str(R.string.menu_axes))
-            Segmented(
-                listOf(AxisPreset.KART to str(R.string.menu_axes_kart), AxisPreset.CAPPY to str(R.string.menu_axes_cappy)),
-                preset, a.onAxisPreset, Modifier.fillMaxWidth(),
-            )
-        }
-    }
-    if (a.steering || a.motionSensor) {
-        ActionRow(Icons.Rounded.CenterFocusStrong, Hue.SLATE, str(R.string.menu_recenter), onClick = a.onRecenter)
-    }
-}
-
-/** What each macro and wheel does, to look up mid-game; a wheel can be opened from here. */
-@Composable
-private fun MacroReference(onEdit: (() -> Unit)?, config: MacroConfig?, onOpenWheel: ((String) -> Unit)?) {
-    onEdit?.let { ActionRow(Icons.Rounded.AutoAwesome, Hue.ROSE, str(R.string.menu_macros_edit), onClick = it) }
-    if (config == null || (config.macros.isEmpty() && config.radials.isEmpty())) {
-        Note(str(R.string.no_macros))
-        return
-    }
-    if (config.macros.isNotEmpty()) SectionLabel(str(R.string.nav_macros_short))
-    config.macros.forEach { MacroRow(it) }
-    if (config.radials.isNotEmpty()) SectionLabel(str(R.string.wheels))
-    config.radials.values.forEach { menu -> WheelRow(menu, config, onOpenWheel?.let { open -> { open(menu.id) } }) }
-}
-
-@Composable
-private fun SwitchRow(icon: ImageVector, hue: Hue, label: String, on: Boolean, onToggle: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().glass(RoundedCornerShape(18.dp), selected = on).clickable(onClick = onToggle).padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        IconTile(icon, if (on) hue else Hue.SLATE, 34.dp)
-        Text(label, color = LocalPalette.current.text, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, fontFamily = Rounded, modifier = Modifier.weight(1f))
-        AppSwitch(on, { onToggle() })
-    }
-}
-
-@Composable
-private fun ActionRow(icon: ImageVector, hue: Hue, label: String, primary: Boolean = false, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
-            .then(if (primary) Modifier.background(Brush.horizontalGradient(listOf(Color(0xFF9B6BFF), Color(0xFF6A2BE8)))) else Modifier.glass(RoundedCornerShape(18.dp)))
-            .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 5.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        if (primary) {
-            Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) { Icon(icon, null, tint = Color.White, modifier = Modifier.size(24.dp)) }
-        } else IconTile(icon, hue, 30.dp)
-        Text(label, color = if (primary) Color.White else LocalPalette.current.text, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, fontFamily = Rounded)
-    }
-}
-
-@Composable
-private fun ActionTile(icon: ImageVector, hue: Hue, label: String, modifier: Modifier, onClick: () -> Unit) {
-    Column(
-        modifier.glass(RoundedCornerShape(18.dp)).clickable(onClick = onClick).padding(vertical = 10.dp, horizontal = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        IconTile(icon, hue, 34.dp)
-        Text(label, color = LocalPalette.current.text, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = Rounded,
-            textAlign = TextAlign.Center, maxLines = 2, lineHeight = 13.sp, overflow = TextOverflow.Ellipsis)
     }
 }

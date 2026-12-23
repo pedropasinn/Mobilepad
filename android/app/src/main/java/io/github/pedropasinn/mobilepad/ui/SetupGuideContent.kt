@@ -18,108 +18,53 @@ const val RELEASES_SHOWN = "github.com/pedropasinn/Mobilepad/releases"
 enum class GuideLink(val card: String) { USB("usb"), WIFI("wifi"), BLUETOOTH("bt") }
 
 /** Where the user wants to play. */
-enum class GuideHost(@StringRes val label: Int, @StringRes val caption: Int) {
-    WINDOWS(R.string.setup_host_windows, R.string.setup_links_pc),
-    LINUX(R.string.setup_host_linux, R.string.setup_links_pc),
-    MAC(R.string.setup_host_mac, R.string.setup_links_bt),
-    ANDROID_TV(R.string.setup_host_android, R.string.setup_links_bt),
-    SWITCH(R.string.setup_host_switch, R.string.setup_links_switch),
+enum class GuideHost(@StringRes val label: Int) {
+    WINDOWS(R.string.setup_host_windows),
+    LINUX(R.string.setup_host_linux),
+    MAC(R.string.setup_host_mac),
+    ANDROID_TV(R.string.setup_host_android),
+    SWITCH(R.string.setup_host_switch),
 }
-
-enum class GuideTag { NONE, RECOMMENDED, ALTERNATIVE }
 
 /**
  * One instruction. [args]: texts put into the placeholders of [text], so the names of the app's
  * buttons are always the ones on screen. [download]: the releases address is shown under it.
- * [link]: a variant of the previous step for that link (cable or Wi-Fi), drawn with its icon
- * instead of a number.
  */
-data class GuideStep(
-    @StringRes val text: Int,
-    val args: List<Int> = emptyList(),
-    val download: Boolean = false,
-    val link: GuideLink? = null,
-)
+data class GuideStep(@StringRes val text: Int, val args: List<Int> = emptyList(), val download: Boolean = false)
 
-/** One way of connecting: its steps and the Connect entries it ends at. */
-data class GuideRoute(
-    @StringRes val title: Int,
-    val tag: GuideTag,
-    /** Something has to be installed on the other device (companion or sysmodule). */
-    val hostSoftware: Boolean,
-    val steps: List<GuideStep>,
-    val links: List<GuideLink>,
-    @StringRes val note: Int? = null,
-)
+/**
+ * One way of connecting. The last step of a Bluetooth way comes with the Bluetooth buttons; the
+ * others end at the Connect page. [note]: what the other device makes of the phone.
+ */
+data class GuideRoute(@StringRes val title: Int, val link: GuideLink, val steps: List<GuideStep>, @StringRes val note: Int? = null)
 
-data class GuidePlan(val host: GuideHost, val routes: List<GuideRoute>)
+/** [companion]: the computer can run it; that way comes first and has scenes of its own. */
+data class GuidePlan(val host: GuideHost, val companion: Boolean, val routes: List<GuideRoute>)
 
-/** Bluetooth with the generic profile: the same three steps on every host. */
-private fun bluetoothSteps() = listOf(
-    GuideStep(R.string.setup_bt_start, listOf(R.string.bt_generic, R.string.bt_enable, R.string.bt_visible)),
-    GuideStep(R.string.setup_bt_pair),
-    GuideStep(R.string.setup_bt_again),
-)
+private fun bluetooth(@StringRes note: Int) =
+    GuideRoute(R.string.setup_route_bt_free, GuideLink.BLUETOOTH, listOf(GuideStep(R.string.setup_bt_pair)), note)
 
-private fun companionRoute(host: GuideHost): GuideRoute {
-    val linux = host == GuideHost.LINUX
-    return GuideRoute(
-        title = R.string.setup_route_companion,
-        tag = GuideTag.RECOMMENDED,
-        hostSoftware = true,
-        steps = listOf(
-            GuideStep(R.string.setup_pc_download, download = true),
-            GuideStep(if (linux) R.string.setup_linux_prepare else R.string.setup_win_prepare),
-            GuideStep(if (linux) R.string.setup_linux_open else R.string.setup_win_open),
-            GuideStep(R.string.setup_pc_connect),
-            GuideStep(R.string.setup_pc_usb, listOf(R.string.usb_connect), link = GuideLink.USB),
-            GuideStep(R.string.setup_pc_wifi, listOf(R.string.search, R.string.scan_qr), link = GuideLink.WIFI),
-        ),
-        links = listOf(GuideLink.USB, GuideLink.WIFI),
-        note = R.string.setup_note_xbox,
-    )
-}
-
-fun guidePlan(host: GuideHost): GuidePlan = GuidePlan(
-    host,
-    when (host) {
-        GuideHost.WINDOWS, GuideHost.LINUX -> listOf(
-            companionRoute(host),
+fun guidePlan(host: GuideHost): GuidePlan = when (host) {
+    GuideHost.WINDOWS, GuideHost.LINUX -> GuidePlan(host, companion = true, listOf(bluetooth(R.string.setup_note_generic)))
+    GuideHost.MAC -> GuidePlan(host, companion = false, listOf(bluetooth(R.string.setup_note_mac)))
+    GuideHost.ANDROID_TV -> GuidePlan(host, companion = false, listOf(bluetooth(R.string.setup_note_android)))
+    GuideHost.SWITCH -> GuidePlan(
+        host, companion = false,
+        listOf(
             GuideRoute(
-                R.string.setup_route_bt_free, GuideTag.ALTERNATIVE, hostSoftware = false,
-                steps = bluetoothSteps(), links = listOf(GuideLink.BLUETOOTH), note = R.string.setup_note_generic,
-            ),
-        )
-        GuideHost.MAC -> listOf(
-            GuideRoute(
-                R.string.setup_route_bt_free, GuideTag.NONE, hostSoftware = false,
-                steps = bluetoothSteps(), links = listOf(GuideLink.BLUETOOTH), note = R.string.setup_note_mac,
-            ),
-        )
-        GuideHost.ANDROID_TV -> listOf(
-            GuideRoute(
-                R.string.setup_route_bt_free, GuideTag.NONE, hostSoftware = false,
-                steps = bluetoothSteps(), links = listOf(GuideLink.BLUETOOTH), note = R.string.setup_note_android,
-            ),
-        )
-        GuideHost.SWITCH -> listOf(
-            GuideRoute(
-                R.string.setup_route_switch_bt, GuideTag.NONE, hostSoftware = false,
-                steps = listOf(
+                R.string.setup_route_switch_bt, GuideLink.BLUETOOTH,
+                listOf(
                     GuideStep(R.string.setup_switch_shizuku, listOf(R.string.nav_settings_short, R.string.grant)),
-                    GuideStep(R.string.setup_switch_bt_start, listOf(R.string.bt_enable)),
                     GuideStep(R.string.bt_switch_hint),
                 ),
-                links = listOf(GuideLink.BLUETOOTH),
             ),
             GuideRoute(
-                R.string.setup_route_switch_wifi, GuideTag.NONE, hostSoftware = true,
-                steps = listOf(
+                R.string.setup_route_switch_wifi, GuideLink.WIFI,
+                listOf(
                     GuideStep(R.string.setup_switch_sysmodule, download = true),
                     GuideStep(R.string.setup_switch_wifi, listOf(R.string.search)),
                 ),
-                links = listOf(GuideLink.WIFI),
             ),
-        )
-    },
-)
+        ),
+    )
+}

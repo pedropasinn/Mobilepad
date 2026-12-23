@@ -3,9 +3,11 @@
 ## Unreleased
 
 - App: a primeira página é "Jogar": acha sozinha o cabo e os computadores do Wi‑Fi e conecta com um toque. O menu do controle ganhou Início (sem desconectar), troca de layout e o atraso em ms.
-- Controle redesenhado, com o mesmo visual: botões com relevo e encaixe, letras legíveis em todas as skins, e uma luz em volta do botão, do direcional e da borda do analógico que aparece além do dedo.
+- Controle redesenhado, com o mesmo visual: botões com relevo e encaixe, letras legíveis em todas as skins, e um anel fino de luz em volta do que está apertado.
+- Menu do controle refeito como tela de pausa: Continuar em destaque e páginas próprias para jogos, layouts e macros.
+- Guia inicial refeito no app e no companion, uma tela por vez: o app procura o computador e termina conectado, e liga o Bluetooth ali mesmo; o companion percebe o celular e mostra o controle ao vivo. Portas, adb e permissões ficaram em "Não conectou?".
 - O polegar pode escorregar entre A, B, X e Y e apertar dois juntos; um botão só solta quando o dedo levanta.
-- Companion (Linux): controle ao vivo igual ao do celular, quatro lugares de jogador com atraso, menu em dock, página de jogos com um clique para abrir ou adicionar, e escolha de idioma. Gasta menos processador com o celular conectado.
+- Companion (Linux): controle ao vivo com forma de controle de verdade, quatro lugares de jogador com atraso, menu em dock, página de jogos com um clique para abrir ou adicionar, e escolha de idioma. Gasta menos processador com o celular conectado.
 - Companion em português do Brasil (Linux e Windows).
 - Protocol: message 38 carries the computer's name to the phone.
 

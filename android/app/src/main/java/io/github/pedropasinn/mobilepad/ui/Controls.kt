@@ -71,7 +71,7 @@ import kotlin.math.min
 
 // Controls are moulded on the current [Skin]: each sits in a socket of the shell, with a lit top, a
 // drop shadow and its printing. A press sinks it and lights the socket around it in the skin's glow
-// colour, wide enough to be seen past the thumb that covers the button.
+// colour, a thin line, felt more than looked at.
 
 /** The socket a control sits in: a dark gap in the shell, with the shell's lower lip catching light. */
 private fun DrawScope.socket(path: Path, s: Skin) {
@@ -80,12 +80,12 @@ private fun DrawScope.socket(path: Path, s: Skin) {
     drawPath(path, lerp(s.shellBottom, s.shadow, 0.85f), style = Stroke(gap * 2))
 }
 
-/** Light spilling out of the socket of a pressed control. */
+/** Thin lit line around the socket of a pressed control. */
 private fun DrawScope.halo(path: Path, s: Skin) {
     for ((width, alpha) in HaloSteps) drawPath(path, s.glow.copy(alpha = alpha), style = Stroke(width.dp.toPx()))
 }
 
-private val HaloSteps = listOf(26f to 0.10f, 18f to 0.16f, 11f to 0.28f, 5f to 0.85f)
+private val HaloSteps = listOf(9f to 0.14f, 6f to 0.55f)
 
 /** Body of a moulded button, shared by buttons and triggers. */
 @Composable
@@ -315,18 +315,18 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawStick(
     // Where the knob's centre can reach, and the four straight directions.
     drawCircle(Color.White.copy(alpha = 0.07f), radius * 0.70f, style = Stroke(1.dp.toPx()))
     for (i in 0 until 4) rotate(i * 90f) {
-        drawCircle(s.glow.copy(alpha = if (held) 0.75f else 0.30f), radius * 0.028f, center - Offset(0f, radius * 0.86f))
+        drawCircle(s.glow.copy(alpha = if (held) 0.5f else 0.30f), radius * 0.028f, center - Offset(0f, radius * 0.86f))
     }
     if (held) {
-        drawCircle(s.glow.copy(alpha = 0.28f), radius - edge, style = Stroke(edge))
+        drawCircle(s.glow.copy(alpha = 0.14f), radius - edge, style = Stroke(edge))
         // The wall lights up where the stick points, stronger the further it is pushed: seen past the thumb.
         val push = (knob.getDistance() / radius).coerceIn(0f, 1f)
         if (push > 0.12f) {
             val angle = Math.toDegrees(atan2(knob.y, knob.x).toDouble()).toFloat()
             val r = radius - edge * 1.5f
             drawArc(
-                s.glow.copy(alpha = 0.25f + 0.75f * push), angle - 32f, 64f, useCenter = false,
-                topLeft = center - Offset(r, r), size = Size(2 * r, 2 * r), style = Stroke(edge * 2.4f, cap = StrokeCap.Round),
+                s.glow.copy(alpha = 0.15f + 0.45f * push), angle - 26f, 52f, useCenter = false,
+                topLeft = center - Offset(r, r), size = Size(2 * r, 2 * r), style = Stroke(edge * 1.6f, cap = StrokeCap.Round),
             )
         }
     }
@@ -350,7 +350,7 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawStick(
     val cap = k * 0.76f
     drawCircle(Brush.verticalGradient(listOf(s.buttonBottom, lerp(s.buttonTop, Color.White, 0.06f)), startY = c.y - cap, endY = c.y + cap), cap, c)
     drawCircle(Brush.verticalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.22f)), startY = c.y, endY = c.y + cap), cap - 1f, c, style = Stroke(1.dp.toPx()))
-    if (held) drawCircle(s.glow.copy(alpha = 0.9f), k + edge / 2, c, style = Stroke(edge))
+    if (held) drawCircle(s.glow.copy(alpha = 0.5f), k + edge / 4, c, style = Stroke(edge / 2))
 }
 
 /** 8-way D-pad moulded as one cross: [onChange] receives the mask of pressed directions. */
@@ -421,7 +421,7 @@ fun DPad(
         // Each arm slopes up to its tip; a pressed one sinks.
         clipPath(cross) {
             drawRect(Brush.radialGradient(listOf(s.shadow.copy(alpha = 0.5f), Color.Transparent), radius = arm * 0.95f))
-            fun lit(x: Float, y: Float, on: Boolean) { if (on) { drawRect(s.buttonPressed, Offset(x, y), Size(arm, arm)); drawRect(s.glow.copy(alpha = 0.22f), Offset(x, y), Size(arm, arm)) } }
+            fun lit(x: Float, y: Float, on: Boolean) { if (on) { drawRect(s.buttonPressed, Offset(x, y), Size(arm, arm)); drawRect(s.glow.copy(alpha = 0.10f), Offset(x, y), Size(arm, arm)) } }
             lit(arm, 0f, current and Buttons.DPAD_UP != 0)
             lit(arm, arm * 2, current and Buttons.DPAD_DOWN != 0)
             lit(0f, arm, current and Buttons.DPAD_LEFT != 0)

@@ -615,6 +615,7 @@ fun LayoutPresetPicker(
     screen: PresetScreen,
     landscape: PadLayout,
     portrait: PadLayout,
+    minCard: androidx.compose.ui.unit.Dp,
     onApply: (landscape: PadLayout, portrait: PadLayout) -> Unit,
 ) {
     val built = remember(screen) {
@@ -634,7 +635,7 @@ fun LayoutPresetPicker(
             PresetCard(style, screen, built.getValue(p).first, str(p.title), str(p.caption), p == current, pick, m)
         }
         card
-    })
+    }, minWidth = minCard)
 
     confirm?.let { p ->
         AlertDialog(

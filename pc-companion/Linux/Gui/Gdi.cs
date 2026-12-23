@@ -244,6 +244,20 @@ public sealed class Graphics(AM.DrawingContext context)
         return context.PushOpacityMask(mask, new A.Rect(r.X, r.Y, Math.Max(0, r.Width), Math.Max(0, r.Height)));
     }
 
+    /// <summary>What <paramref name="paint"/> draws, kept as an image at the screen's scale.</summary>
+    public AM.Imaging.RenderTargetBitmap Picture(SizeF size, double scaling, Action<Graphics> paint)
+    {
+        var pixels = new A.PixelSize(Math.Max(1, (int)Math.Ceiling(size.Width * scaling)), Math.Max(1, (int)Math.Ceiling(size.Height * scaling)));
+        var picture = new AM.Imaging.RenderTargetBitmap(pixels, new A.Vector(96 * scaling, 96 * scaling));
+        using var drawing = picture.CreateDrawingContext();
+        paint(new Graphics(drawing));
+        return picture;
+    }
+
+    public void DrawPicture(AM.Imaging.RenderTargetBitmap picture) => context.DrawImage(picture, new A.Rect(picture.Size));
+
+    public IDisposable Clip(GraphicsPath path) => context.PushGeometryClip(path.ToGeometry());
+
     public IDisposable Clip(Rectangle r) => context.PushClip(new A.Rect(r.X, r.Y, Math.Max(0, r.Width), Math.Max(0, r.Height)));
 
     /// <summary>Radial glow, fading from the centre with GDI+'s soft blend curve of the Windows backdrop.</summary>

@@ -307,6 +307,7 @@ class MainActivity : ComponentActivity() {
         }
         lifecycleScope.launch {
             bluetooth.state.collect { state ->
+                if (state is BluetoothGamepad.State.Connected) closeGuide()
                 if (state is BluetoothGamepad.State.Connected && !stayHome) showPad = true
                 if (state is BluetoothGamepad.State.Failed && bluetoothAsked) toast("Bluetooth: ${state.reason}")
             }
@@ -332,6 +333,8 @@ class MainActivity : ComponentActivity() {
                 if (status is ConnectionStatus.Connected) wifiLock.acquire() else if (wifiLock.isHeld) wifiLock.release()
                 if (status is ConnectionStatus.Connected) {
                     playError = ""
+                    // The guide ends with the controller in hand.
+                    closeGuide()
                     if (!stayHome) showPad = true
                 }
                 if (status is ConnectionStatus.Connected && status.target != "USB") rememberHost(status.host)
@@ -584,6 +587,13 @@ class MainActivity : ComponentActivity() {
             } else if (guide != null) {
                 io.github.pedropasinn.mobilepad.ui.SetupGuideScreen(
                     start = guide ?: io.github.pedropasinn.mobilepad.ui.GuideStart.HOSTS,
+                    connection = io.github.pedropasinn.mobilepad.ui.GuideConnection(
+                        targets = playTargets, trying = trying, error = playError, connected = statusKind == StatusKind.CONNECTED,
+                        onConnect = { stayHome = false; play(listOf(it)) }, onScan = ::scan,
+                        onPlay = { closeGuide(); openPad() },
+                    ),
+                    bluetooth = bluetoothPanel(btState),
+                    style = padStyle, layout = layoutLand,
                     onDone = { link ->
                         prefs.onboardingDone = true
                         guide = null
@@ -959,6 +969,12 @@ class MainActivity : ComponentActivity() {
         stayHome = false
         playError = ""
         connection.connect(target)
+    }
+
+    private fun closeGuide() {
+        if (guide == null) return
+        prefs.onboardingDone = true
+        guide = null
     }
 
     private fun openPad() { stayHome = false; showPad = true }

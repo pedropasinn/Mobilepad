@@ -536,7 +536,7 @@ internal sealed class CompanionWindow : AC.Window
         _shown = Live();
         var phone = _selected;
         bool live = phone is not null && phone.HasState;
-        using (live ? null : g.Opacity(0.35)) ControllerPainter.Paint(g, area, phone?.State ?? default, live);
+        using (live ? null : g.Opacity(0.35)) ControllerPainter.Paint(g, area, phone?.State ?? default, live, RenderScaling);
         if (live) return;
 
         // Say what to do while there is nothing to show.
@@ -632,7 +632,7 @@ internal sealed class CompanionWindow : AC.Window
         SetupGuide.MarkSeen();
         if (_guideWindow is null || !_guideWindow.IsAlive)
         {
-            _guideWindow = new GuideWindow();
+            _guideWindow = new GuideWindow(_server, _adb);
             _guideWindow.Show(this);
         }
         if (_guideWindow.WindowState == AC.WindowState.Minimized) _guideWindow.WindowState = AC.WindowState.Normal;

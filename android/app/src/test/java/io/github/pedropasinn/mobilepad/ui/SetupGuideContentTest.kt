@@ -8,48 +8,30 @@ import org.junit.Test
 
 class SetupGuideContentTest {
     @Test
-    fun everyHostHasRoutesWithStepsAndAWayOut() {
+    fun everyHostHasRoutesWithSteps() {
         for (host in GuideHost.entries) {
             val plan = guidePlan(host)
             assertEquals(host, plan.host)
             assertTrue("$host has no route", plan.routes.isNotEmpty())
-            for (route in plan.routes) {
-                assertTrue("$host: route without steps", route.steps.isNotEmpty())
-                assertTrue("$host: route that opens nothing", route.links.isNotEmpty())
-                // A step for one link only belongs to a route that ends at that link.
-                for (step in route.steps) step.link?.let { assertTrue("$host: stray $it step", it in route.links) }
-            }
+            assertTrue("$host: route without steps", plan.routes.all { it.steps.isNotEmpty() })
         }
     }
 
     @Test
-    fun computersGetTheCompanionFirstAndBluetoothAsTheAlternative() {
+    fun onlyWindowsAndLinuxHaveACompanionAndBluetoothIsTheirAlternative() {
+        assertEquals(listOf(GuideHost.WINDOWS, GuideHost.LINUX), GuideHost.entries.filter { guidePlan(it).companion })
         for (host in listOf(GuideHost.WINDOWS, GuideHost.LINUX)) {
-            val (companion, bluetooth) = guidePlan(host).routes
-            assertEquals(GuideTag.RECOMMENDED, companion.tag)
-            assertTrue(companion.hostSoftware)
-            assertEquals(listOf(GuideLink.USB, GuideLink.WIFI), companion.links)
-            assertTrue("the download address comes first", companion.steps.first().download)
-            assertEquals(GuideTag.ALTERNATIVE, bluetooth.tag)
-            assertFalse(bluetooth.hostSoftware)
-            assertEquals(listOf(GuideLink.BLUETOOTH), bluetooth.links)
+            assertEquals(GuideLink.BLUETOOTH, guidePlan(host).routes.single().link)
         }
-    }
-
-    @Test
-    fun linuxMentionsTheUdevRuleAndWindowsDoesNot() {
-        fun texts(host: GuideHost) = guidePlan(host).routes.first().steps.map { it.text }
-        assertTrue(R.string.setup_linux_prepare in texts(GuideHost.LINUX))
-        assertFalse(R.string.setup_linux_prepare in texts(GuideHost.WINDOWS))
-        assertTrue(R.string.setup_win_prepare in texts(GuideHost.WINDOWS))
     }
 
     @Test
     fun macAndAndroidAreBluetoothOnlyWithNothingToInstall() {
         for (host in listOf(GuideHost.MAC, GuideHost.ANDROID_TV)) {
-            val route = guidePlan(host).routes.single()
-            assertEquals(listOf(GuideLink.BLUETOOTH), route.links)
-            assertFalse(route.hostSoftware)
+            val plan = guidePlan(host)
+            assertFalse(plan.companion)
+            val route = plan.routes.single()
+            assertEquals(GuideLink.BLUETOOTH, route.link)
             assertTrue(route.steps.none { it.download })
         }
     }
@@ -57,10 +39,10 @@ class SetupGuideContentTest {
     @Test
     fun switchOffersBluetoothAndTheSysmoduleOverWifi() {
         val (bluetooth, wifi) = guidePlan(GuideHost.SWITCH).routes
-        assertEquals(listOf(GuideLink.BLUETOOTH), bluetooth.links)
-        assertEquals(R.string.setup_switch_shizuku, bluetooth.steps.first().text)
-        assertEquals(listOf(GuideLink.WIFI), wifi.links)
-        assertTrue(wifi.hostSoftware)
+        assertEquals(GuideLink.BLUETOOTH, bluetooth.link)
+        // The console refuses the phone without Shizuku: it comes before pairing.
+        assertEquals(listOf(R.string.setup_switch_shizuku, R.string.bt_switch_hint), bluetooth.steps.map { it.text })
+        assertEquals(GuideLink.WIFI, wifi.link)
         assertTrue(wifi.steps.first().download)
     }
 

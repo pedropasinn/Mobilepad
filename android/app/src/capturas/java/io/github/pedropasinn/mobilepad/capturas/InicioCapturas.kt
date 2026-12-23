@@ -47,6 +47,24 @@ abstract class BaseInicio(device: DeviceConfig) {
         erro, alvos, jogos, {}, {}, {}, {}, {},
     )
 
+    protected fun guia(host: io.github.pedropasinn.mobilepad.ui.GuideHost? = null, passo: Int = 0, alvos: List<PlayTarget> = emptyList(), bt: Boolean = false) = paparazzi.snapshot {
+        MobilepadTheme(AppTheme.DARK) {
+            io.github.pedropasinn.mobilepad.ui.SetupGuideScreen(
+                io.github.pedropasinn.mobilepad.ui.GuideStart.WELCOME, io.github.pedropasinn.mobilepad.ui.GuideConnection(alvos), bluetooth = io.github.pedropasinn.mobilepad.ui.BluetoothPanel(bt, "", listOf("a" to "TV da sala"), {}, {}, {}, "generic", {}, {}), startHost = host, startStep = passo, onDone = {},
+            )
+        }
+    }
+
+    protected fun pausa(pagina: io.github.pedropasinn.mobilepad.ui.PausePage) = paparazzi.snapshot {
+
+        MobilepadTheme(AppTheme.DARK) {
+            io.github.pedropasinn.mobilepad.ui.ControllerScreen(
+                input = io.github.pedropasinn.mobilepad.input.GamepadInput(), status = "sala · Cabo", radial = null, rttMs = 1.4f,
+                statusKind = StatusKind.CONNECTED, link = Link.USB, onDisconnect = {}, onEditLayout = {}, onSwapLayout = {}, pcLaunchers = jogos + PcLauncher("4", "Super Mario 3D Land (3DS)", "") + PcLauncher("5", "Pokémon X (3DS)", "") + PcLauncher("6", "Zelda (Switch)", ""), startWithMenu = true, startPage = pagina, onRumble = {}, rumble = true, onSteering = {},
+            )
+        }
+    }
+
     protected fun tela(play: PlayPanel, tema: AppTheme = AppTheme.DARK, secao: Section = Section.CONNECT) = paparazzi.snapshot {
         MobilepadTheme(tema) {
             HomeScreen(
@@ -67,14 +85,17 @@ abstract class BaseInicio(device: DeviceConfig) {
 }
 
 class InicioCapturas : BaseInicio(Deitado) {
-    @Test fun menu() = paparazzi.snapshot {
-        MobilepadTheme(AppTheme.DARK) {
-            io.github.pedropasinn.mobilepad.ui.ControllerScreen(
-                input = io.github.pedropasinn.mobilepad.input.GamepadInput(), status = "sala · Cabo", radial = null, rttMs = 1.4f,
-                statusKind = StatusKind.CONNECTED, link = Link.USB, onDisconnect = {}, onEditLayout = {}, onSwapLayout = {}, pcLaunchers = jogos, startWithMenu = true,
-            )
-        }
-    }
+    @Test fun guia_1() = guia()
+    @Test fun guia_2() = guia(io.github.pedropasinn.mobilepad.ui.GuideHost.LINUX)
+    @Test fun guia_3() = guia(io.github.pedropasinn.mobilepad.ui.GuideHost.LINUX, 1)
+    @Test fun guia_4() = guia(io.github.pedropasinn.mobilepad.ui.GuideHost.LINUX, 1, listOf(cabo, rede))
+    @Test fun guia_5() = guia(io.github.pedropasinn.mobilepad.ui.GuideHost.SWITCH)
+    @Test fun guia_6() = guia(io.github.pedropasinn.mobilepad.ui.GuideHost.ANDROID_TV)
+    @Test fun guia_7() = guia(io.github.pedropasinn.mobilepad.ui.GuideHost.ANDROID_TV, bt = true)
+    @Test fun menu() = pausa(io.github.pedropasinn.mobilepad.ui.PausePage.MAIN)
+    @Test fun menu_jogos() = pausa(io.github.pedropasinn.mobilepad.ui.PausePage.GAMES)
+    @Test fun menu_layouts() = pausa(io.github.pedropasinn.mobilepad.ui.PausePage.LAYOUTS)
+    @Test fun menu_macros() = pausa(io.github.pedropasinn.mobilepad.ui.PausePage.MACROS)
 
     @Test fun pronto() = tela(painel(StatusKind.IDLE, listOf(cabo, rede, mudo)))
     @Test fun vazio() = tela(painel(StatusKind.IDLE))
@@ -87,7 +108,12 @@ class InicioCapturas : BaseInicio(Deitado) {
 }
 
 class InicioEmPeCapturas : BaseInicio(Deitado.copy(orientation = ScreenOrientation.PORTRAIT, screenWidth = 1080, screenHeight = 2340)) {
+    @Test fun guia_1() = guia()
+    @Test fun guia_2() = guia(io.github.pedropasinn.mobilepad.ui.GuideHost.LINUX)
+    @Test fun guia_3() = guia(io.github.pedropasinn.mobilepad.ui.GuideHost.LINUX, 1)
+    @Test fun guia_4() = guia(io.github.pedropasinn.mobilepad.ui.GuideHost.LINUX, 1, listOf(cabo, rede))
     @Test fun pronto() = tela(painel(StatusKind.IDLE, listOf(cabo, rede, mudo)))
     @Test fun conectado() = tela(painel(StatusKind.CONNECTED), AppTheme.DARK)
     @Test fun ajustes() = tela(painel(StatusKind.IDLE), secao = Section.SETTINGS)
+    @Test fun menu() = pausa(io.github.pedropasinn.mobilepad.ui.PausePage.MAIN)
 }

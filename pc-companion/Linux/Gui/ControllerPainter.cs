@@ -4,8 +4,8 @@ namespace Mobilepad.Companion.Gui;
 
 /// <summary>
 /// A live controller moulded like the one on the phone (violet shell, dark buttons set in sockets):
-/// held buttons sink and light up, sticks move in their wells and triggers fill. Drawn in a 1000 × 640 design space
-/// scaled into the given area; it shows what reaches the virtual pad, which is an Xbox 360 controller.
+/// held buttons sink and light up, sticks move in their wells and triggers fill. Drawn in the millimetres of a real
+/// gamepad (0, 0 is the middle of its top edge) scaled into the given area; it shows what reaches the virtual pad, which is an Xbox 360 controller.
 /// </summary>
 internal static class ControllerPainter
 {
@@ -15,74 +15,125 @@ internal static class ControllerPainter
     private static readonly Color GreenA = Color.FromArgb(0x5B, 0xD6, 0x6E), RedB = Color.FromArgb(0xF0, 0x5D, 0x5D),
         BlueX = Color.FromArgb(0x52, 0x94, 0xF7), YellowY = Color.FromArgb(0xF4, 0xC4, 0x3E);
     // The phone's violet skin (Theme.kt).
-    private static readonly Color ShellTop = Color.FromArgb(0x7B, 0x3F, 0xF2), ShellBottom = Color.FromArgb(0x54, 0x19, 0xC2),
+    private static readonly Color ShellLight = Color.FromArgb(0x86, 0x4D, 0xF7), ShellBottom = Color.FromArgb(0x54, 0x19, 0xC2),
         ButtonTop = Color.FromArgb(0x3B, 0x38, 0x43), ButtonBottom = Color.FromArgb(0x0E, 0x0D, 0x12), ButtonHeld = Color.FromArgb(0x4A, 0x45, 0x58),
         Ink = Color.FromArgb(0xC6, 0xBE, 0xE4), Glow = Color.FromArgb(0xD9, 0xC8, 0xFF), Socket = Color.FromArgb(0x22, 0x0A, 0x52);
 
-    // Left half of the shell from the top centre to the bottom centre: (control 1, control 2, end) per curve.
-    private static readonly (PointF C1, PointF C2, PointF End)[] HalfShell =
+    /// <summary>A point of an outline and the direction the curve runs through it, so that every joint is smooth.</summary>
+    private readonly record struct Node(float X, float Y, float Dx, float Dy);
+
+    // Right half of the body, clockwise from the middle of the top edge to the middle of the bottom one.
+    private static readonly Node[] HalfShell =
     [
-        (new(430, 146), new(392, 134), new(322, 124)),
-        (new(222, 108), new(132, 124), new(102, 196)),
-        (new(72, 276), new(46, 418), new(68, 520)),
-        (new(88, 612), new(200, 642), new(262, 580)),
-        (new(305, 532), new(330, 480), new(400, 470)),
-        (new(445, 464), new(470, 464), new(500, 464)),
+        new(0, 4, 1, 0), new(23, 3, 1, 0), new(50, 8.5f, 1, 0.36f), new(65.5f, 24, 0.42f, 1), new(74.5f, 60, 0.2f, 1),
+        new(75.5f, 84, -0.12f, 1), new(65.5f, 99, -1, 0.02f), new(54.5f, 90, -0.5f, -1), new(44, 74.5f, -0.75f, -1), new(29, 68, -1, 0), new(0, 68, -1, 0),
     ];
 
-    public static void Paint(Graphics g, RectangleF area, ControllerState s, bool live)
+    // Right bumper, a band over the shoulder, and the trigger that rises behind it; the body covers their lower edges.
+    private static readonly Node[] BumperShape =
+    [
+        new(25, 9, -0.1f, -1), new(27.5f, -1.5f, 1, -0.1f), new(50, 2.5f, 1, 0.36f), new(65, 15, 0.45f, 1), new(65, 25, -1, 0.3f), new(44, 16, -1, -0.3f),
+    ];
+    private static readonly Node[] TriggerShape =
+    [
+        new(31.5f, 3, -0.05f, -1), new(36, -7.6f, 1, -0.12f), new(50, -5.6f, 1, 0.32f), new(60.5f, 6, 0.35f, 1), new(60, 14, -1, 0.1f), new(44, 9, -1, -0.2f),
+    ];
+    // The rubber of the right grip, inside the body.
+    private static readonly Node[] GripShape =
+    [
+        new(68, 22, -0.4f, 1), new(59.5f, 46, -0.15f, 1), new(57, 70, -0.1f, 1), new(60, 104, 0.3f, 1), new(84, 104, 1, -1), new(84, 40, -0.2f, -1),
+    ];
+
+    private const float Unit = 6.25f; // the parts below are sized in sixteenths of a centimetre
+
+    public static void Paint(Graphics g, RectangleF area, ControllerState s, bool live, double scaling = 1)
     {
-        float k = Math.Min(area.Width / 1000f, area.Height / 640f);
-        float ox = area.X + (area.Width - 1000 * k) / 2, oy = area.Y + (area.Height - 640 * k) / 2;
-        PointF P(float x, float y) => new(ox + x * k, oy + y * k);
-        RectangleF R(float x, float y, float w, float h) => new(ox + x * k, oy + y * k, w * k, h * k);
-        Font F(float px, Weight w = Weight.Bold) => Fonts.Px(Fonts.Body, Math.Max(8, px * k), w);
+        float mm = Math.Min(area.Width / 156f, area.Height / 111f), k = mm / Unit;
+        float ox = area.X + area.Width / 2, oy = area.Y + (area.Height - 111 * mm) / 2 + 10 * mm;
+        PointF P(float x, float y) => new(ox + x * mm, oy + y * mm);
+        RectangleF Box(float left, float top, float right, float bottom, bool mirror) =>
+            RectangleF.FromLTRB(ox + (mirror ? -right : left) * mm, oy + top * mm, ox + (mirror ? -left : right) * mm, oy + bottom * mm);
+        Font F(float px) => Fonts.Px(Fonts.Body, Math.Max(8, px * k), Weight.Bold);
         var b = live ? s.Buttons : (ushort)0;
 
-        // Triggers above the bumpers: tabs that fill from the bottom with the pull.
-        Trigger(g, R(190, 12, 170, 56), "LT", live ? s.LeftTrigger : (byte)0, k, F(15));
-        Trigger(g, R(640, 12, 170, 56), "RT", live ? s.RightTrigger : (byte)0, k, F(15));
-        // Bumpers resting on the shoulders.
-        Bumper(g, R(160, 80, 230, 50), "LB", (b & LB) != 0, k, F(15));
-        Bumper(g, R(610, 80, 230, 50), "RB", (b & RB) != 0, k, F(15));
-
-        // Shell: one smooth outline, mirrored.
-        using (var shell = new GraphicsPath())
+        foreach (var left in new[] { true, false })
         {
-            var start = P(500, 146);
-            var at = start;
-            foreach (var (c1, c2, end) in HalfShell)
-            {
-                shell.AddBezier(at, P(c1.X, c1.Y), P(c2.X, c2.Y), P(end.X, end.Y));
-                at = P(end.X, end.Y);
-            }
-            for (int i = HalfShell.Length - 1; i >= 0; i--)
-            {
-                var from = i == 0 ? new PointF(500, 146) : HalfShell[i - 1].End;
-                var (c1, c2, _) = HalfShell[i];
-                shell.AddBezier(at, P(1000 - c2.X, c2.Y), P(1000 - c1.X, c1.Y), P(1000 - from.X, from.Y));
-                at = P(1000 - from.X, from.Y);
-            }
-            shell.CloseFigure();
-            using var fill = new LinearGradientBrush(R(0, 110, 1000, 530), ShellTop, ShellBottom, 90f);
-            g.FillPath(fill, shell);
-            using var edge = new LinearGradientBrush(R(0, 110, 1000, 530), Color.FromArgb(150, 255, 255, 255), Color.FromArgb(30, 255, 255, 255), 90f);
-            using var pen = new Pen(edge, Math.Max(1, 2.5f * k));
-            g.DrawPath(pen, shell);
+            using var trigger = Smooth(TriggerShape, P, left);
+            Trigger(g, trigger, Box(31.5f, -8.5f, 60, 8, left), Box(35, -7, 53, -0.4f, left), left ? "LT" : "RT", !live ? (byte)0 : left ? s.LeftTrigger : s.RightTrigger, k, F(15));
+            using var bumper = Smooth(BumperShape, P, left);
+            Bumper(g, bumper, Box(25, -2, 65, 20, left), Box(33, 0.2f, 52, 7.2f, left), left ? "LB" : "RB", (b & (left ? LB : RB)) != 0, k, F(15));
         }
 
-        Stick(g, P(276, 268), k, live ? s.LeftX : (short)0, live ? s.LeftY : (short)0, (b & L3) != 0, "L3", F(13));
-        Stick(g, P(616, 398), k, live ? s.RightX : (short)0, live ? s.RightY : (short)0, (b & R3) != 0, "R3", F(13));
-        DPad(g, P(384, 398), k, b);
+        // The body never changes: drawn once per size, then only copied while the sticks move.
+        var key = (area.Right, area.Bottom, scaling);
+        if (!Bodies.TryGetValue(key, out var body))
+        {
+            // One per window on screen; a window being resized leaves its old sizes behind.
+            if (Bodies.Count >= 3) Bodies.Clear();
+            Bodies[key] = body = g.Picture(new SizeF(area.Right, area.Bottom), scaling, picture => Body(picture, P, ox, oy, mm, k));
+        }
+        g.DrawPicture(body);
 
-        Face(g, P(726, 324), k, "A", (b & A) != 0, GreenA, F(24));
-        Face(g, P(782, 268), k, "B", (b & B) != 0, RedB, F(24));
-        Face(g, P(670, 268), k, "X", (b & X) != 0, BlueX, F(24));
-        Face(g, P(726, 212), k, "Y", (b & Y) != 0, YellowY, F(24));
+        Stick(g, P(-39, 28), k * 1.28f, live ? s.LeftX : (short)0, live ? s.LeftY : (short)0, (b & L3) != 0, "L3", F(16));
+        Stick(g, P(19.5f, 50), k * 1.28f, live ? s.RightX : (short)0, live ? s.RightY : (short)0, (b & R3) != 0, "R3", F(16));
+        DPad(g, P(-19.5f, 50), k * 1.12f, b);
 
-        Small(g, P(436, 262), k, (b & Back) != 0, menu: false);
-        Small(g, P(564, 262), k, (b & Start) != 0, menu: true);
-        GuideButton(g, P(500, 196), k, (b & Guide) != 0);
+        const float faceX = 39, faceY = 28, spread = 9.8f;
+        Face(g, P(faceX, faceY + spread), k * 1.14f, "A", (b & A) != 0, GreenA, F(27));
+        Face(g, P(faceX + spread, faceY), k * 1.14f, "B", (b & B) != 0, RedB, F(27));
+        Face(g, P(faceX - spread, faceY), k * 1.14f, "X", (b & X) != 0, BlueX, F(27));
+        Face(g, P(faceX, faceY - spread), k * 1.14f, "Y", (b & Y) != 0, YellowY, F(27));
+
+        Small(g, P(-10.5f, 28), k * 1.1f, (b & Back) != 0, menu: false);
+        Small(g, P(10.5f, 28), k * 1.1f, (b & Start) != 0, menu: true);
+        GuideButton(g, P(0, 14), k * 1.1f, (b & Guide) != 0);
+    }
+
+    private static readonly Dictionary<(float, float, double), Avalonia.Media.Imaging.RenderTargetBitmap> Bodies = [];
+
+    /// <summary>The violet body with its light, shade and grips.</summary>
+    private static void Body(Graphics g, Func<float, float, PointF> P, float ox, float oy, float mm, float k)
+    {
+        using (var shell = Smooth([.. HalfShell, .. HalfShell.Reverse().Skip(1).SkipLast(1).Select(n => new Node(-n.X, n.Y, n.Dx, -n.Dy))], P, false))
+        {
+            var bounds = RectangleF.FromLTRB(ox - 76 * mm, oy + 3 * mm, ox + 76 * mm, oy + 99 * mm);
+            Outline(g, shell, Socket, 5 * k); // the seam between the body and what rises behind it
+            using (var fill = Vertical(bounds, ShellLight, ShellBottom))
+                g.FillPath(fill, shell);
+            using (g.Clip(shell))
+            {
+                // Light from above on the face, shade towards the belly, and the darker grips with their seam.
+                g.Glow(P(0, 6), 74 * mm, Color.White, 46);
+                g.Glow(P(0, 84), 50 * mm, Color.FromArgb(0x1C, 0x06, 0x47), 110);
+                foreach (var left in new[] { true, false })
+                {
+                    using var grip = Smooth(GripShape, P, left);
+                    using (var rubber = Vertical(bounds, Color.FromArgb(70, 0x1C, 0x06, 0x47), Color.FromArgb(150, 0x1C, 0x06, 0x47)))
+                        g.FillPath(rubber, grip);
+                    Outline(g, grip, Color.FromArgb(120, 0x1C, 0x06, 0x47), 2.4f * k);
+                    g.Glow(P(left ? -70 : 70, 58), 20 * mm, Color.FromArgb(0xB9, 0x9C, 0xFF), 60);
+                }
+            }
+            using var edge = Vertical(bounds, Color.FromArgb(170, 255, 255, 255), Color.FromArgb(26, 255, 255, 255));
+            using var pen = new Pen(edge, Math.Max(1, 2.2f * k));
+            g.DrawPath(pen, shell);
+        }
+    }
+
+    /// <summary>Closed curve through the nodes, optionally mirrored to the left side.</summary>
+    private static GraphicsPath Smooth(IReadOnlyList<Node> nodes, Func<float, float, PointF> at, bool mirror)
+    {
+        var path = new GraphicsPath();
+        float side = mirror ? -1 : 1;
+        for (int i = 0; i < nodes.Count; i++)
+        {
+            Node a = nodes[i], b = nodes[(i + 1) % nodes.Count];
+            float reach = MathF.Sqrt((b.X - a.X) * (b.X - a.X) + (b.Y - a.Y) * (b.Y - a.Y)) * 0.36f;
+            float la = reach / MathF.Sqrt(a.Dx * a.Dx + a.Dy * a.Dy), lb = reach / MathF.Sqrt(b.Dx * b.Dx + b.Dy * b.Dy);
+            path.AddBezier(at(side * a.X, a.Y), at(side * (a.X + a.Dx * la), a.Y + a.Dy * la), at(side * (b.X - b.Dx * lb), b.Y - b.Dy * lb), at(side * b.X, b.Y));
+        }
+        path.CloseFigure();
+        return path;
     }
 
     // ------------------------------------------------------------------ mouldings
@@ -109,9 +160,10 @@ internal static class ControllerPainter
     private static void Moulded(Graphics g, GraphicsPath path, RectangleF r, bool held, Color light, float k)
     {
         if (held)
-            foreach (var (width, alpha) in new[] { (30f, 26), (20f, 44), (11f, 90) })
+            foreach (var (width, alpha) in new[] { (16f, 30) })
                 Outline(g, path, Color.FromArgb(alpha, light), width * k);
-        Outline(g, path, held ? light : Socket, 7 * k);
+        Outline(g, path, Socket, 7 * k);
+        if (held) Outline(g, path, Color.FromArgb(210, light), 4 * k);
         using (var fill = Vertical(r, held ? ButtonBottom : ButtonTop, held ? ButtonHeld : ButtonBottom))
             g.FillPath(fill, path);
         using var edge = Vertical(r, Color.FromArgb(held ? 20 : 110, 255, 255, 255), Color.FromArgb(14, 255, 255, 255));
@@ -119,34 +171,31 @@ internal static class ControllerPainter
         g.DrawPath(pen, path);
     }
 
-    private static void Trigger(Graphics g, RectangleF r, string label, byte value, float k, Font font)
+    private static void Trigger(Graphics g, GraphicsPath path, RectangleF r, RectangleF print, string label, byte value, float k, Font font)
     {
-        float radius = 16 * k;
-        using var path = Draw.Rounded(r, radius);
         Moulded(g, path, r, false, Glow, k);
-        float h = r.Height * value / 255f;
-        if (h > 1)
+        if (value > 0)
         {
-            using var brush = Vertical(r, Palette.AccentLight, Palette.PrimaryBottom);
-            using (g.Clip(Rectangle.Round(new RectangleF(r.X, r.Bottom - h, r.Width, h + 1))))
+            float h = r.Height * value / 255f;
+            using (var brush = Vertical(r, Palette.AccentLight, Palette.PrimaryBottom))
+            using (g.Clip(Rectangle.Round(new RectangleF(r.X - r.Width, r.Bottom - h, r.Width * 3, h + r.Height))))
                 g.FillPath(brush, path);
             Outline(g, path, Color.FromArgb(60 + value * 180 / 255, Glow), 3 * k);
         }
-        Draw.Text(g, value > 0 ? $"{label}  {value * 100 / 255}%" : label, font, Rectangle.Round(r), value > 0 ? Color.White : Ink, Centred);
+        // The bumper covers the lower part.
+        Draw.Text(g, value > 0 ? $"{value * 100 / 255}%" : label, font, Rectangle.Round(print), value > 0 ? Color.White : Ink, Centred);
     }
 
-    private static void Bumper(Graphics g, RectangleF r, string label, bool pressed, float k, Font font)
+    private static void Bumper(Graphics g, GraphicsPath path, RectangleF r, RectangleF print, string label, bool pressed, float k, Font font)
     {
-        using var path = Draw.Rounded(r, r.Height / 2);
         Moulded(g, path, r, pressed, Glow, k);
-        // The shell overlaps the lower edge of the bumper.
-        Draw.Text(g, label, font, Rectangle.Round(new RectangleF(r.X, r.Y, r.Width, r.Height * 0.72f)), pressed ? Glow : Ink, Centred);
+        Draw.Text(g, label, font, Rectangle.Round(print), pressed ? Glow : Ink, Centred);
     }
 
     /// <summary>Recessed well with the thumb where the stick points; its wall lights up on that side, and L3/R3 light the thumb.</summary>
     private static void Stick(Graphics g, PointF c, float k, short x, short y, bool clicked, string label, Font font)
     {
-        float well = 68 * k, thumb = 36 * k, travel = well - thumb * 0.95f;
+        float well = 68 * k, thumb = 43 * k, travel = well - thumb * 0.95f;
         using (var bowl = Circle(c, well))
         {
             using (var fill = Vertical(new RectangleF(c.X - well, c.Y - well, well * 2, well * 2), Color.FromArgb(0x24, 0x0C, 0x58), Color.FromArgb(0x46, 0x1A, 0x9E)))
@@ -188,13 +237,24 @@ internal static class ControllerPainter
     private static void DPad(Graphics g, PointF c, float k, ushort b)
     {
         float w = 40 * k, l = 62 * k;
-        using var cross = new GraphicsPath();
-        cross.AddLines(
+        // Clockwise from the top left corner of the upper arm; the outer corners are rounded, the inner ones a little.
+        PointF[] corners =
         [
-            new(c.X - w / 2, c.Y - l), new(c.X + w / 2, c.Y - l), new(c.X + w / 2, c.Y - w / 2), new(c.X + l, c.Y - w / 2),
-            new(c.X + l, c.Y + w / 2), new(c.X + w / 2, c.Y + w / 2), new(c.X + w / 2, c.Y + l), new(c.X - w / 2, c.Y + l),
-            new(c.X - w / 2, c.Y + w / 2), new(c.X - l, c.Y + w / 2), new(c.X - l, c.Y - w / 2), new(c.X - w / 2, c.Y - w / 2),
-        ]);
+            new(-w / 2, -l), new(w / 2, -l), new(w / 2, -w / 2), new(l, -w / 2), new(l, w / 2), new(w / 2, w / 2),
+            new(w / 2, l), new(-w / 2, l), new(-w / 2, w / 2), new(-l, w / 2), new(-l, -w / 2), new(-w / 2, -w / 2),
+        ];
+        using var cross = new GraphicsPath();
+        for (int i = 0; i < corners.Length; i++)
+        {
+            PointF before = corners[(i + 11) % 12], at = corners[i], after = corners[(i + 1) % 12];
+            float round = (i % 3 == 2 ? 3 : 9) * k;
+            PointF Towards(PointF to, float d)
+            {
+                float length = MathF.Abs(to.X - at.X) + MathF.Abs(to.Y - at.Y); // the sides are straight up or across
+                return new(c.X + at.X + (to.X - at.X) * d / length, c.Y + at.Y + (to.Y - at.Y) * d / length);
+            }
+            cross.AddBezier(Towards(before, round), Towards(before, round * 0.45f), Towards(after, round * 0.45f), Towards(after, round));
+        }
         cross.CloseFigure();
         Outline(g, cross, Socket, 9 * k);
         using (var fill = Vertical(new RectangleF(c.X - l, c.Y - l, l * 2, l * 2), ButtonTop, ButtonBottom))
@@ -206,7 +266,7 @@ internal static class ControllerPainter
                 // From the hub to the tip of the arm that points along (ux, uy).
                 float x1 = ux > 0 ? c.X + w / 2 : ux < 0 ? c.X - l : c.X - w / 2, x2 = ux > 0 ? c.X + l : ux < 0 ? c.X - w / 2 : c.X + w / 2;
                 float y1 = uy > 0 ? c.Y + w / 2 : uy < 0 ? c.Y - l : c.Y - w / 2, y2 = uy > 0 ? c.Y + l : uy < 0 ? c.Y - w / 2 : c.Y + w / 2;
-                using var path = Draw.Rounded(RectangleF.FromLTRB(x1, y1, x2, y2), 5 * k);
+                using var path = Draw.Rounded(RectangleF.FromLTRB(x1, y1, x2, y2), 8 * k);
                 Moulded(g, path, RectangleF.FromLTRB(x1, y1, x2, y2), true, Glow, k * 0.8f);
             }
             float tip = l - 9 * k, half = 8 * k, depth = 11 * k;
