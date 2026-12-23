@@ -139,6 +139,8 @@ fun MasterDetail(
                 current,
                 transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(80)) },
                 label = "detail",
+                // By page, not by content: the delay in ms changes twice a second and must not replay the fade.
+                contentKey = { it?.key },
                 modifier = Modifier.weight(1f).fillMaxHeight(),
             ) { item ->
                 if (item?.detail != null) {
