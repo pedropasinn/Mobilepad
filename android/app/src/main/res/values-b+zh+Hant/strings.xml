@@ -14,8 +14,6 @@
     <string name="usb_subtitle">Mobilepad 伴侶程式並開啟 USB 偵錯 · 延遲最低</string>
     <string name="usb_connect">透過 USB 連線</string>
     <string name="usb_note">插上傳輸線後，伴侶程式會自動建立連線。</string>
-    <string name="bt_subtitle">裝置無需安裝任何軟體：電腦、Mac、Linux、Android、電視或 Switch</string>
-    <string name="bt_generic">電腦 · Android · 電視</string>
     <string name="bt_enable">開啟藍牙</string>
     <string name="bt_visible">設為可見</string>
     <string name="bt_disable">關閉</string>
@@ -168,7 +166,6 @@
     <string name="shake_toggle_note">搖一下即短按一個按鍵。</string>
     <string name="sensitivity">靈敏度</string>
     <string name="bt_perm_needed">沒有藍牙權限就無法使用免伴侶程式模式</string>
-    <string name="confirm_pair">請立即確認「配對」：如果 Shizuku 正在執行，App 會自動完成</string>
     <string name="macro_invalid">巨集設定無效：%1$s</string>
     <string name="connection_lost">連線中斷：%1$s</string>
     <string name="player">玩家 %1$d</string>
@@ -380,4 +377,21 @@
     <string name="home_all_games">所有遊戲</string>
     <string name="home_oled">選單使用純黑</string>
     <string name="home_auto">開啟 App 即自動連線</string>
+    <string name="bt_phone">手機藍牙</string>
+    <string name="bt_saved">已儲存的裝置</string>
+    <string name="bt_paired">已與手機配對</string>
+    <string name="bt_forget">忘記</string>
+    <string name="bt_mode_generic">通用</string>
+    <string name="bt_mode_xbox">Xbox</string>
+    <string name="bt_mode_playstation">PlayStation</string>
+    <string name="bt_mode_switch">Switch</string>
+    <string name="bt_note_generic">適用於 PC、Mac、Android 與電視的手把與鍵盤。</string>
+    <string name="bt_note_xbox">適用於 PC、手機與電視。Xbox 主機不支援藍牙手把：請在 PC 上使用遠端遊玩。</string>
+    <string name="bt_note_playstation">適用於 PC、手機與電視的 DualSense。PlayStation 主機只接受 Sony 手把：請在 PC 上使用遙控遊玩。</string>
+    <string name="bt_note_switch">手機將變為 Pro 手把。</string>
+    <string name="bt_switch_blocked">此 Android 版本不允許手機宣告自己是手把，系統 12 以上的 Switch 會拒絕連線。使用 Atmosphère 時請改用 Wi‑Fi。</string>
+    <string name="bt_pair_new">配對裝置</string>
+    <string name="bt_ready_as">已就緒。在另一台裝置上開啟藍牙並新增「%1$s」。</string>
+    <string name="confirm_pair">請立即點按「配對」：Switch 只等待幾秒</string>
+    <string name="setup_route_switch_old">藍牙, 僅限系統 12 之前的版本</string>
 </resources>

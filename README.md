@@ -59,7 +59,7 @@ its window. Em português: [docs/COMO-CONFIGURAR.md](docs/COMO-CONFIGURAR.md).
   |---|---|---|
   | USB | Companion on the PC + `adb reverse` over the cable (set up by the companion) | Xbox 360 controller |
   | Wi‑Fi | Companion (Windows/Linux) or the Switch sysmodule (Atmosphère) | Xbox 360 controller / Pro Controller |
-  | Bluetooth HID | *PC · Android · TV*: generic gamepad + keyboard, no software on the host; *Switch*: Pro Controller (needs Shizuku) | Gamepad / Pro Controller |
+  | Bluetooth HID | *PC · Android · TV*: generic gamepad + keyboard, Xbox controller or DualSense, no software on the host; *Switch*: Pro Controller (Android 13 or older with Shizuku) | The chosen controller |
 
   | Host | USB / Wi‑Fi | Bluetooth |
   |---|---|---|
@@ -208,11 +208,17 @@ While Bluetooth mode is on the app shows a "Bluetooth gamepad on" notification: 
 drops Bluetooth gamepads of apps that go to the background. If the phone was paired before with
 another gamepad app, remove it from the PC and pair again: hosts cache the HID descriptor at pairing.
 
-### Switch over Bluetooth needs Shizuku
+### Switch over Bluetooth
 
-Install and start [Shizuku](https://shizuku.rikka.app/) (wireless debugging or ADB), then tap
-*Grant* in *Settings → Shizuku*: the shell confirms the pairing before the Switch gives up and gives
-the phone the gamepad class of device.
+A Switch with system 12 or later only takes devices whose Bluetooth class says "gamepad". Up to
+Android 13 the app changes it through [Shizuku](https://shizuku.rikka.app/) (start it, then tap
+*Grant* in *Settings → Shizuku*). Android 14 removed that call: there, use the Wi‑Fi sysmodule.
+
+### Xbox and PlayStation controllers
+
+Over Bluetooth LE the phone can be an Xbox Wireless Controller or a DualSense for a PC, phone or TV.
+The consoles themselves do not take it: the Xbox has no Bluetooth for controllers, and the PlayStation
+asks for a proof only Sony's controllers can give. Play them through Remote Play on a PC.
 
 ## Mobilepad Lab
 

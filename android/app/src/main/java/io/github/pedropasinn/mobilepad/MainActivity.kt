@@ -50,7 +50,10 @@ import kotlinx.coroutines.withContext
 import io.github.pedropasinn.mobilepad.bt.BluetoothGamepad
 import io.github.pedropasinn.mobilepad.bt.BluetoothKeepAliveService
 import io.github.pedropasinn.mobilepad.bt.GenericGamepadProfile
+import io.github.pedropasinn.mobilepad.bt.DualSenseProfile
+import io.github.pedropasinn.mobilepad.bt.SavedHost
 import io.github.pedropasinn.mobilepad.bt.SwitchProProfile
+import io.github.pedropasinn.mobilepad.bt.XboxProfile
 import io.github.pedropasinn.mobilepad.input.GamepadInput
 import io.github.pedropasinn.mobilepad.input.LatencyTest
 import io.github.pedropasinn.mobilepad.lab.LabAppInfo
@@ -125,6 +128,7 @@ class MainActivity : ComponentActivity() {
     private var playTargets by mutableStateOf(emptyList<io.github.pedropasinn.mobilepad.net.PlayTarget>())
     /** The next Bluetooth failure answers a tap: at start-up it is not worth a message. */
     private var bluetoothAsked = false
+    private var phoneBluetoothOn by mutableStateOf(false)
     /** The setup guide over the home screen, and where it starts; null: closed. */
     private var guide by mutableStateOf<io.github.pedropasinn.mobilepad.ui.GuideStart?>(null)
     /** Entry of the Connect page the guide asked to unfold. */
@@ -162,7 +166,7 @@ class MainActivity : ComponentActivity() {
     private val bluetoothPermissions =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
             // Notifications are optional: only the Bluetooth permissions are required.
-            if (hasBluetoothPermission()) enableBluetooth()
+            if (hasBluetoothPermission()) startBluetooth()
             else toast(str(R.string.bt_perm_needed))
         }
 
@@ -172,6 +176,14 @@ class MainActivity : ComponentActivity() {
      */
     private val pairingReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action == BluetoothAdapter.ACTION_STATE_CHANGED) {
+                val now = intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, 0)
+                phoneBluetoothOn = now == BluetoothAdapter.STATE_ON
+                // Turned on, here or outside the app: the page kept saying it was off.
+                if (phoneBluetoothOn && prefs.bluetoothEnabled && hasBluetoothPermission()) bluetooth.start()
+                if (now == BluetoothAdapter.STATE_TURNING_OFF) bluetooth.stop()
+                return
+            }
             // Any pairing change: the list of hosts on the Bluetooth page is read again.
             if (intent.action == BluetoothDevice.ACTION_BOND_STATE_CHANGED) btNameTick++
             if (bluetoothProfileId != SwitchProProfile.ID) return
@@ -180,7 +192,13 @@ class MainActivity : ComponentActivity() {
             val bondState = intent.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE, -1)
             val starting = intent.action == BluetoothDevice.ACTION_PAIRING_REQUEST || bondState == BluetoothDevice.BOND_BONDING
             val name = runCatching { device.name }.getOrNull().orEmpty()
-            if (!(name.contains("Switch", true) || name.contains("Nintendo", true))) return
+            // The console calls before Android knows its name.
+            if (name.isNotEmpty() && !(name.contains("Switch", true) || name.contains("Nintendo", true))) return
+            if (intent.action == ACTION_ENCRYPTION_CHANGE) {
+                // Pairing accepted: Android says "bonded" only seconds later, after the console gave up.
+                if (intent.getBooleanExtra(EXTRA_ENCRYPTION_ENABLED, false)) openSwitchChannels(device)
+                return
+            }
             if (bondState == BluetoothDevice.BOND_BONDED) {
                 // A real controller opens the HID channels itself right after pairing;
                 // the console closes the link if nothing arrives.
@@ -190,7 +208,7 @@ class MainActivity : ComponentActivity() {
             }
             if (!starting) return
             if (shizukuState != ShizukuScreen.Availability.READY) {
-                toast(str(R.string.confirm_pair))
+                if (intent.action == BluetoothDevice.ACTION_PAIRING_REQUEST) toast(str(R.string.confirm_pair))
                 return
             }
             lifecycleScope.launch {
@@ -200,12 +218,7 @@ class MainActivity : ComponentActivity() {
                         // Android announces BOND_BONDED seconds later, after its own service
                         // discovery; the console drops the link long before. Open the HID
                         // channels right away, as a real controller would.
-                        repeat(5) { attempt ->
-                            delay(if (attempt == 0) 60L else 250L)
-                            if (bluetooth.state.value is BluetoothGamepad.State.Connected) return@launch
-                            android.util.Log.i("MainActivity", "confirmed ${device.address}, connecting HID (#$attempt)")
-                            bluetooth.connect(device)
-                        }
+                        openSwitchChannels(device)
                         return@launch
                     }
                     delay(150)
@@ -213,6 +226,31 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    private var switchChannels: Job? = null
+
+    /** Opens the controller channels at once, as a real Pro Controller does after pairing. */
+    private fun openSwitchChannels(device: BluetoothDevice) {
+        if (switchChannels?.isActive == true) return
+        switchChannels = lifecycleScope.launch {
+            repeat(5) { attempt ->
+                delay(if (attempt == 0) 60L else 250L)
+                if (bluetooth.state.value is BluetoothGamepad.State.Connected) return@launch
+                android.util.Log.i("MainActivity", "paired ${device.address}, connecting HID (#$attempt)")
+                bluetooth.connect(device)
+            }
+        }
+    }
+
+    /** Android's own question "turn Bluetooth on?": an app cannot do it without asking. */
+    private val turnOnBluetooth =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode == RESULT_OK) enableBluetooth()
+            else if (!bluetooth.isPhoneOn) { prefs.bluetoothEnabled = false; toast(str(R.string.bt_off)) }
+        }
+
+    private val turnOffBluetooth =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { }
 
     private val discoverable =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { }
@@ -225,6 +263,7 @@ class MainActivity : ComponentActivity() {
         shizuku = ShizukuScreen(this)
         bluetooth = (application as MobilepadApp).bluetooth
         useBluetoothProfile(prefs.bluetoothProfile)
+        phoneBluetoothOn = bluetooth.isPhoneOn
         macros = MacroEngine(lifecycleScope)
         macros.openedByTouch = { input.touchHeld() }
         applyMacros(
@@ -235,7 +274,7 @@ class MainActivity : ComponentActivity() {
             save = false,
         )
 
-        motion = MotionController(this, input, MotionSettings.parse(prefs.motionJson), { prefs.motionJson = it.toJson() }, switchAddress())
+        motion = MotionController(this, input, MotionSettings.parse(prefs.motionJson), { prefs.motionJson = it.toJson() }, controllerAddress())
         // Gyro passthrough: type 17 to the Switch sysmodule, IMU fields of the Bluetooth Pro Controller.
         motion.onSample = { sample ->
             sample?.let {
@@ -361,6 +400,8 @@ class MainActivity : ComponentActivity() {
             IntentFilter().apply {
                 addAction(BluetoothDevice.ACTION_BOND_STATE_CHANGED)
                 addAction(BluetoothDevice.ACTION_PAIRING_REQUEST)
+                addAction(BluetoothAdapter.ACTION_STATE_CHANGED)
+                addAction(ACTION_ENCRYPTION_CHANGE)
             },
             ContextCompat.RECEIVER_EXPORTED,
         )
@@ -440,6 +481,7 @@ class MainActivity : ComponentActivity() {
         run {
             val status by connection.status.collectAsState()
             val btState by bluetooth.state.collectAsState()
+            val btSaved by bluetooth.saved.collectAsState()
             val statusText = (btState as? BluetoothGamepad.State.Connected)?.takeIf { status !is ConnectionStatus.Connected }?.let {
                 if (bluetoothProfileId == SwitchProProfile.ID) {
                     "Switch: ${it.name}" + if (switchPlayer > 0) " · " + str(R.string.player, switchPlayer) else ""
@@ -464,9 +506,12 @@ class MainActivity : ComponentActivity() {
             }
             val onSwitch = (bluetoothProfileId == SwitchProProfile.ID && btState is BluetoothGamepad.State.Connected) ||
                 (status as? ConnectionStatus.Connected)?.pcOs?.startsWith("Switch") == true
+            val onPlayStation = bluetoothProfileId == DualSenseProfile.ID && btState is BluetoothGamepad.State.Connected
             val resolvedNames = when (buttonNames) {
                 io.github.pedropasinn.mobilepad.ui.ButtonNames.AUTO ->
-                    if (onSwitch) io.github.pedropasinn.mobilepad.ui.ButtonNames.NINTENDO else io.github.pedropasinn.mobilepad.ui.ButtonNames.XBOX
+                    if (onSwitch) io.github.pedropasinn.mobilepad.ui.ButtonNames.NINTENDO
+                    else if (onPlayStation) io.github.pedropasinn.mobilepad.ui.ButtonNames.PLAYSTATION
+                    else io.github.pedropasinn.mobilepad.ui.ButtonNames.XBOX
                 else -> buttonNames
             }
             androidx.compose.runtime.SideEffect { io.github.pedropasinn.mobilepad.ui.ActiveButtonNames.value = resolvedNames }
@@ -548,7 +593,7 @@ class MainActivity : ComponentActivity() {
                         else motion.recenter()
                     },
                     motionSensor = motionSettings.gyro,
-                    motionReachesTarget = onSwitch,
+                    motionReachesTarget = onSwitch || onPlayStation,
                     onMotionSensor = if (motion.hasGyro) ({
                         motion.update { it.copy(gyro = !it.gyro) }
                         if (motion.settings.value.gyro && !prefs.motionHintShown) {
@@ -588,11 +633,11 @@ class MainActivity : ComponentActivity() {
                 io.github.pedropasinn.mobilepad.ui.SetupGuideScreen(
                     start = guide ?: io.github.pedropasinn.mobilepad.ui.GuideStart.HOSTS,
                     connection = io.github.pedropasinn.mobilepad.ui.GuideConnection(
-                        targets = playTargets, trying = trying, error = playError, connected = statusKind == StatusKind.CONNECTED,
+                        targets = playTargets.filterNot { it is io.github.pedropasinn.mobilepad.net.PlayTarget.Bluetooth }, trying = trying, error = playError, connected = statusKind == StatusKind.CONNECTED,
                         onConnect = { stayHome = false; play(listOf(it)) }, onScan = ::scan,
                         onPlay = { closeGuide(); openPad() },
                     ),
-                    bluetooth = bluetoothPanel(btState),
+                    bluetooth = bluetoothPanel(btState, btSaved),
                     style = padStyle, layout = layoutLand,
                     onDone = { link ->
                         prefs.onboardingDone = true
@@ -628,7 +673,7 @@ class MainActivity : ComponentActivity() {
                     onFound = ::connectHost,
                     onUsb = { connect(ConnectTarget.usb()) },
                     onConnect = ::connectTo,
-                    bluetooth = bluetoothPanel(btState),
+                    bluetooth = bluetoothPanel(btState, btSaved),
                     controller = io.github.pedropasinn.mobilepad.ui.ControllerPanel(
                         builtIn = skin,
                         onBuiltIn = { skin = it; prefs.skin = it },
@@ -808,7 +853,7 @@ class MainActivity : ComponentActivity() {
         if (save) prefs.macroJson = config.toJson()
     }
 
-    private fun bluetoothPanel(state: BluetoothGamepad.State): BluetoothPanel {
+    private fun bluetoothPanel(state: BluetoothGamepad.State, saved: List<SavedHost>): BluetoothPanel {
         @Suppress("UNUSED_VARIABLE") val tick = btNameTick
         val active = state !is BluetoothGamepad.State.Off &&
             state !is BluetoothGamepad.State.Unsupported && state !is BluetoothGamepad.State.Failed
@@ -816,17 +861,17 @@ class MainActivity : ComponentActivity() {
             BluetoothGamepad.State.Off -> ""
             BluetoothGamepad.State.Unsupported -> str(R.string.bt_unsupported)
             BluetoothGamepad.State.Registering -> str(R.string.bt_registering)
-            BluetoothGamepad.State.Ready -> if (bluetoothProfileId == SwitchProProfile.ID) {
-                str(R.string.bt_switch_hint)
-            } else {
-                str(R.string.bt_ready)
+            BluetoothGamepad.State.Ready -> when (bluetoothProfileId) {
+                SwitchProProfile.ID -> str(R.string.bt_switch_hint)
+                XboxProfile.ID, DualSenseProfile.ID -> str(R.string.bt_ready_as, bluetooth.profile.deviceName.orEmpty())
+                else -> str(R.string.bt_ready)
             }
             is BluetoothGamepad.State.Connecting -> str(R.string.connecting_to, state.name)
             is BluetoothGamepad.State.Connected -> str(R.string.connected_to, state.name)
             is BluetoothGamepad.State.Failed -> str(R.string.error, state.reason)
         }
-        val hosts = if (active && hasBluetoothPermission()) {
-            runCatching { bluetooth.pairedHosts().map { it.address to (it.name ?: it.address) } }.getOrDefault(emptyList())
+        val hosts = if (active && hasBluetoothPermission() && bluetooth.profile.ble == null) {
+            runCatching { bluetooth.pairedHosts().filterNot { h -> saved.any { it.address == h.address && it.profile == bluetoothProfileId } }.map { it.address to (it.name ?: it.address) } }.getOrDefault(emptyList())
         } else {
             emptyList()
         }
@@ -846,10 +891,13 @@ class MainActivity : ComponentActivity() {
             btName = bluetooth.customName,
             phoneName = bluetooth.phoneName() ?: "",
             onBtName = { bluetooth.customName = it; btNameTick++ },
-            onProfile = { id ->
-                prefs.bluetoothProfile = id
-                useBluetoothProfile(id)
-            },
+            onProfile = ::selectBluetoothProfile,
+            phoneOn = phoneBluetoothOn,
+            onPhone = ::switchPhoneBluetooth,
+            saved = saved,
+            onSaved = ::connectSaved,
+            onForget = bluetooth::forget,
+            switchAccepts = CAN_CHANGE_CLASS,
             onConnect = { address ->
                 bluetooth.pairedHosts().firstOrNull { it.address == address }?.let(bluetooth::connect)
             },
@@ -862,7 +910,8 @@ class MainActivity : ComponentActivity() {
     private fun startBluetooth() {
         bluetoothAsked = true
         if (hasBluetoothPermission()) {
-            enableBluetooth()
+            if (bluetooth.isPhoneOn) enableBluetooth()
+            else turnOnBluetooth.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
         } else {
             val permissions = mutableListOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_ADVERTISE)
             if (Build.VERSION.SDK_INT >= 33) permissions += Manifest.permission.POST_NOTIFICATIONS
@@ -880,12 +929,17 @@ class MainActivity : ComponentActivity() {
         switchPlayer = 0
         bluetoothProfileId = id
         if (id != SwitchProProfile.ID) {
-            bluetooth.profile = GenericGamepadProfile()
+            if (bluetooth.profile.id != id) bluetooth.profile = when (id) {
+                XboxProfile.ID -> XboxProfile()
+                DualSenseProfile.ID -> DualSenseProfile(controllerAddress())
+                else -> GenericGamepadProfile()
+            }
+            bluetooth.profile.onFeedback = { f -> runOnUiThread { onFeedback(f) } }
             restoreDeviceClass()
             return
         }
         applyGamepadDeviceClass()
-        val current = bluetooth.profile as? SwitchProProfile ?: SwitchProProfile(switchAddress())
+        val current = bluetooth.profile as? SwitchProProfile ?: SwitchProProfile(controllerAddress())
         bluetooth.profile = current
         switchJobs = listOf(
             lifecycleScope.launch { current.player.collect { switchPlayer = it } },
@@ -900,6 +954,7 @@ class MainActivity : ComponentActivity() {
      * the phone advertises class 0x002508 through Shizuku, and gets its own back afterwards.
      */
     private fun applyGamepadDeviceClass() {
+        if (!CAN_CHANGE_CLASS) return
         if (shizuku.availability() != ShizukuScreen.Availability.READY) {
             toast(str(R.string.switch_needs_shizuku))
             return
@@ -920,8 +975,8 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** Stable controller address for the Switch: Nintendo prefix + bytes of the device id. */
-    private fun switchAddress(): ByteArray {
+    /** Stable controller address to tell the host: Nintendo prefix + bytes of the device id. */
+    private fun controllerAddress(): ByteArray {
         val id = prefs.deviceId
         return byteArrayOf(
             0x98.toByte(), 0xB6.toByte(), 0xE9.toByte(),
@@ -933,6 +988,27 @@ class MainActivity : ComponentActivity() {
         prefs.bluetoothEnabled = true
         BluetoothKeepAliveService.start(this)
         bluetooth.start()
+    }
+
+    /** Plays again on a device used before: turns Bluetooth on and becomes the same controller first. */
+    private fun connectSaved(host: SavedHost) {
+        stayHome = false
+        selectBluetoothProfile(host.profile)
+        bluetooth.connectTo(host)
+        startBluetooth()
+    }
+
+    private fun selectBluetoothProfile(id: String) {
+        prefs.bluetoothProfile = id
+        useBluetoothProfile(id)
+    }
+
+    private fun switchPhoneBluetooth(on: Boolean) {
+        if (on) { startBluetooth(); return }
+        disableBluetooth()
+        // Not every phone lets an app ask this: then the system's page does it.
+        runCatching { turnOffBluetooth.launch(Intent(ACTION_REQUEST_DISABLE)) }
+            .onFailure { runCatching { startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)) } }
     }
 
     private fun disableBluetooth() {
@@ -1002,7 +1078,12 @@ class MainActivity : ComponentActivity() {
                         val now = io.github.pedropasinn.mobilepad.net.KnownHosts.locate(t.host, foundHosts)
                         if (now == null) { playError = str(R.string.known_host_missing, t.name); continue }
                         connect(now.target())
-                    } else connect(t.target())
+                    } else if (t is io.github.pedropasinn.mobilepad.net.PlayTarget.Bluetooth) {
+                        connectSaved(t.host)
+                        if (kotlinx.coroutines.withTimeoutOrNull(BLUETOOTH_WAIT_MS) { bluetooth.state.first { it is BluetoothGamepad.State.Connected } } != null) return@launch
+                        playError = str(R.string.known_host_missing, t.name)
+                        continue
+                    } else connect(t.target() ?: continue)
                     if (connection.status.first { it is ConnectionStatus.Connected || it is ConnectionStatus.Failed } is ConnectionStatus.Connected) return@launch
                     // By name, not by address: that is how the page lists it.
                     if (t is io.github.pedropasinn.mobilepad.net.PlayTarget.Network && t.name != io.github.pedropasinn.mobilepad.net.KnownHosts.UNNAMED)
@@ -1026,9 +1107,9 @@ class MainActivity : ComponentActivity() {
                     val cable = withContext(Dispatchers.IO) { io.github.pedropasinn.mobilepad.net.CableLink.ready() }
                     if (cable != playTargets.any { it is io.github.pedropasinn.mobilepad.net.PlayTarget.Cable }) android.util.Log.i("MainActivity", "cable ready: $cable")
                     val seen = io.github.pedropasinn.mobilepad.net.Discovery.presence(knownHosts)
-                    playTargets = io.github.pedropasinn.mobilepad.net.PlayTarget.rank(cable, prefs.cableName, knownHosts, seen)
+                    playTargets = io.github.pedropasinn.mobilepad.net.PlayTarget.rank(cable, prefs.cableName, knownHosts, seen, bluetooth.saved.value.firstOrNull())
                     if (auto && guide == null && trying == null) {
-                        val ready = playTargets.filter { it.ready }
+                        val ready = playTargets.filter { it.ready && it !is io.github.pedropasinn.mobilepad.net.PlayTarget.Bluetooth }
                         if (ready.isNotEmpty()) play(ready)
                     }
                     auto = false
@@ -1180,6 +1261,8 @@ class MainActivity : ComponentActivity() {
             else -> (connection.status.value as? ConnectionStatus.Connected)?.let { if (it.target == "USB") "usb" else "wifi" } ?: "none"
         }
 
+        override fun silence(silent: Boolean) { connection.labSilent = silent }
+
         override fun dropLink(link: String) {
             if (link == "bt") {
                 btHost = bluetooth.connectedHost
@@ -1261,6 +1344,24 @@ class MainActivity : ComponentActivity() {
     private fun applyTestExtras() {
         intent.getStringExtra("target")?.let(::connectTo)
         if (intent.getBooleanExtra("usb", false) && connection.status.value !is ConnectionStatus.Connected) connect(ConnectTarget.usb())
+        // Bluetooth to a paired computer, by name, with no companion in the way (Lab over Bluetooth).
+        intent.getStringExtra("bt")?.let { name ->
+            intent.removeExtra("bt")
+            connection.disconnect()
+            enableBluetooth()
+            lifecycleScope.launch {
+                repeat(15) {
+                    when (val now = bluetooth.state.value) {
+                        is BluetoothGamepad.State.Connected -> if (now.name == name) return@launch else bluetooth.disconnectHost()
+                        BluetoothGamepad.State.Ready -> bluetooth.pairedHosts().firstOrNull { it.name == name }?.let(bluetooth::connect)
+                        else -> Unit
+                    }
+                    delay(2_000)
+                }
+            }
+        }
+        // The controller to be over Bluetooth (tests): "generic", "xbox", "playstation" or "switch".
+        intent.getStringExtra("btMode")?.let { selectBluetoothProfile(it); startBluetooth() }
         intent.getStringExtra("preset")?.let { presetRequests.trySend(it) }
         intent.getStringExtra("macrosFile")?.let { path ->
             runCatching { applyMacros(MacroConfig.parse(java.io.File(path).readText()), save = false) }
@@ -1306,6 +1407,13 @@ class MainActivity : ComponentActivity() {
     private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
 
     companion object {
+        /** Android 14 took away the call that makes the phone say it is a gamepad, which the Switch asks for. */
+        private val CAN_CHANGE_CLASS = Build.VERSION.SDK_INT < 34
+        private const val BLUETOOTH_WAIT_MS = 25_000L
+        // Constants of newer Android versions, or left out of the public list.
+        private const val ACTION_REQUEST_DISABLE = "android.bluetooth.adapter.action.REQUEST_DISABLE"
+        private const val ACTION_ENCRYPTION_CHANGE = "android.bluetooth.device.action.ENCRYPTION_CHANGE"
+        private const val EXTRA_ENCRYPTION_ENABLED = "android.bluetooth.device.extra.ENCRYPTION_ENABLED"
         private const val PRESENCE_MS = 3_000L
         private const val RUMBLE_MAX_MS = 10_000L
         private const val GAMEPAD_DEVICE_CLASS = 0x002508 // peripheral, gamepad

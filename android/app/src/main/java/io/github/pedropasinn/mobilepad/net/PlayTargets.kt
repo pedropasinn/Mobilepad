@@ -10,7 +10,8 @@ sealed interface PlayTarget {
     val name: String
     /** It answered (or the cable is set up) a moment ago: connecting should work. */
     val ready: Boolean
-    fun target(): ConnectTarget
+    /** Where to open the connection; null when it is not one of ours (Bluetooth). */
+    fun target(): ConnectTarget?
 
     data class Cable(override val name: String) : PlayTarget {
         override val ready get() = true
@@ -22,17 +23,24 @@ sealed interface PlayTarget {
         override fun target() = host.target()
     }
 
+    /** A device this phone was a Bluetooth controller for: no companion there. */
+    data class Bluetooth(val host: io.github.pedropasinn.mobilepad.bt.SavedHost) : PlayTarget {
+        override val name get() = host.name
+        override val ready get() = true
+        override fun target() = null
+    }
+
     companion object {
         /**
          * What to offer, best first: the cable when the PC has set it up (lowest latency), then the
          * computers that answer on the network, those used before first, then the ones used before
-         * that are silent now. A computer that changed address is followed by its name.
+         * that are silent now; between them, the last Bluetooth device. A computer that changed address is followed by its name.
          */
-        fun rank(cable: Boolean, cableName: String, known: List<FoundHost>, seen: List<FoundHost>): List<PlayTarget> {
+        fun rank(cable: Boolean, cableName: String, known: List<FoundHost>, seen: List<FoundHost>, bluetooth: io.github.pedropasinn.mobilepad.bt.SavedHost? = null): List<PlayTarget> {
             val used = known.map { k -> KnownHosts.locate(k, seen)?.let { Network(if (it.name == KnownHosts.UNNAMED) it.copy(name = k.name) else it, true) } ?: Network(k, false) }
             val new = KnownHosts.merge(used.map { it.host }, seen).drop(used.size).map { Network(it, true) }
             return (if (cable) listOf(Cable(cableName)) else emptyList()) +
-                used.filter { it.ready } + new + used.filterNot { it.ready }
+                used.filter { it.ready } + new + listOfNotNull(bluetooth?.let(::Bluetooth)) + used.filterNot { it.ready }
         }
 
         /**

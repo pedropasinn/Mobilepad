@@ -44,27 +44,24 @@ data class GuidePlan(val host: GuideHost, val companion: Boolean, val routes: Li
 private fun bluetooth(@StringRes note: Int) =
     GuideRoute(R.string.setup_route_bt_free, GuideLink.BLUETOOTH, listOf(GuideStep(R.string.setup_bt_pair)), note)
 
-fun guidePlan(host: GuideHost): GuidePlan = when (host) {
+/** [switchAccepts]: this phone can present itself as a gamepad to a Switch ([BluetoothPanel.switchAccepts]); else Wi-Fi comes first. */
+fun guidePlan(host: GuideHost, switchAccepts: Boolean = true): GuidePlan = when (host) {
     GuideHost.WINDOWS, GuideHost.LINUX -> GuidePlan(host, companion = true, listOf(bluetooth(R.string.setup_note_generic)))
     GuideHost.MAC -> GuidePlan(host, companion = false, listOf(bluetooth(R.string.setup_note_mac)))
     GuideHost.ANDROID_TV -> GuidePlan(host, companion = false, listOf(bluetooth(R.string.setup_note_android)))
-    GuideHost.SWITCH -> GuidePlan(
-        host, companion = false,
-        listOf(
-            GuideRoute(
-                R.string.setup_route_switch_bt, GuideLink.BLUETOOTH,
-                listOf(
-                    GuideStep(R.string.setup_switch_shizuku, listOf(R.string.nav_settings_short, R.string.grant)),
-                    GuideStep(R.string.bt_switch_hint),
-                ),
+    GuideHost.SWITCH -> {
+        val wifi = GuideRoute(
+            R.string.setup_route_switch_wifi, GuideLink.WIFI,
+            listOf(
+                GuideStep(R.string.setup_switch_sysmodule, download = true),
+                GuideStep(R.string.setup_switch_wifi, listOf(R.string.search)),
             ),
-            GuideRoute(
-                R.string.setup_route_switch_wifi, GuideLink.WIFI,
-                listOf(
-                    GuideStep(R.string.setup_switch_sysmodule, download = true),
-                    GuideStep(R.string.setup_switch_wifi, listOf(R.string.search)),
-                ),
-            ),
-        ),
-    )
+        )
+        val pair = GuideStep(R.string.bt_switch_hint)
+        val bluetooth = if (switchAccepts) GuideRoute(
+            R.string.setup_route_switch_bt, GuideLink.BLUETOOTH,
+            listOf(GuideStep(R.string.setup_switch_shizuku, listOf(R.string.nav_settings_short, R.string.grant)), pair),
+        ) else GuideRoute(R.string.setup_route_switch_old, GuideLink.BLUETOOTH, listOf(pair), R.string.bt_switch_blocked)
+        GuidePlan(host, companion = false, if (switchAccepts) listOf(bluetooth, wifi) else listOf(wifi, bluetooth))
+    }
 }

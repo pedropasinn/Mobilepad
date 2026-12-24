@@ -27,6 +27,7 @@ import io.github.pedropasinn.mobilepad.motion.MotionSample
 import io.github.pedropasinn.mobilepad.protocol.ControllerState
 import io.github.pedropasinn.mobilepad.protocol.Feedback
 import io.github.pedropasinn.mobilepad.protocol.Message
+import io.github.pedropasinn.mobilepad.protocol.StateQueue
 import io.github.pedropasinn.mobilepad.protocol.Wire
 import java.io.DataInputStream
 import java.io.IOException
@@ -85,7 +86,8 @@ class WifiConnection(private val deviceId: Long) {
         }, "mobilepad-send").apply { isDaemon = true }
     }
     private val sendDispatcher = sendExecutor.asCoroutineDispatcher()
-    private val outgoing = Channel<ControllerState>(Channel.CONFLATED)
+    private val outgoing = StateQueue()
+    private val outgoingReady = Channel<Unit>(Channel.CONFLATED)
     // Every key change must arrive (press and release), so this one is not conflated.
     private val keyboard = Channel<KeyboardState>(Channel.UNLIMITED)
     private val writeLock = Any()
@@ -175,7 +177,14 @@ class WifiConnection(private val deviceId: Long) {
         }
     }
 
+    /**
+     * Lab only (test `drop`): plays dead, as a pulled cable or a Wi-Fi out of range would look from
+     * both ends. Nothing leaves, nothing that arrives is read, and no goodbye is sent.
+     */
+    @Volatile var labSilent = false
+
     private suspend fun runSession(host: String, target: ConnectTarget, label: String) {
+        if (labSilent) throw java.net.NoRouteToHostException("lab drop")
         val id = sessionCounter.incrementAndGet()
         sessionId = id
         statesSent.set(0)
@@ -217,7 +226,10 @@ class WifiConnection(private val deviceId: Long) {
         val pcName = if (companion) "$pcOs, Mobilepad" else pcOs
 
         this.companion = companion
-        fun writeTcp(packet: ByteArray) = synchronized(writeLock) { output.write(packet); output.flush() }
+        fun writeTcp(packet: ByteArray) {
+            if (labSilent) return
+            synchronized(writeLock) { output.write(packet); output.flush() }
+        }
         tcpWriter = if (companion) ::writeTcp else null
 
         // Readers and the keyboard writer belong to this session only: a keyboard loop left over from
@@ -259,14 +271,23 @@ class WifiConnection(private val deviceId: Long) {
         }
     }
 
+    /** The next state to send, or null when nothing changed for [KEEPALIVE_MS]. */
+    private suspend fun nextState(): ControllerState? {
+        while (true) {
+            outgoing.poll()?.let { return it }
+            // A signal may be left over from a state already taken: then it goes back to waiting.
+            withTimeoutOrNull(KEEPALIVE_MS) { outgoingReady.receive() } ?: return outgoing.poll()
+        }
+    }
+
     /**
      * Sends every new state immediately and repeats the last one as a keep-alive. The first packet
      * is the current state: after a reconnection a held button or latched accelerator is pressed
      * again at once (before, the loop started from neutral and waited for the next change).
      */
     private suspend fun sendLoop(send: (ByteArray) -> Unit) {
-        outgoing.tryReceive() // already covered by [latest]
         var last = latest
+        outgoing.restart(last)
         val id = sessionId
         var reportAt = System.nanoTime()
         var first = true
@@ -275,8 +296,9 @@ class WifiConnection(private val deviceId: Long) {
                 reportAt = System.nanoTime()
                 Log.i(TAG, "connessione $id: stati ${statesSent.get()}, movimento ${motionSent.get()}")
             }
-            if (!first) last = withTimeoutOrNull(KEEPALIVE_MS) { outgoing.receive() } ?: last
+            if (!first) last = nextState() ?: last
             first = false
+            if (labSilent) continue
             val packet = Wire.frame(Wire.TYPE_STATE, nextSequence(), last.encode())
             try {
                 send(packet)
@@ -337,6 +359,7 @@ class WifiConnection(private val deviceId: Long) {
     }
 
     private fun handleIncoming(message: Message) {
+        if (labSilent) return
         val feedback = Feedback.from(message)
         val now = nowMs()
         if (message.type == Wire.TYPE_HEARTBEAT && message.payload.size >= 7) {
@@ -378,7 +401,8 @@ class WifiConnection(private val deviceId: Long) {
 
     fun send(state: ControllerState) {
         latest = state
-        outgoing.trySend(state)
+        outgoing.offer(state)
+        outgoingReady.trySend(Unit)
     }
 
     /**
@@ -387,7 +411,7 @@ class WifiConnection(private val deviceId: Long) {
      */
     fun sendMotion(sample: MotionSample) {
         val socket = udp ?: return
-        if (!companion || _status.value !is ConnectionStatus.Connected) return
+        if (labSilent || !companion || _status.value !is ConnectionStatus.Connected) return
         val packet = Wire.frame(Wire.TYPE_MOTION, nextSequence(), sample.encode())
         try {
             socket.send(DatagramPacket(packet, packet.size))

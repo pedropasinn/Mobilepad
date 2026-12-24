@@ -85,4 +85,21 @@ class ReconnectTest {
         }
         second.socket.close()
     }
+
+    /** Lab test `drop`: silent means no state at all, not even the keep-alive; then it goes on. */
+    @Test(timeout = 30_000)
+    fun aSilentLinkSendsNothing_thenGoesOn() {
+        connection.connect(ConnectTarget(listOf("127.0.0.1"), server.localPort, mobilepad = true, usb = true))
+        val pc = accept()
+        pc.firstOf(Wire.TYPE_STATE)
+        connection.labSilent = true
+        Thread.sleep(300) // what was already on its way
+        while (pc.input.available() > 0) pc.read()
+        connection.send(ControllerState(buttons = 0x2000))
+        Thread.sleep(600)
+        assertEquals(0, pc.input.available())
+        connection.labSilent = false
+        while (buttons(pc.firstOf(Wire.TYPE_STATE)) != 0x2000) Unit
+        pc.socket.close()
+    }
 }

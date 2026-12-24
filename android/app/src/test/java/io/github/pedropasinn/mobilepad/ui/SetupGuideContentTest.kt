@@ -47,6 +47,14 @@ class SetupGuideContentTest {
     }
 
     @Test
+    fun whenThePhoneCannotSayItIsAGamepadTheSwitchGoesByWifiFirst() {
+        val (wifi, bluetooth) = guidePlan(GuideHost.SWITCH, switchAccepts = false).routes
+        assertEquals(GuideLink.WIFI, wifi.link)
+        assertEquals(R.string.bt_switch_blocked, bluetooth.note)
+        assertEquals(listOf(R.string.bt_switch_hint), bluetooth.steps.map { it.text })
+    }
+
+    @Test
     fun linksPointAtTheEntriesOfTheConnectPage() {
         assertEquals(listOf("usb", "wifi", "bt"), GuideLink.entries.map { it.card })
         assertTrue(RELEASES_URL.endsWith(RELEASES_SHOWN))

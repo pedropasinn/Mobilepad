@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Bluetooth: o celular pode ser também um controle de Xbox ou um DualSense (Bluetooth LE), além do universal e do Pro Controller. Vale para PC, celular e TV; os consoles Xbox e PlayStation não aceitam o celular direto.
+- Bluetooth: o app liga e desliga o Bluetooth do celular, com a confirmação do Android, e guarda os aparelhos usados com o tipo de controle de cada um: um toque reconecta, também pela página Jogar.
+- Switch por Bluetooth: os canais abrem assim que o pareamento é aceito, sem depender do Shizuku. No Android 14 ou mais novo o app avisa que o Switch com sistema 12 em diante recusa o celular e indica o Wi‑Fi (Atmosphère).
+- Um toque muito curto não se perde mais quando o rádio ou o cabo está ocupado.
+- Lab: relógio mais preciso, testes novos (toque curto, aperto depois de parado, queda sem aviso), veredito por conexão e bateria com um botão (`--battery usb|wifi|bt` no Linux).
+
 - App: a primeira página é "Jogar": acha sozinha o cabo e os computadores do Wi‑Fi e conecta com um toque. O menu do controle ganhou Início (sem desconectar), troca de layout e o atraso em ms.
 - Controle redesenhado, com o mesmo visual: botões com relevo e encaixe, letras legíveis em todas as skins, e um anel fino de luz em volta do que está apertado.
 - Menu do controle refeito como tela de pausa: Continuar em destaque e páginas próprias para jogos, layouts e macros.

@@ -14,8 +14,6 @@
     <string name="usb_subtitle">Companion do Mobilepad e depuração USB ativados · menor latência</string>
     <string name="usb_connect">Conectar via USB</string>
     <string name="usb_note">O companion configura a conexão sozinho assim que você conecta o cabo.</string>
-    <string name="bt_subtitle">Nenhum software no dispositivo: PC, Mac, Linux, Android, TV ou Switch</string>
-    <string name="bt_generic">PC · Android · TV</string>
     <string name="bt_enable">Ativar Bluetooth</string>
     <string name="bt_visible">Tornar visível</string>
     <string name="bt_disable">Desativar</string>
@@ -168,7 +166,6 @@
     <string name="shake_toggle_note">Uma sacudida aperta um botão por um instante.</string>
     <string name="sensitivity">Sensibilidade</string>
     <string name="bt_perm_needed">Sem a permissão de Bluetooth o modo sem companion não fica disponível</string>
-    <string name="confirm_pair">Confirme \"Parear\" logo: com o Shizuku em execução o app faria isso sozinho</string>
     <string name="macro_invalid">Configuração de macros inválida: %1$s</string>
     <string name="connection_lost">Conexão perdida: %1$s</string>
     <string name="player">jogador %1$d</string>
@@ -380,4 +377,21 @@
     <string name="home_all_games">Todos os jogos</string>
     <string name="home_oled">Menus em preto puro</string>
     <string name="home_auto">Conecta assim que o app abre</string>
+    <string name="bt_phone">Bluetooth do celular</string>
+    <string name="bt_saved">Aparelhos salvos</string>
+    <string name="bt_paired">Já pareados com o celular</string>
+    <string name="bt_forget">Esquecer</string>
+    <string name="bt_mode_generic">Universal</string>
+    <string name="bt_mode_xbox">Xbox</string>
+    <string name="bt_mode_playstation">PlayStation</string>
+    <string name="bt_mode_switch">Switch</string>
+    <string name="bt_note_generic">Controle e teclado para PC, Mac, Android e TV.</string>
+    <string name="bt_note_xbox">Para PC, celular e TV. O console Xbox não tem Bluetooth para controles: jogue nele pelo Uso Remoto, no PC.</string>
+    <string name="bt_note_playstation">DualSense para PC, celular e TV. O console PlayStation só aceita os controles da Sony: jogue nele pelo Uso Remoto, no PC.</string>
+    <string name="bt_note_switch">O celular vira um Pro Controller.</string>
+    <string name="bt_switch_blocked">Este Android não deixa o celular se apresentar como controle, e o Switch com sistema 12 ou mais novo o recusa. Com Atmosphère, use o Wi‑Fi.</string>
+    <string name="bt_pair_new">Parear um aparelho</string>
+    <string name="bt_ready_as">Pronto. No outro aparelho, abra o Bluetooth e adicione “%1$s”.</string>
+    <string name="confirm_pair">Toque em \"Parear\" agora: o Switch espera poucos segundos</string>
+    <string name="setup_route_switch_old">Bluetooth, só com sistema anterior ao 12</string>
 </resources>

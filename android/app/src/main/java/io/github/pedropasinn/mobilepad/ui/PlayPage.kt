@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ErrorOutline
@@ -93,11 +94,16 @@ private fun PlayTarget.knownName(): String? = name.takeIf { it.isNotEmpty() && i
 /** How a target is reached and whether it answers, in words. */
 private fun PlayTarget.how(): String = when (this) {
     is PlayTarget.Cable -> str(R.string.play_by_cable)
+    is PlayTarget.Bluetooth -> "Bluetooth"
     is PlayTarget.Network -> if (ready) str(R.string.play_by_wifi) else str(R.string.play_no_answer)
 }
 
-private val PlayTarget.icon: ImageVector get() = if (this is PlayTarget.Cable) Icons.Rounded.Usb else Icons.Rounded.Wifi
-private val PlayTarget.hue: Hue get() = if (!ready) Hue.SLATE else if (this is PlayTarget.Cable) Hue.ORANGE else Hue.TEAL
+private val PlayTarget.icon: ImageVector get() = when (this) {
+    is PlayTarget.Cable -> Icons.Rounded.Usb
+    is PlayTarget.Bluetooth -> Icons.Rounded.Bluetooth
+    is PlayTarget.Network -> Icons.Rounded.Wifi
+}
+private val PlayTarget.hue: Hue get() = if (!ready) Hue.SLATE else if (this is PlayTarget.Cable) Hue.ORANGE else if (this is PlayTarget.Bluetooth) Hue.BLUE else Hue.TEAL
 
 internal const val GAMES_PAGE = "games"
 

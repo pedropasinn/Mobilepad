@@ -407,10 +407,7 @@ private fun connectItems(
         Button(onClick = onUsb, modifier = Modifier.fillMaxWidth().height(48.dp)) { Text(str(R.string.usb_connect)) }
         Note(str(R.string.usb_note))
     },
-    PaneItem("bt", Icons.Rounded.Bluetooth, Hue.BLUE, "Bluetooth") {
-        if (bluetooth.status.isNotEmpty()) Text(bluetooth.status, color = Ink, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Bold, fontFamily = Rounded)
-        BluetoothDetail(bluetooth)
-    },
+    PaneItem("bt", Icons.Rounded.Bluetooth, Hue.BLUE, "Bluetooth", fit = PaneFit.GALLERY) { BluetoothPage(wide, bluetooth) },
     PaneItem("guide", Icons.AutoMirrored.Rounded.HelpOutline, Hue.GOLD, str(R.string.home_help), onOpen = onGuide),
     PaneItem(GAMES_PAGE, Icons.Rounded.SportsEsports, Hue.VIOLET, str(R.string.pause_games), fit = PaneFit.FULL) { Games(play.games, if (wide) 3 else 1, play.onGame) },
 )
@@ -462,51 +459,6 @@ private fun WifiDetail(
         ) { Text(str(R.string.nav_connect)) }
     }
     Note(str(R.string.wifi_subtitle))
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun BluetoothDetail(bluetooth: BluetoothPanel) {
-    Segmented(
-        listOf(GenericGamepadProfile.ID to str(R.string.bt_generic), SwitchProProfile.ID to "Nintendo Switch"),
-        bluetooth.profileId, bluetooth.onProfile, Modifier.fillMaxWidth(),
-    )
-    if (!bluetooth.active) {
-        Button(onClick = bluetooth.onStart, modifier = Modifier.fillMaxWidth().height(46.dp)) { Text(str(R.string.bt_enable)) }
-    } else {
-        bluetooth.pairedHosts.forEach { (address, name) ->
-            ListRow(onClick = { bluetooth.onConnect(address) }) {
-                IconTile(Icons.Rounded.Computer, Hue.BLUE, 34.dp)
-                Text(name, color = Ink, fontWeight = FontWeight.ExtraBold, fontFamily = Rounded, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Chevron()
-            }
-        }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = bluetooth.onVisible) { Text(str(R.string.bt_visible)) }
-            TextButton(onClick = bluetooth.onDisable) { Text(str(R.string.bt_disable), color = Danger) }
-        }
-    }
-    BluetoothName(bluetooth)
-    Note(str(R.string.bt_subtitle))
-}
-
-/** The name hosts see when pairing; fixed to "Pro Controller" for the Switch, which wants it. */
-@Composable
-private fun BluetoothName(bt: BluetoothPanel) {
-    SectionLabel(str(R.string.bt_name))
-    if (bt.profileId == SwitchProProfile.ID) {
-        Note(str(R.string.bt_name_switch))
-        return
-    }
-    var name by remember(bt.btName) { mutableStateOf(bt.btName) }
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-        OutlinedTextField(
-            name, { name = it }, singleLine = true, modifier = Modifier.weight(1f),
-            placeholder = { Text(bt.phoneName.ifBlank { str(R.string.bt_name_hint) }) },
-        )
-        Button(onClick = { bt.onBtName(name) }, enabled = name.trim() != bt.btName) { Text(str(R.string.profiles_save)) }
-    }
-    Note(str(R.string.bt_name_note))
 }
 
 // ---------------------------------------------------------------- Controller
@@ -724,20 +676,3 @@ private fun settingsItems(s: SettingsPanel): List<PaneItem> {
             },
     )
 }
-
-/** State and actions of the Bluetooth section. [pairedHosts]: address to name. */
-class BluetoothPanel(
-    val active: Boolean,
-    val status: String,
-    val pairedHosts: List<Pair<String, String>>,
-    val onStart: () -> Unit,
-    val onVisible: () -> Unit,
-    val onDisable: () -> Unit,
-    val profileId: String,
-    val onProfile: (String) -> Unit,
-    val onConnect: (String) -> Unit,
-    /** Name shown to hosts in the generic mode ("" = the phone's own, [phoneName]). */
-    val btName: String = "",
-    val phoneName: String = "",
-    val onBtName: (String) -> Unit = {},
-)

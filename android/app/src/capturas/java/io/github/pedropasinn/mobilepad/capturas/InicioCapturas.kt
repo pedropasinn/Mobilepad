@@ -66,12 +66,18 @@ abstract class BaseInicio(device: DeviceConfig) {
         }
     }
 
-    protected fun tela(play: PlayPanel, tema: AppTheme = AppTheme.DARK, secao: Section = Section.CONNECT, aberto: String? = null) = paparazzi.snapshot {
+    protected fun btSalvos(modo: String) = BluetoothPanel(
+        true, if (modo == "switch") "No Switch, abra Controles → Mudar empunhadura/ordem e toque em Tornar visível: o celular aparece como \"Pro Controller\"" else "Pronto. No outro aparelho, abra o Bluetooth e adicione “Xbox Wireless Controller”.",
+        emptyList(), {}, {}, {}, modo, {}, {}, phoneOn = true, switchAccepts = false,
+        saved = listOf(io.github.pedropasinn.mobilepad.bt.SavedHost("a", "omarchy", "xbox"), io.github.pedropasinn.mobilepad.bt.SavedHost("b", "TV da sala", "playstation")),
+    )
+
+    protected fun tela(play: PlayPanel, tema: AppTheme = AppTheme.DARK, secao: Section = Section.CONNECT, aberto: String? = null, bt: BluetoothPanel = BluetoothPanel(false, "", emptyList(), {}, {}, {}, "", {}, {})) = paparazzi.snapshot {
         MobilepadTheme(tema) {
             HomeScreen(
                 status = "Conectado", statusKind = play.kind, link = play.link, onScan = {}, searching = false, onSearch = {},
                 play = play, initialTarget = "", found = listOf(FoundHost("quarto", "10.0.0.2", 47800)), onFound = {}, onUsb = {}, onConnect = {},
-                bluetooth = BluetoothPanel(false, "", emptyList(), {}, {}, {}, "", {}, {}),
+                bluetooth = bt,
                 controller = ControllerPanel(
                     builtIn = SkinId.VIOLET, onBuiltIn = {}, skins = emptyList(), selected = null, onSelect = {}, onImport = {}, onDelete = {}, preview = null, onPreviewDone = {},
                     currentName = "Violeta", macroSummary = "2 macros, 1 roda", onMacros = {}, orientation = io.github.pedropasinn.mobilepad.ScreenOrientation.LANDSCAPE,
@@ -107,7 +113,9 @@ class InicioCapturas : BaseInicio(Deitado) {
     @Test fun controle_skin() = tela(painel(StatusKind.IDLE), secao = Section.CONTROLLER, aberto = "skin")
     @Test fun controle_layout() = tela(painel(StatusKind.IDLE), secao = Section.CONTROLLER, aberto = "layout")
     @Test fun wifi() = tela(painel(StatusKind.IDLE), aberto = "wifi")
-    @Test fun bluetooth() = tela(painel(StatusKind.IDLE), aberto = "bt")
+    @Test fun bluetooth() = tela(painel(StatusKind.IDLE), aberto = "bt", bt = btSalvos("xbox"))
+    @Test fun bluetooth_switch() = tela(painel(StatusKind.IDLE), aberto = "bt", bt = btSalvos("switch"))
+    @Test fun bluetooth_novo() = tela(painel(StatusKind.IDLE), aberto = "bt", bt = BluetoothPanel(false, "", emptyList(), {}, {}, {}, "generic", {}, {}))
     @Test fun idioma() = tela(painel(StatusKind.IDLE), secao = Section.SETTINGS, aberto = "language")
     @Test fun conectado_oled() = tela(painel(StatusKind.CONNECTED), AppTheme.OLED)
     @Test fun controle() = tela(painel(StatusKind.CONNECTED), secao = Section.CONTROLLER)
@@ -115,6 +123,7 @@ class InicioCapturas : BaseInicio(Deitado) {
 }
 
 class InicioEmPeCapturas : BaseInicio(Deitado.copy(orientation = ScreenOrientation.PORTRAIT, screenWidth = 1080, screenHeight = 2340)) {
+    @Test fun bluetooth() = tela(painel(StatusKind.IDLE), aberto = "bt", bt = btSalvos("playstation"))
     @Test fun guia_1() = guia()
     @Test fun guia_2() = guia(io.github.pedropasinn.mobilepad.ui.GuideHost.LINUX)
     @Test fun guia_3() = guia(io.github.pedropasinn.mobilepad.ui.GuideHost.LINUX, 1)

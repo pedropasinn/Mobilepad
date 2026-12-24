@@ -14,8 +14,6 @@
     <string name="usb_subtitle">Mobilepad コンパニオンと USB デバッグ · 最小遅延</string>
     <string name="usb_connect">USB で接続</string>
     <string name="usb_note">ケーブルをつなぐとコンパニオンが自動で接続を準備します。</string>
-    <string name="bt_subtitle">機器側のソフト不要：PC、Mac、Linux、Android、TV、Switch</string>
-    <string name="bt_generic">PC · Android · TV</string>
     <string name="bt_enable">Bluetooth をオンにする</string>
     <string name="bt_visible">検出可能にする</string>
     <string name="bt_disable">オフにする</string>
@@ -168,7 +166,6 @@
     <string name="shake_toggle_note">振ると一瞬ボタンが押されます。</string>
     <string name="sensitivity">感度</string>
     <string name="bt_perm_needed">Bluetooth の権限がないと、コンパニオン不要モードは使えません</string>
-    <string name="confirm_pair">すぐに「ペアリング」を確認してください（Shizuku が起動していればアプリが自動で行います）</string>
     <string name="macro_invalid">マクロ設定が無効です：%1$s</string>
     <string name="connection_lost">接続が切れました：%1$s</string>
     <string name="player">プレイヤー %1$d</string>
@@ -380,4 +377,21 @@
     <string name="home_all_games">すべてのゲーム</string>
     <string name="home_oled">メニューを真っ黒に</string>
     <string name="home_auto">アプリを開くとすぐに接続</string>
+    <string name="bt_phone">スマホの Bluetooth</string>
+    <string name="bt_saved">保存済みデバイス</string>
+    <string name="bt_paired">ペアリング済み</string>
+    <string name="bt_forget">削除</string>
+    <string name="bt_mode_generic">汎用</string>
+    <string name="bt_mode_xbox">Xbox</string>
+    <string name="bt_mode_playstation">PlayStation</string>
+    <string name="bt_mode_switch">Switch</string>
+    <string name="bt_note_generic">PC・Mac・Android・TV 用のコントローラーとキーボード。</string>
+    <string name="bt_note_xbox">PC・スマホ・TV 用。Xbox 本体は Bluetooth コントローラー非対応です。PC のリモートプレイで遊べます。</string>
+    <string name="bt_note_playstation">PC・スマホ・TV 用の DualSense。PlayStation 本体は純正コントローラーのみ対応です。PC のリモートプレイで遊べます。</string>
+    <string name="bt_note_switch">スマホが Pro コントローラーになります。</string>
+    <string name="bt_switch_blocked">この Android ではスマホをコントローラーとして名乗れず、システム 12 以降の Switch に拒否されます。Atmosphère なら Wi‑Fi を使ってください。</string>
+    <string name="bt_pair_new">デバイスをペアリング</string>
+    <string name="bt_ready_as">準備完了。相手側の Bluetooth 設定で「%1$s」を追加してください。</string>
+    <string name="confirm_pair">すぐに「ペアリング」をタップしてください。Switch は数秒しか待ちません</string>
+    <string name="setup_route_switch_old">Bluetooth, システム 12 より前のみ</string>
 </resources>

@@ -14,8 +14,6 @@
     <string name="usb_subtitle">Mobilepad 伴侣程序并开启 USB 调试 · 延迟最低</string>
     <string name="usb_connect">通过 USB 连接</string>
     <string name="usb_note">插上数据线后，伴侣程序会自动建立连接。</string>
-    <string name="bt_subtitle">设备无需安装任何软件：电脑、Mac、Linux、Android、电视或 Switch</string>
-    <string name="bt_generic">电脑 · Android · 电视</string>
     <string name="bt_enable">开启蓝牙</string>
     <string name="bt_visible">设为可见</string>
     <string name="bt_disable">关闭</string>
@@ -168,7 +166,6 @@
     <string name="shake_toggle_note">摇一下即短按一个按键。</string>
     <string name="sensitivity">灵敏度</string>
     <string name="bt_perm_needed">没有蓝牙权限就无法使用免伴侣程序模式</string>
-    <string name="confirm_pair">请立即确认“配对”：如果 Shizuku 正在运行，应用会自动完成</string>
     <string name="macro_invalid">宏配置无效：%1$s</string>
     <string name="connection_lost">连接中断：%1$s</string>
     <string name="player">玩家 %1$d</string>
@@ -380,4 +377,21 @@
     <string name="home_all_games">所有游戏</string>
     <string name="home_oled">菜单使用纯黑</string>
     <string name="home_auto">打开应用即自动连接</string>
+    <string name="bt_phone">手机蓝牙</string>
+    <string name="bt_saved">已保存的设备</string>
+    <string name="bt_paired">已与手机配对</string>
+    <string name="bt_forget">忘记</string>
+    <string name="bt_mode_generic">通用</string>
+    <string name="bt_mode_xbox">Xbox</string>
+    <string name="bt_mode_playstation">PlayStation</string>
+    <string name="bt_mode_switch">Switch</string>
+    <string name="bt_note_generic">适用于 PC、Mac、Android 和电视的手柄与键盘。</string>
+    <string name="bt_note_xbox">适用于 PC、手机和电视。Xbox 主机不支持蓝牙手柄：请在 PC 上使用远程游玩。</string>
+    <string name="bt_note_playstation">适用于 PC、手机和电视的 DualSense。PlayStation 主机只接受索尼手柄：请在 PC 上使用遥控操作。</string>
+    <string name="bt_note_switch">手机将变为 Pro 手柄。</string>
+    <string name="bt_switch_blocked">此 Android 版本不允许手机声明自己是手柄，系统 12 及以上的 Switch 会拒绝连接。使用 Atmosphère 时请改用 Wi‑Fi。</string>
+    <string name="bt_pair_new">配对设备</string>
+    <string name="bt_ready_as">已就绪。在另一台设备上打开蓝牙并添加“%1$s”。</string>
+    <string name="confirm_pair">请立即点按“配对”：Switch 只等待几秒</string>
+    <string name="setup_route_switch_old">蓝牙, 仅限系统 12 之前的版本</string>
 </resources>

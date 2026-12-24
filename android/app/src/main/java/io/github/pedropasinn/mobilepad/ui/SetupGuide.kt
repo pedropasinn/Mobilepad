@@ -129,12 +129,13 @@ fun SetupGuideScreen(
     startStep: Int = 0,
     onDone: (GuideLink?) -> Unit,
 ) {
+    fun plan(h: GuideHost) = guidePlan(h, bluetooth?.switchAccepts ?: true)
     var host by rememberSaveable { mutableStateOf(startHost) }
-    var route by rememberSaveable { mutableIntStateOf(startHost?.let { firstWay(guidePlan(it)) } ?: 0) }
+    var route by rememberSaveable { mutableIntStateOf(startHost?.let { firstWay(plan(it)) } ?: 0) }
     var step by rememberSaveable { mutableIntStateOf(startStep) }
     val chosen = host
-    val first = chosen?.let { firstWay(guidePlan(it)) }
-    val steps = if (route == COMPANION) 2 else chosen?.let { guidePlan(it).routes.getOrNull(route)?.steps?.size } ?: 1
+    val first = chosen?.let { firstWay(plan(it)) }
+    val steps = if (route == COMPANION) 2 else chosen?.let { plan(it).routes.getOrNull(route)?.steps?.size } ?: 1
     fun back() {
         when {
             step > 0 -> step--
@@ -161,14 +162,14 @@ fun SetupGuideScreen(
                     transitionSpec = { (fadeIn(tween(220)) + slideInHorizontally(tween(220)) { it / 12 }) togetherWith fadeOut(tween(90)) },
                 ) { (h, r, n) ->
                     val phone: @Composable (Modifier) -> Unit = { ControllerPreview(style, it, layout = layout) }
-                    val plan = h?.let { guidePlan(it) }
+                    val chosenPlan = h?.let { plan(it) }
                     when {
-                        h == null || plan == null -> Places(wide, phone) { host = it; route = firstWay(guidePlan(it)); step = 0 }
-                        r == CHOOSE -> Ways(plan, wide) { route = it; step = 0 }
+                        h == null || chosenPlan == null -> Places(wide, phone) { host = it; route = firstWay(plan(it)); step = 0 }
+                        r == CHOOSE -> Ways(chosenPlan, wide) { route = it; step = 0 }
                         r == COMPANION && n == 0 -> Install(h, wide, phone, onReady = { step = 1 }, onBluetooth = { route = 0; step = 0 })
                         r == COMPANION -> Connect(h, wide, phone, connection)
                         else -> {
-                            val way = plan.routes[r]
+                            val way = chosenPlan.routes[r]
                             val last = n >= way.steps.lastIndex
                             if (last && way.link == GuideLink.BLUETOOTH && bluetooth != null) Pair(h, way, wide, phone, bluetooth)
                             else Instruction(h, way, n, wide, phone) { if (last) onDone(way.link) else step++ }

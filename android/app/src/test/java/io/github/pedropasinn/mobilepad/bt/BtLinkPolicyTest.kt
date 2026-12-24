@@ -8,6 +8,13 @@ import org.junit.Test
 import kotlin.random.Random
 
 class BtLinkPolicyTest {
+    @Test fun aLinuxComputerThatDoesNotSayWhatItIsCanBeChosen() {
+        assertTrue(BluetoothGamepad.canBeHost(0x0000, 0x0000)) // BlueZ without a chassis type
+        assertTrue(BluetoothGamepad.canBeHost(0x0100, 0x010C)) // laptop
+        assertTrue(!BluetoothGamepad.canBeHost(0x0400, 0x0404)) // headset
+        assertTrue(!BluetoothGamepad.canBeHost(0x0500, 0x0508)) // another controller
+    }
+
     @Test fun paceStaysAtBaseWhileTheRadioKeepsUp() {
         val pace = AdaptivePace(12)
         for (t in 0L..10_000L step 12) assertEquals(12, pace.onSent(true, 0.5, t))

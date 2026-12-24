@@ -18,7 +18,8 @@ import java.util.concurrent.Executors
 
 /**
  * Phone as a Bluetooth HID device: no app needed on the host. What the host sees is
- * decided by the [HidProfile] (generic gamepad + keyboard, or a Switch Pro Controller).
+ * decided by the [HidProfile]: a generic gamepad + keyboard or a Switch Pro Controller over classic
+ * Bluetooth, an Xbox or a PlayStation controller over Bluetooth LE ([BleHidServer]).
  * Callers must hold BLUETOOTH_CONNECT (Android 12+).
  */
 @SuppressLint("MissingPermission")
@@ -54,7 +55,7 @@ class BluetoothGamepad(private val context: Context) {
         get() = prefs.getString(KEY_CUSTOM_NAME, null) ?: ""
         set(value) {
             prefs.edit().putString(KEY_CUSTOM_NAME, value.trim()).apply()
-            if (hid != null) runCatching { applyName() }
+            if (hid != null || ble != null) runCatching { applyName() }
         }
 
     /** The phone's own Bluetooth name, even while a profile or [customName] replaces it. */
@@ -64,7 +65,7 @@ class BluetoothGamepad(private val context: Context) {
     var profile: HidProfile = GenericGamepadProfile()
         set(value) {
             if (value.id == field.id) return
-            val wasOn = hid != null
+            val wasOn = hid != null || ble != null
             if (wasOn) stop()
             field = value
             if (wasOn) start()
@@ -72,6 +73,24 @@ class BluetoothGamepad(private val context: Context) {
 
     private val _state = MutableStateFlow<State>(State.Off)
     val state: StateFlow<State> = _state
+
+    private val _saved = MutableStateFlow(SavedHosts.decode(prefs.getString(KEY_SAVED, null) ?: ""))
+    /** Devices this phone was already a controller for, the last one first. */
+    val saved: StateFlow<List<SavedHost>> = _saved
+
+    fun forget(host: SavedHost) = save(SavedHosts.forget(_saved.value, host))
+
+    private fun save(hosts: List<SavedHost>) {
+        _saved.value = hosts
+        prefs.edit().putString(KEY_SAVED, SavedHosts.encode(hosts)).apply()
+    }
+
+    private fun remember(device: BluetoothDevice, name: String) = save(SavedHosts.remember(_saved.value, SavedHost(device.address, name, profile.id)))
+
+    /** Asked for before Bluetooth was ready: connected as soon as it is. */
+    private var wanted: SavedHost? = null
+
+    private var ble: BleHidServer? = null
 
     private val _audioShared = MutableStateFlow(false)
 
@@ -87,6 +106,9 @@ class BluetoothGamepad(private val context: Context) {
 
     val isSupported: Boolean get() = adapter != null
 
+    /** The phone's Bluetooth itself, whatever this app does with it. */
+    val isPhoneOn: Boolean get() = runCatching { adapter?.isEnabled }.getOrNull() == true
+
     fun start() {
         val adapter = adapter
         if (adapter == null) {
@@ -97,14 +119,22 @@ class BluetoothGamepad(private val context: Context) {
             _state.value = State.Failed(str(R.string.bt_off))
             return
         }
-        if (hid != null) return
+        if (hid != null || ble != null) return
         applyName()
         _state.value = State.Registering
+        profile.ble?.let { startBle(it); return }
         val ok = adapter.getProfileProxy(context, object : BluetoothProfile.ServiceListener {
             override fun onServiceConnected(profile: Int, proxy: BluetoothProfile) {
                 val device = proxy as BluetoothHidDevice
                 hid = device
-                device.registerApp(this@BluetoothGamepad.profile.sdp, null, QOS, executor, callback)
+                val sdp = this@BluetoothGamepad.profile.sdp
+                // Turned off, or into a Bluetooth LE controller, while Android was answering.
+                if (sdp == null || ble != null) {
+                    hid = null
+                    adapter.closeProfileProxy(BluetoothProfile.HID_DEVICE, device)
+                    return
+                }
+                device.registerApp(sdp, null, QOS, executor, callback)
             }
 
             override fun onServiceDisconnected(profile: Int) {
@@ -125,6 +155,7 @@ class BluetoothGamepad(private val context: Context) {
                 return
             }
             _state.value = State.Ready
+            if (connectWanted()) return
             // A host that was connected before reconnects by itself; otherwise try it, after a moment.
             pluggedDevice?.let(::connectSoon)
         }
@@ -138,6 +169,8 @@ class BluetoothGamepad(private val context: Context) {
                     host = device
                     backoff.reset()
                     profile.attach { id, data -> hid?.sendReport(device, id, data) ?: false }
+                    wanted = null
+                    remember(device, name)
                     _state.value = State.Connected(name)
                     checkAudio(device)
                 }
@@ -162,6 +195,67 @@ class BluetoothGamepad(private val context: Context) {
         override fun onInterruptData(device: BluetoothDevice, reportId: Byte, data: ByteArray) {
             profile.onOutputReport(reportId.toInt() and 0xFF, data)
         }
+    }
+
+    // ---------------------------------------------------------------- Bluetooth LE controllers
+
+    private fun startBle(identity: BleIdentity) {
+        val server = BleHidServer(context, identity, bleEvents)
+        ble = server
+        // The name travels in the announcement, and a new one takes a moment to be in place.
+        fun go(tries: Int) {
+            if (ble !== server) return
+            if (tries > 0 && profile.deviceName != null && adapter?.name != profile.deviceName) { main.postDelayed({ go(tries - 1) }, 200); return }
+            if (!server.start()) _state.value = State.Unsupported
+        }
+        go(NAME_TRIES)
+    }
+
+    private val bleEvents = object : BleHidServer.Events {
+        override fun onAdvertising() {
+            if (host != null) return
+            if (_state.value !is State.Connecting) _state.value = State.Ready
+            connectWanted()
+        }
+
+        override fun onFailed(code: Int) { _state.value = State.Failed(str(R.string.hid_rejected)) }
+
+        override fun onHost(device: BluetoothDevice, name: String?) {
+            val shown = name ?: _saved.value.firstOrNull { it.address == device.address }?.name ?: device.address
+            host = device
+            wanted = null
+            profile.attach { id, data -> ble?.send(id, data) ?: false }
+            remember(device, shown)
+            _state.value = State.Connected(shown)
+        }
+
+        override fun onHostGone(device: BluetoothDevice) {
+            host = null
+            profile.detach()
+            if (ble != null) _state.value = State.Ready
+        }
+
+        override fun isKnown(device: BluetoothDevice) = _saved.value.any { it.address == device.address && it.profile == profile.id }
+        override fun onRead(reportId: Int) = profile.onGetReport(reportId)
+        override fun onWrite(reportId: Int, data: ByteArray) = profile.onOutputReport(reportId, data)
+    }
+
+    /** Connects to [target] now, or as soon as this is on; the caller has already set its [profile]. */
+    fun connectTo(target: SavedHost) {
+        wanted = target
+        if (_state.value == State.Ready) connectWanted()
+    }
+
+    private fun connectWanted(): Boolean {
+        val target = wanted ?: return false
+        if (target.profile != profile.id) return false
+        _state.value = State.Connecting(target.name)
+        // A Bluetooth LE host opens the link by itself when it hears the controller; a classic one is called.
+        if (ble == null) { wanted = null; adapter?.getRemoteDevice(target.address)?.let { hid?.connect(it) } }
+        main.postDelayed({
+            if (_state.value == State.Connecting(target.name)) { wanted = null; _state.value = State.Ready }
+        }, CONNECT_MS)
+        return true
     }
 
     /**
@@ -196,12 +290,7 @@ class BluetoothGamepad(private val context: Context) {
     fun pairedHosts(): List<BluetoothDevice> = adapter?.bondedDevices.orEmpty().filter { device ->
         if (device.name?.contains("Switch", ignoreCase = true) == true) return@filter true
         val btClass = device.bluetoothClass ?: return@filter true
-        when (btClass.majorDeviceClass) {
-            BluetoothClass.Device.Major.COMPUTER, BluetoothClass.Device.Major.PHONE -> true
-            BluetoothClass.Device.Major.AUDIO_VIDEO -> btClass.deviceClass in TV_CLASSES
-            BluetoothClass.Device.Major.UNCATEGORIZED -> true
-            else -> false
-        }
+        canBeHost(btClass.majorDeviceClass, btClass.deviceClass)
     }
 
     fun connect(device: BluetoothDevice) {
@@ -243,7 +332,8 @@ class BluetoothGamepad(private val context: Context) {
 
     /** Drops the current host but stays registered (visible and reconnectable). */
     fun disconnectHost() {
-        host?.let { hid?.disconnect(it) }
+        // A Bluetooth LE host comes back at once while it still hears the controller: that one goes silent.
+        if (ble != null) stop() else host?.let { hid?.disconnect(it) }
     }
 
     fun send(state: ControllerState) {
@@ -260,6 +350,17 @@ class BluetoothGamepad(private val context: Context) {
     }
 
     fun stop() {
+        ble?.let { server ->
+            ble = null
+            main.removeCallbacksAndMessages(null)
+            server.stop()
+            host = null
+            wanted = null
+            profile.detach()
+            restoreName()
+            _state.value = State.Off
+            return
+        }
         val device = hid ?: return
         host?.let { device.disconnect(it) }
         device.unregisterApp()
@@ -274,8 +375,23 @@ class BluetoothGamepad(private val context: Context) {
     }
 
     companion object {
+        /**
+         * Whether a paired device of this class may take a controller. MISC is what a Linux computer says
+         * when nobody told it what it is (BlueZ without a chassis type): left out, that computer never
+         * showed up in the list and could not be connected (23/12/2026).
+         */
+        internal fun canBeHost(major: Int, deviceClass: Int): Boolean = when (major) {
+            BluetoothClass.Device.Major.COMPUTER, BluetoothClass.Device.Major.PHONE,
+            BluetoothClass.Device.Major.MISC, BluetoothClass.Device.Major.UNCATEGORIZED -> true
+            BluetoothClass.Device.Major.AUDIO_VIDEO -> deviceClass in TV_CLASSES
+            else -> false
+        }
+
         private const val KEY_ORIGINAL_NAME = "original_name"
         private const val KEY_CUSTOM_NAME = "custom_name"
+        private const val KEY_SAVED = "saved_hosts"
+        private const val NAME_TRIES = 10
+        private const val CONNECT_MS = 20_000L
         private const val TAG = "BluetoothGamepad"
 
         private val TV_CLASSES = setOf(

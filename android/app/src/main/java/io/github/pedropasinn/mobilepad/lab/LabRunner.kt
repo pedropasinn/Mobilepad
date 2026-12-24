@@ -27,6 +27,9 @@ interface LabHost {
 
     /** Starts reconnecting [link] to the host it had before [dropLink]. */
     fun restoreLink(link: String)
+
+    /** Test `drop`: the link goes dead ([silent]) or comes back, without either side being told. */
+    fun silence(silent: Boolean)
 }
 
 /** App identity written to done.json. */
@@ -129,7 +132,7 @@ object LabRunner {
                 p = p.copy(rateHz = 1000)
                 notes += "no link: throughput runs open loop at 1000 Hz instead of closed loop"
             }
-            val plan = if (p.test == "reconnect") null else LabPlan.of(p)
+            val plan = if (p.test == "reconnect" || p.test == "drop") null else LabPlan.of(p)
             ring = LabRing(CAPACITY)
             LabProbe.start(ring, clock, plan?.mark ?: MarkAxis.RX)
             Log.i(TAG, "start ${p.test} run=${p.run} seed=${p.seed} link=$link")
@@ -139,9 +142,11 @@ object LabRunner {
                 runPlan(host, p, plan, counter, extra)
                 steps = counter.steps
             } else {
-                if (link == "none") throw IllegalStateException("reconnect needs a connected link")
+                if (link == "none") throw IllegalStateException("${p.test} needs a connected link")
+                if (p.test == "drop" && link == "bt") throw IllegalStateException("drop cannot be played over Bluetooth")
                 val counter = RunCounter()
-                runReconnect(host, p, link, clock, counter, extra) { dropped = it }
+                if (p.test == "drop") runDrop(host, p, link, clock, counter, extra)
+                else runReconnect(host, p, link, clock, counter, extra) { dropped = it }
                 steps = counter.steps
             }
         } catch (e: Cancelled) {
@@ -151,6 +156,7 @@ object LabRunner {
             Log.w(TAG, "lab run failed", e)
         } finally {
             // Everything back to neutral, and time for that state to reach the link.
+            runCatching { host.silence(false) }
             runCatching { host.release() }
             quietSleepMs(300)
             dropped?.let { l ->
@@ -285,6 +291,46 @@ object LabRunner {
         issue(host, finalSeq, mark.apply(ControllerState.NEUTRAL, finalSeq), counter)
         sleepNs(300_000_000L)
     }
+
+    /**
+     * Each cycle: press a button, let the link go dead for [DROP_MS] with it held (nobody is told, as
+     * when a cable is pulled), let go meanwhile, then bring the link back and wait for the first state.
+     */
+    private fun runDrop(host: LabHost, p: LabParams, link: String, clock: WallClock, counter: RunCounter, extra: JSONObject) {
+        val button = LabPlan.latencyButton(p.avoidButtons)
+        val mark = MarkAxis.RX
+        val cycles = JSONArray()
+        var seq = 0
+        for (cycle in 0 until p.count) {
+            checkCancel()
+            val pressSeq = seq++
+            issue(host, pressSeq, mark.apply(ControllerState(buttons = button), pressSeq), counter)
+            sleepNs(500_000_000L)
+            val downNs = clock.nowNs()
+            host.silence(true)
+            sleepNs(DROP_MS * 1_000_000L)
+            val releaseSeq = seq++
+            issue(host, releaseSeq, mark.apply(ControllerState.NEUTRAL, releaseSeq), counter)
+            val restoreNs = clock.nowNs()
+            host.silence(false)
+            val up = waitUntil(20_000_000_000L) { host.link() == link && LabProbe.lastSendNs > restoreNs }
+            val first = LabProbe.lastSend
+            cycles.put(
+                JSONObject().put("cycle", cycle).put("drop_ns", downNs).put("restore_ns", restoreNs).put("reconnected", up)
+                    .put("up_ns", if (up) LabProbe.lastSendNs else JSONObject.NULL)
+                    .put("reconnect_ns", if (up) LabProbe.lastSendNs - restoreNs else JSONObject.NULL)
+                    .put("released_after_reconnect", up && first != null && first.buttons and button == 0),
+            )
+            extra.put("reconnect", cycles)
+            if (!up) throw IllegalStateException("link $link did not come back within 20 s (cycle $cycle)")
+            sleepNs(800_000_000L)
+        }
+        issue(host, seq, mark.apply(ControllerState.NEUTRAL, seq), counter)
+        sleepNs(300_000_000L)
+    }
+
+    /** Longer than both ends' patience: the PC lets go after 1.2 s, the phone gives up after 2 s. */
+    private const val DROP_MS = 3_000L
 
     private fun checkCancel() {
         cancelReason?.let { throw Cancelled(it) }

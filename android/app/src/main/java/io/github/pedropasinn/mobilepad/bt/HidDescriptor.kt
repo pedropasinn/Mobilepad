@@ -113,7 +113,7 @@ object HidDescriptor {
     private fun invert(value: Short): Short = (-(value.toInt()) - 1).coerceIn(-32768, 32767).toShort()
 
     /** 0 = up, clockwise to 7 = up-left; 8 (outside 0..7) = released. */
-    private fun hat(state: ControllerState): Int {
+    internal fun hat(state: ControllerState): Int {
         val up = state.isPressed(Buttons.DPAD_UP)
         val down = state.isPressed(Buttons.DPAD_DOWN)
         val left = state.isPressed(Buttons.DPAD_LEFT)

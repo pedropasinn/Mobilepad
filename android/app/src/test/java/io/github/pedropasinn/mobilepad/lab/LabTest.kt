@@ -177,7 +177,7 @@ class LabPlanTest {
 
     @Test
     fun sameSeed_sameSequence_otherSeed_otherSequence() {
-        for (test in listOf("latency", "multi", "analog", "throughput", "reliability")) {
+        for (test in listOf("latency", "multi", "analog", "throughput", "reliability", "tap", "idle")) {
             val a = steps(params(test, 7), 3000)
             val b = steps(params(test, 7), 3000)
             assertEquals(test, a, b)
@@ -189,7 +189,7 @@ class LabPlanTest {
 
     @Test
     fun everyStepCarriesItsMark() {
-        for (test in listOf("latency", "multi", "analog", "reliability")) {
+        for (test in listOf("latency", "multi", "analog", "reliability", "tap", "idle")) {
             val p = params(test)
             val plan = LabPlan.of(p)
             steps(p, 5000).forEachIndexed { seq, (state, _) ->
@@ -225,6 +225,20 @@ class LabPlanTest {
     }
 
     @Test
+    fun tapsAreShort_andIdlePressesComeAfterASilence() {
+        fun gaps(test: String): Pair<List<Long>, List<Long>> {
+            val s = steps(params(test), 10_000)
+            val d = s.zipWithNext { a, b -> (b.second - a.second) / 1_000_000 }
+            return d.filterIndexed { i, _ -> i % 2 == 0 } to d.filterIndexed { i, _ -> i % 2 == 1 }
+        }
+        val (hold, rest) = gaps("tap")
+        assertEquals(150, hold.size)
+        assertTrue(hold.min() < 10 && hold.max() in 30..40 && rest.min() >= 60)
+        val (_, silence) = gaps("idle")
+        assertTrue(silence.min() >= 1500 && silence.max() <= 4000)
+    }
+
+    @Test
     fun latency_alternatesPressAndRelease_withSpecIntervals() {
         val s = steps(params("latency"), 400)
         for (i in s.indices) {
@@ -251,6 +265,12 @@ class LabRunnerTest {
         override fun link() = "usb"
         override fun dropLink(link: String) {}
         override fun restoreLink(link: String) {}
+        val silences = ArrayList<Boolean>()
+        override fun silence(silent: Boolean) {
+            silences += silent
+            // The real link repeats the current state as soon as it is back.
+            if (!silent && LabProbe.enabled) LabProbe.record(LabStage.SEND, current)
+        }
     }
 
     @Test
@@ -286,5 +306,22 @@ class LabRunnerTest {
             assertEquals(stage, (0..20).toList(), seqs)
         }
         assertFalse(LabRunner.running)
+    }
+
+    @Test
+    fun dropRun_goesSilentWithTheButtonHeld_andAlwaysComesBack() {
+        val dir = Files.createTempDirectory("lab").toFile()
+        val host = FakeHost()
+        LabRunner.warmupMs = 10
+        assertTrue(LabRunner.start(host, LabParams("drop", "d", 5, 1, 0, 10), LabAppInfo("0", 1, "c", "T", "16", 36), dir))
+        Thread.sleep(1500)
+        assertEquals(listOf(true), host.silences.toList())
+        assertNotEquals(0, host.current.buttons)
+        LabRunner.join(20_000)
+        assertFalse(host.silences.last())
+        val done = JSONObject(File(dir, "done.json").readText())
+        assertTrue(done.optString("error"), done.getBoolean("ok"))
+        val cycle = done.getJSONArray("reconnect").getJSONObject(0)
+        assertTrue(cycle.getBoolean("reconnected") && cycle.getBoolean("released_after_reconnect"))
     }
 }

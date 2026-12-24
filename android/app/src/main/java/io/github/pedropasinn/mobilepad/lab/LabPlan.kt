@@ -26,7 +26,7 @@ data class LabParams(
     val avoidRt: Boolean = false,
 ) {
     companion object {
-        val TESTS = listOf("latency", "multi", "analog", "throughput", "reliability", "reconnect")
+        val TESTS = listOf("latency", "multi", "analog", "throughput", "reliability", "reconnect", "tap", "idle", "drop")
 
         fun defaultCount(test: String) = when (test) {
             "latency" -> 200       // pulses (2 steps each)
@@ -34,6 +34,9 @@ data class LabParams(
             "analog" -> 0          // 0 = one full sweep pattern (8 s at rateHz)
             "reliability" -> 20_000
             "reconnect" -> 5       // drop/reconnect cycles
+            "tap" -> 150           // quick taps (2 steps each)
+            "idle" -> 15           // presses after a silence (2 steps each)
+            "drop" -> 3            // unannounced drops
             else -> 0              // throughput: bounded by seconds
         }
 
@@ -68,9 +71,13 @@ abstract class LabPlan(val mark: MarkAxis) {
             Buttons.A, Buttons.B, Buttons.X, Buttons.Y,
         )
 
-        /** Plans for the timed tests (reconnect is procedural and has none). */
+        /** Plans for the timed tests (reconnect and drop are procedural and have none). */
         fun of(p: LabParams): LabPlan = when (p.test) {
             "latency" -> LatencyPlan(p)
+            // As short as a flick of the thumb or a macro step: does the game see every press?
+            "tap" -> PulsePlan(p, holdMs = 5L..40L, gapMs = 60L..120L)
+            // The radio dozes when nothing moves; the press that wakes it is the one that counts.
+            "idle" -> PulsePlan(p, holdMs = 50L..80L, gapMs = 1500L..4000L)
             "multi" -> MultiPlan(p)
             "analog" -> AnalogPlan(p)
             "throughput" -> RandomPlan(p, periodNs = if (p.rateHz > 0) 1_000_000_000L / p.rateHz else LabStep.ASAP, steps = Int.MAX_VALUE)
@@ -98,6 +105,23 @@ private class LatencyPlan(p: LabParams) : LabPlan(MarkAxis.RX) {
         val press = seq % 2 == 0
         val step = LabStep(mark.apply(ControllerState(buttons = if (press) button else 0), seq), at)
         at += if (press) ms(random.nextLong(35, 71)) else ms(random.nextLong(70, 181))
+        return step
+    }
+}
+
+/** Pulses of one button with the press held for [holdMs] and [gapMs] of rest before the next. */
+private class PulsePlan(p: LabParams, private val holdMs: LongRange, private val gapMs: LongRange) : LabPlan(MarkAxis.RX) {
+    private val random = Random(p.seed)
+    private val button = latencyButton(p.avoidButtons)
+    private val steps = p.count * 2
+    private var at = ms(gapMs.first)
+
+    override fun next(seq: Int): LabStep? {
+        if (seq >= steps) return null
+        val press = seq % 2 == 0
+        val step = LabStep(mark.apply(ControllerState(buttons = if (press) button else 0), seq), at)
+        val range = if (press) holdMs else gapMs
+        at += ms(random.nextLong(range.first, range.last + 1))
         return step
     }
 }
@@ -167,15 +191,25 @@ private class AnalogPlan(p: LabParams) : LabPlan(MarkAxis.RY) {
     private fun ramp(fraction: Double) = (-32768 + (fraction.coerceIn(0.0, 1.0) * 65535).roundToInt()).coerceIn(-32768, 32767)
 }
 
+private fun opposite(button: Int) = when (button) {
+    Buttons.DPAD_UP -> Buttons.DPAD_DOWN
+    Buttons.DPAD_DOWN -> Buttons.DPAD_UP
+    Buttons.DPAD_LEFT -> Buttons.DPAD_RIGHT
+    Buttons.DPAD_RIGHT -> Buttons.DPAD_LEFT
+    else -> 0
+}
+
 /** Random buttons (between [minButtons] and 6, distinct), triggers (half the time) and left stick. */
 internal fun randomState(random: Random, allowed: IntArray, p: LabParams, minButtons: Int): ControllerState {
     var buttons = 0
     if (allowed.isNotEmpty()) {
         val k = random.nextInt(minButtons, minOf(6, allowed.size) + 1)
         var picked = 0
-        while (picked < k) {
+        var tries = 0
+        while (picked < k && tries++ < 200) {
             val b = allowed[random.nextInt(allowed.size)]
-            if (buttons and b == 0) {
+            // Opposite directions cannot be pressed on a real D-pad, nor told apart by the hat a PC sees.
+            if (buttons and (b or opposite(b)) == 0) {
                 buttons = buttons or b
                 picked++
             }
