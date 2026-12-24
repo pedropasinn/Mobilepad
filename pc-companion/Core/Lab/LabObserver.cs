@@ -16,7 +16,7 @@ public interface ILabObserver : IDisposable
     /// <summary>Which device is being read (slot, name), for meta.json.</summary>
     string Device { get; }
 
-    /// <summary>Axis resolution the observer itself introduces (1 = full 16-bit).</summary>
+    /// <summary>Largest difference a stick value may have on its way through the controller (1 = none: full 16-bit).</summary>
     int Quantum { get; }
 
     void Start(int capacity);

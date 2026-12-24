@@ -22,7 +22,7 @@ internal static class Program
         }
         // A window on a desktop; the terminal version with --terminal, over SSH or without a display.
         bool desktop = Environment.GetEnvironmentVariable("WAYLAND_DISPLAY") is { Length: > 0 } || Environment.GetEnvironmentVariable("DISPLAY") is { Length: > 0 };
-        bool terminal = args.Contains("--terminal") || !desktop;
+        bool terminal = args.Contains("--terminal") || args.Contains("--battery") || !desktop;
 
         string? accessError = null;
         try
@@ -145,6 +145,8 @@ internal static class Program
         adb.StatusChanged += () => Console.WriteLine(Paint(Accent, "USB   ") + adb.Status);
         Log.Write(L.T($"In ascolto sulla porta {server.Port} ({string.Join(", ", addresses)})",
                       $"Listening on port {server.Port} ({string.Join(", ", addresses)})", $"正在监听端口 {server.Port}（{string.Join(", ", addresses)}）", $"正在監聽連接埠 {server.Port}（{string.Join(", ", addresses)}）", $"ポート {server.Port} で待機中（{string.Join(", ", addresses)}）", $"Escutando na porta {server.Port} ({string.Join(", ", addresses)})"));
+
+        if (args.Contains("--battery")) return Lab.BatteryCommand.RunAsync(server, adb, args).GetAwaiter().GetResult();
 
         var exit = new ManualResetEventSlim();
         Console.CancelKeyPress += (_, e) =>

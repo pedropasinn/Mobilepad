@@ -15,6 +15,8 @@ public sealed class LabInput
     public List<LabRow> Obs { get; set; } = [];
     public bool ObserverRan { get; set; }
     public double ObserverPollHz { get; set; }
+    /// <summary>Declared by the controller itself (fuzz, or 8-bit axes); 0 = unknown, guessed from the values seen.</summary>
+    public int ObserverQuantum { get; set; }
     public SyncModel? Sync { get; set; }
     public List<LabLog.LinkEvent> Links { get; set; } = [];
     /// <summary>done.json reconnect[]: the reconnect test reports its cycles there, not in phone.csv.</summary>
@@ -32,6 +34,9 @@ public sealed record PhoneReconnectCycle(long? DropNs, long? UpNs, long? Reconne
 /// </summary>
 public static class LabAnalysis
 {
+    /// <summary>The app repeats an unchanged state every 200 ms; anything well before that is a real duplicate.</summary>
+    private const long KeepAliveNs = 150_000_000;
+
     public static readonly (string From, string To, bool CrossDevice)[] Pairs =
     [
         (Stages.Cmd, Stages.State, false),
@@ -114,7 +119,7 @@ public static class LabAnalysis
 
         // ---- PC stages (recv/submit), seq from the mark (exact: the companion sees full values) ----
         var pc = AssignSeqs(input.Pc.OrderBy(r => r.TNs).ToList(), input.Mark);
-        int dupRecv = 0, outOfOrder = 0, unmarkedRecv = 0, maxRecvSeq = -1;
+        int dupRecv = 0, keepAlives = 0, outOfOrder = 0, unmarkedRecv = 0, maxRecvSeq = -1;
         var recvStates = new Dictionary<int, ControllerState>();
         LabRow? lastSubmit = null;
         foreach (var r in pc)
@@ -130,7 +135,9 @@ public static class LabAnalysis
             {
                 if (!map.TryAdd(r.Seq, r.TNs))
                 {
-                    dupRecv++;
+                    // Nothing moved for a while: the app repeats the last state, so the PC knows it is there.
+                    if (r.TNs - map[r.Seq] >= KeepAliveNs) keepAlives++;
+                    else dupRecv++;
                     continue;
                 }
                 recvStates[r.Seq] = r.State;
@@ -143,6 +150,8 @@ public static class LabAnalysis
         // ---- Observer: resolution first, then decode with that tolerance ----
         var obsSorted = input.Obs.OrderBy(r => r.TNs).ToList();
         s.Axes = AxisResolution(obsSorted);
+        if (input.ObserverQuantum > 0)
+            foreach (var axis in s.Axes) axis.ResolutionObserved = axis.Axis is "lt" or "rt" ? 1 : input.ObserverQuantum;
         int markQuantum = s.Axes.FirstOrDefault(a => a.Axis == input.Mark)?.ResolutionObserved ?? 1;
         var obs = AssignSeqs(obsSorted, input.Mark, markQuantum > 1 ? markQuantum : 0, accept);
         var obsStates = new Dictionary<int, ControllerState>();
@@ -186,8 +195,15 @@ public static class LabAnalysis
         loss.ObserverRan = input.ObserverRan;
         loss.LostBeforeRecv = expected.Count - loss.Received;
         loss.LostBeforeObs = input.ObserverRan ? expected.Count - loss.Observed : 0;
-        int lost = input.ObserverRan ? loss.LostBeforeObs : loss.LostBeforeRecv;
-        loss.LostPct = expected.Count > 0 ? R(100.0 * lost / expected.Count) : 0;
+        // What left the phone; without its log, everything commanded.
+        int left = loss.Sent > 0 ? loss.Sent : expected.Count;
+        bool throughCompanion = input.Link != LabLinks.Bluetooth;
+        loss.Merged = expected.Count - left;
+        loss.LostOnLink = Math.Max(0, left - (throughCompanion ? loss.Received : input.ObserverRan ? loss.Observed : left));
+        loss.LostAtPad = throughCompanion && input.ObserverRan ? Math.Max(0, loss.Submitted - loss.Observed) : 0;
+        int lost = loss.LostOnLink + loss.LostAtPad;
+        loss.LostPct = left > 0 ? R(100.0 * lost / left) : 0;
+        loss.KeepAlives = keepAlives;
         loss.DuplicatesSend = dupSend;
         loss.DuplicatesRecv = dupRecv;
         loss.OutOfOrder = outOfOrder;
@@ -232,6 +248,9 @@ public static class LabAnalysis
             if (CompareFields(refState, rs, null, integrity.MismatchRecv)) integrity.IntactRecv++;
         }
         var quantum = s.Axes.ToDictionary(a => a.Axis, a => Math.Max(1, a.ResolutionObserved));
+        // Also for a stick that never moved: at rest it may read one step off.
+        if (input.ObserverQuantum > 0)
+            foreach (var axis in new[] { "lx", "ly", "rx", "ry" }) quantum[axis] = input.ObserverQuantum;
         foreach (var (seq, os) in obsStates)
         {
             if (!reference.TryGetValue(seq, out var refState)) continue;
@@ -241,8 +260,27 @@ public static class LabAnalysis
         integrity.IntactRecvPct = integrity.ComparedRecv > 0 ? R(100.0 * integrity.IntactRecv / integrity.ComparedRecv) : 0;
         integrity.IntactObsPct = integrity.ComparedObs > 0 ? R(100.0 * integrity.IntactObs / integrity.ComparedObs) : 0;
 
+        // ---- Presses: commanded, and seen by the game ----
+        if (input.Test is LabTests.Latency or LabTests.Tap or LabTests.Idle && input.ObserverRan)
+        {
+            var taps = s.Taps = new TapStats { ShortestSeenMs = double.MaxValue };
+            foreach (var (seq, st) in cmdState)
+            {
+                if (st.Buttons == 0) continue;
+                taps.Total++;
+                double held = first[Stages.Cmd].TryGetValue(seq + 1, out var up) ? (up - first[Stages.Cmd][seq]) / 1e6 : 0;
+                if (obsStates.TryGetValue(seq, out var seen) && seen.Buttons == st.Buttons)
+                {
+                    taps.Seen++;
+                    taps.ShortestSeenMs = R(Math.Min(taps.ShortestSeenMs, held));
+                }
+                else taps.LongestMissedMs = R(Math.Max(taps.LongestMissedMs, held));
+            }
+            if (taps.Seen == 0) taps.ShortestSeenMs = 0;
+        }
+
         // ---- Reconnects ----
-        if (input.Test == LabTests.Reconnect || input.PhoneReconnect.Count > 0 || phoneLinkDown.Count > 0)
+        if (input.Test is LabTests.Reconnect or LabTests.Drop || input.PhoneReconnect.Count > 0 || phoneLinkDown.Count > 0)
             s.Reconnect = Reconnects(input, obsSorted, phoneLinkDown, phoneLinkUp);
 
         // ---- Time series and headline ----
@@ -303,13 +341,18 @@ public static class LabAnalysis
             }
         }
         // A drop as seen by whichever source has them (phone, companion, observer).
-        var dropTimes = phoneDown.Count > 0 ? phoneDown : downs.Count > 0 ? downs : obsDrops;
+        var reported = input.PhoneReconnect.Where(c => c.DropNs is not null)
+            .Select(c => input.Sync is null ? c.DropNs!.Value : input.Sync.PhoneToPc(c.DropNs!.Value)).ToList();
+        var dropTimes = reported.Count > 0 ? reported : phoneDown.Count > 0 ? phoneDown : downs.Count > 0 ? downs : obsDrops;
         rc.Drops = dropTimes.Count;
         foreach (var d in dropTimes)
         {
             // Released: some observer row after the drop (before the next 5 s) is neutral or the pad is gone.
-            bool released = obs.Any(o => o.TNs >= d && o.TNs <= d + 5_000_000_000L && (!o.HasState || o.State.Buttons == 0));
-            if (released) rc.ReleasedAfterDrop++;
+            int release = obs.FindIndex(o => o.TNs >= d && o.TNs <= d + 5_000_000_000L && (!o.HasState || o.State.Buttons == 0));
+            // It only counts when the button really was down in the game until then.
+            if (release <= 0 || !obs[release - 1].HasState || obs[release - 1].State.Buttons == 0) continue;
+            rc.ReleasedAfterDrop++;
+            rc.ReleaseMs.Add(R((obs[release].TNs - d) / 1e6));
         }
         // Cycles reported by the app in done.json (preferred source: it knows when it dropped the link).
         if (input.PhoneReconnect.Count > 0)

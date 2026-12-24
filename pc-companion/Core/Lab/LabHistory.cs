@@ -17,6 +17,9 @@ public sealed class LabRunEntry
     public string Device { get; set; } = "";
     public double SyncUncertaintyMs { get; set; }
     public Headline? Headline { get; set; }
+    public string Battery { get; set; } = "";
+    /// <summary>All the checks held; null when the run has none.</summary>
+    public bool? Passed { get; set; }
 }
 
 public sealed record CompareRow(string Metric, string Kind, double? A, double? B)
@@ -81,7 +84,10 @@ public static class LabHistory
             entry.When = LabTime.ToUtc(started).ToLocalTime();
         else
             entry.When = Directory.GetCreationTime(folder);
-        entry.Headline = LoadSummary(folder)?.Headline;
+        entry.Battery = Str(meta["battery"]) ?? "";
+        var summary = LoadSummary(folder);
+        entry.Headline = summary?.Headline;
+        entry.Passed = entry.Status == "ok" ? summary is { Checks.Count: > 0 } ? summary.Checks.All(c => c.Ok) : null : entry.Battery.Length > 0 ? false : null;
         return entry;
     }
 
@@ -113,7 +119,7 @@ public static class LabHistory
             rows.Add(new CompareRow($"{name} mean (ms)", kind, sa?.MeanMs, sb?.MeanMs));
             rows.Add(new CompareRow($"{name} stdev (ms)", kind, sa?.StdevMs, sb?.StdevMs));
         }
-        rows.Add(new CompareRow("lost (%)", "measured", a.Loss.LostPct, b.Loss.LostPct));
+        rows.Add(new CompareRow("lost on the way (%)", "measured", a.Loss.LostPct, b.Loss.LostPct));
         rows.Add(new CompareRow("duplicates (recv)", "measured", a.Loss.DuplicatesRecv, b.Loss.DuplicatesRecv));
         rows.Add(new CompareRow("out of order", "measured", a.Loss.OutOfOrder, b.Loss.OutOfOrder));
         rows.Add(new CompareRow("recv rate (Hz)", "measured", a.Rates.RecvHz, b.Rates.RecvHz));

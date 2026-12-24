@@ -7,8 +7,11 @@ namespace Mobilepad.Companion.Lab;
 /// what SDL, Steam and Wine read. USB and Wi-Fi: the companion's own uinput Xbox 360 pad (several
 /// phones → the pad whose mark axis carries a fingerprint). Bluetooth: the phone as a HID gamepad
 /// (android bt/HidDescriptor.kt), mapped back to the XUSB layout of the CSVs as WgiObserver does.
+/// It sleeps until the kernel has something: every report is recorded (none is merged with the next), at
+/// the time the kernel stamped on it, so neither this thread's turn on the CPU nor a core kept busy by
+/// constant reading gets into the measurement.
 /// </summary>
-public sealed class EvdevObserver : PollingObserver
+public sealed class EvdevObserver : ILabObserver
 {
     private readonly Func<List<EvdevNode>> _find;
     private readonly Func<EvdevDevice, ControllerState> _map;
@@ -18,6 +21,13 @@ public sealed class EvdevObserver : PollingObserver
     private EvdevDevice? _device;
     private long _nextSearch;
     private string _deviceText = "evdev (no controller found)";
+    private LabRow[] _rows = [];
+    private int _count, _quantum;
+    private long _reports, _lastNs;
+    private bool _present;
+    private ControllerState _last;
+    private volatile bool _run;
+    private Thread? _thread;
 
     private EvdevObserver(Func<List<EvdevNode>> find, Func<EvdevDevice, ControllerState> map, string mark, bool byMark)
     {
@@ -27,8 +37,13 @@ public sealed class EvdevObserver : PollingObserver
         _byMark = byMark;
     }
 
-    public override string Kind => "evdev";
-    public override string Device => _deviceText;
+    public string Kind => "evdev";
+    public string Device => _deviceText;
+    public int Quantum => _quantum;
+    public int Count => Volatile.Read(ref _count);
+    /// <summary>Reports read; there is no polling, so no rate either.</summary>
+    public long Polls => Interlocked.Read(ref _reports);
+    public double PollHz => 0;
 
     /// <summary>The companion's uinput pad (USB and Wi-Fi links).</summary>
     public static EvdevObserver VirtualPad(string mark) => new(FindVirtualPads, MapXbox, mark, byMark: true);
@@ -36,16 +51,65 @@ public sealed class EvdevObserver : PollingObserver
     /// <summary>The phone as a Bluetooth HID gamepad.</summary>
     public static EvdevObserver Bluetooth() => new(() => FindBluetooth() is { } node ? [node] : [], MapHid, "", byMark: false);
 
-    protected override void OnStart()
+    public void Start(int capacity)
     {
+        _rows = new LabRow[Math.Max(1024, capacity)];
+        _count = 0;
+        _reports = 0;
+        _lastNs = 0;
+        _present = false;
         CloseAll();
         _nextSearch = 0;
+        _run = true;
+        _thread = new Thread(Loop) { IsBackground = true, Name = "Mobilepad lab observer (evdev)" };
+        _thread.Start();
     }
 
-    public override void Dispose()
+    public List<LabRow> Stop()
     {
-        base.Dispose();
+        _run = false;
+        _thread?.Join(1000);
+        return _rows.Take(Count).ToList();
+    }
+
+    public void Dispose()
+    {
+        _run = false;
+        _thread?.Join(1000);
         CloseAll();
+    }
+
+    private void Loop()
+    {
+        Record(LabTime.NowNs(), default, false, first: true);
+        while (_run)
+        {
+            if (_device is null)
+            {
+                if (Find()) Record(LabTime.NowNs(), _map(_device!), true);
+                else Thread.Sleep(2);
+                continue;
+            }
+            var device = _device;
+            if (!device.Wait(50)) continue;
+            if (device.Drain(t => Record(t, _map(device), true))) continue;
+            // Unplugged, or gone with the session: search again (reconnect tests).
+            Record(LabTime.NowNs(), default, false);
+            CloseAll();
+        }
+    }
+
+    private void Record(long tNs, ControllerState state, bool present, bool first = false)
+    {
+        if (present) Interlocked.Increment(ref _reports);
+        if (!first && present == _present && (!present || state == _last)) return;
+        _present = present;
+        _last = state;
+        // The first row is read from this side's clock and the next ones carry the kernel's: keep them in order.
+        _lastNs = tNs = Math.Max(tNs, _lastNs);
+        if (_count >= _rows.Length) return;
+        _rows[_count] = new LabRow(-1, Stages.Obs, tNs, state, present);
+        Volatile.Write(ref _count, _count + 1);
     }
 
     private void CloseAll()
@@ -55,53 +119,40 @@ public sealed class EvdevObserver : PollingObserver
         _device = null;
     }
 
-    protected override bool Read(out ControllerState state)
+    /// <summary>Opens the controller of this run; false while it is not there (yet).</summary>
+    private bool Find()
     {
-        state = default;
-        if (_device is null)
+        // The node list changes on (re)connection; looking it up all the time would be wasteful.
+        if (_candidates.Count == 0)
         {
-            // The node list changes on (re)connection; looking it up every poll would be wasteful.
-            if (_candidates.Count == 0)
-            {
-                long now = Environment.TickCount64;
-                if (now < _nextSearch) return false;
-                _nextSearch = now + 50;
-                foreach (var node in _find())
-                    if (EvdevDevice.TryOpen(node, out var opened, out _)) _candidates.Add(opened!);
-                if (_candidates.Count == 0) return false;
-            }
-            // One candidate is taken as it is; with several, the one showing a fingerprint mark wins.
-            for (int i = _candidates.Count - 1; i >= 0; i--)
-            {
-                var c = _candidates[i];
-                if (!c.Drain())
-                {
-                    c.Dispose();
-                    _candidates.RemoveAt(i);
-                    continue;
-                }
-                var s = _map(c);
-                int value = _mark == "ry" ? s.RightY : s.RightX;
-                if (_candidates.Count == 1 || !_byMark || Fingerprint.DecodeModulo(value) >= 0)
-                {
-                    _device = c;
-                    foreach (var other in _candidates.Where(o => o != c)) other.Dispose();
-                    _candidates.Clear();
-                    _candidates.Add(c);
-                    _deviceText = $"{c.Node.Name} ({c.Node.Path}, {c.Node.Vendor:X4}:{c.Node.Product:X4})";
-                    break;
-                }
-            }
-            if (_device is null) return false;
+            long now = Environment.TickCount64;
+            if (now < _nextSearch) return false;
+            _nextSearch = now + 20;
+            foreach (var node in _find())
+                if (EvdevDevice.TryOpen(node, out var opened, out _)) _candidates.Add(opened!);
         }
-        if (!_device.Drain())
+        // One candidate is taken as it is; with several, the one showing a fingerprint mark wins.
+        for (int i = _candidates.Count - 1; i >= 0; i--)
         {
-            // Unplugged or gone with the session: search again (reconnect tests).
-            CloseAll();
-            return false;
+            var c = _candidates[i];
+            if (!c.Drain())
+            {
+                c.Dispose();
+                _candidates.RemoveAt(i);
+                continue;
+            }
+            var s = _map(c);
+            int value = _mark == "ry" ? s.RightY : s.RightX;
+            if (_candidates.Count > 1 && _byMark && Fingerprint.DecodeModulo(value) < 0) continue;
+            _device = c;
+            foreach (var other in _candidates.Where(o => o != c)) other.Dispose();
+            _candidates.Clear();
+            _candidates.Add(c);
+            _quantum = c.StickQuantum(_byMark ? [AbsX, AbsY, AbsRx, AbsRy] : [AbsX, AbsY, AbsZ, AbsRz]);
+            _deviceText = $"{c.Node.Name} ({c.Node.Path}, {c.Node.Vendor:X4}:{c.Node.Product:X4})";
+            return true;
         }
-        state = _map(_device);
-        return true;
+        return false;
     }
 
     // ---------------------------------------------------------------- discovery
@@ -259,7 +310,7 @@ public sealed class EvdevDevice : IDisposable
     private readonly byte[] _buffer = new byte[EventSize * 64];
     private readonly int[] _pendingAbs = new int[0x40];
     private readonly bool[] _pendingKeys = new bool[0x300];
-    private readonly (int Min, int Max)[] _range = new (int, int)[0x40];
+    private readonly (int Min, int Max, int Fuzz)[] _range = new (int, int, int)[0x40];
     private bool _dropped;
 
     public EvdevNode Node { get; }
@@ -290,12 +341,37 @@ public sealed class EvdevDevice : IDisposable
     /// <summary>0..1 position of an axis within its reported range.</summary>
     public double Normalized(ushort code)
     {
-        var (min, max) = _range[code];
+        var (min, max, _) = _range[code];
         return max > min ? (Abs[code] - min) / (double)(max - min) : 0;
     }
 
-    /// <summary>Reads every pending event. False when the device is gone.</summary>
-    public unsafe bool Drain()
+    /// <summary>
+    /// How far a 16-bit stick value may be from what was sent: axes with fewer steps, and the fuzz the
+    /// pad declares (16 on an Xbox 360 pad, ours included: the kernel smooths out changes that small).
+    /// </summary>
+    public int StickQuantum(ReadOnlySpan<ushort> axes)
+    {
+        int quantum = 1;
+        foreach (var code in axes)
+        {
+            var (min, max, fuzz) = _range[code];
+            if (max > min) quantum = Math.Max(quantum, Math.Max(fuzz, (int)Math.Ceiling(65535.0 / (max - min))));
+        }
+        return quantum;
+    }
+
+    /// <summary>Sleeps until there is something to read (or the device is gone), at most <paramref name="ms"/>.</summary>
+    public unsafe bool Wait(int ms)
+    {
+        var p = new PollFd { Fd = _fd, Events = 1 };
+        return poll(&p, 1, ms) > 0;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct PollFd { public int Fd; public short Events; public short Revents; }
+
+    /// <summary>Reads every pending event; <paramref name="report"/> gets the kernel's time (UTC ns) of each complete one. False when the device is gone.</summary>
+    public unsafe bool Drain(Action<long>? report = null)
     {
         if (_fd < 0) return false;
         while (true)
@@ -332,6 +408,7 @@ public sealed class EvdevDevice : IDisposable
                             Array.Copy(_pendingAbs, Abs, Abs.Length);
                             Array.Copy(_pendingKeys, Keys, Keys.Length);
                         }
+                        report?.Invoke(BitConverter.ToInt64(_buffer, off) * 1_000_000_000L + BitConverter.ToInt64(_buffer, off + 8) * 1000);
                         break;
                 }
             }
@@ -351,7 +428,7 @@ public sealed class EvdevDevice : IDisposable
         {
             if (ioctl(_fd, Ioc(2, (uint)(0x40 + a), 24), info) < 0) continue;
             _pendingAbs[a] = info[0];
-            _range[a] = (info[1], info[2]);
+            _range[a] = (info[1], info[2], info[3]);
         }
         Array.Copy(_pendingAbs, Abs, Abs.Length);
         Array.Copy(_pendingKeys, Keys, Keys.Length);
@@ -369,4 +446,5 @@ public sealed class EvdevDevice : IDisposable
     [DllImport("libc", SetLastError = true)] private static extern unsafe nint read(int fd, byte* buffer, nint count);
     [DllImport("libc", SetLastError = true)] private static extern unsafe int ioctl(int fd, nuint request, void* argument);
     [DllImport("libc")] private static extern int close(int fd);
+    [DllImport("libc", SetLastError = true)] private static extern unsafe int poll(PollFd* fds, nuint count, int timeout);
 }

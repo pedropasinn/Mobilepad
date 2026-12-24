@@ -18,6 +18,8 @@ public sealed class LabRequest
     public bool PhoneResources { get; set; } = true;
     /// <summary>adb serial; null = the first phone in "adb devices".</summary>
     public string? Serial { get; set; }
+    /// <summary>The battery this run is part of, if any.</summary>
+    public string? Battery { get; set; }
 }
 
 /// <summary>What the engine needs from the companion around it.</summary>
@@ -76,7 +78,10 @@ public sealed class LabEngine(LabHost host)
     public static int DefaultCount(string test) => test switch
     {
         LabTests.Latency => 200,
-        LabTests.Multi => 200,
+        LabTests.Multi => 500,
+        LabTests.Tap => 150,
+        LabTests.Idle => 15,
+        LabTests.Drop => 3,
         LabTests.Reliability => 20000,
         LabTests.Reconnect => 5,
         _ => 0,
@@ -89,12 +94,15 @@ public sealed class LabEngine(LabHost host)
         int rate = r.RateHz ?? 250;
         return r.Test switch
         {
-            LabTests.Latency => count * 0.3 + 3,
-            LabTests.Multi => count * 0.15 + 3,
+            LabTests.Latency => count * 0.18 + 3,
+            LabTests.Multi => count * 0.07 + 3,
+            LabTests.Tap => count * 0.115 + 3,
+            LabTests.Idle => count * 2.85 + 3,
+            LabTests.Drop => count * 5.0 + 3,
             LabTests.Analog => (r.Seconds ?? (r.Count is { } c ? c / (double)Math.Max(1, rate) : 8)) + 3,
             LabTests.Throughput => (r.Seconds ?? 10) + 3,
             LabTests.Reliability => count / (double)Math.Max(1, r.RateHz ?? 500) + 3,
-            LabTests.Reconnect => count * 15 + 5,
+            LabTests.Reconnect => count * 2.5 + 3,
             _ => 30,
         };
     }
@@ -135,7 +143,7 @@ public sealed class LabEngine(LabHost host)
             // latency: labCount = pulses, each a press (even seq) and a release (odd seq).
             progress.ExpectedSteps = request.Test switch
             {
-                LabTests.Latency => 2 * (request.Count ?? DefaultCount(request.Test)),
+                LabTests.Latency or LabTests.Tap or LabTests.Idle => 2 * (request.Count ?? DefaultCount(request.Test)),
                 LabTests.Multi or LabTests.Reliability => request.Count ?? DefaultCount(request.Test),
                 LabTests.Analog when request.Seconds is null && request.Count is null => 2000,
                 _ => 0,
@@ -144,6 +152,7 @@ public sealed class LabEngine(LabHost host)
             meta["run_id"] = runId;
             meta["test"] = request.Test;
             meta["link"] = request.Link;
+            if (request.Battery is { } battery) meta["battery"] = battery;
             meta["mark"] = mark;
             meta["status"] = "running";
             meta["params"] = new JsonObject
@@ -156,7 +165,7 @@ public sealed class LabEngine(LabHost host)
                 ["os"] = Environment.OSVersion.VersionString,
                 ["cpus"] = Environment.ProcessorCount,
                 ["companion_version"] = host.CompanionVersion,
-                ["clock"] = "DateTime.UtcNow (GetSystemTimePreciseAsFileTime)",
+                ["clock"] = OperatingSystem.IsWindows() ? "DateTime.UtcNow (GetSystemTimePreciseAsFileTime)" : "DateTime.UtcNow (CLOCK_REALTIME)",
             };
             meta["app"] = new JsonObject { ["package"] = package };
             meta["phone"] = new JsonObject { ["serial"] = serial };
@@ -179,7 +188,7 @@ public sealed class LabEngine(LabHost host)
             observer?.Start(capacity);
             sampler = new ResourceSampler(request.PhoneResources ? adb : null);
             sampler.Start();
-            LabLog.Start(capacity);
+            LabLog.Start(capacity, request.Link == LabLinks.Usb);
             long startedNs = LabTime.NowNs();
             progress.StartedTicks = Stopwatch.GetTimestamp();
 
@@ -320,11 +329,20 @@ public sealed class LabEngine(LabHost host)
                 Obs = obsRows,
                 ObserverRan = observer is not null,
                 ObserverPollHz = observer?.PollHz ?? 0,
+                ObserverQuantum = observer?.Quantum ?? 0,
                 Sync = sync,
                 Links = links,
                 BootstrapSeed = (ulong)seed,
                 PhoneReconnect = ParseReconnect(done),
             });
+            // The phone says which way its states went: a test of another link proves nothing about this one.
+            if (done?["link"]?.ToString() is { } used && used != request.Link && status == "ok")
+            {
+                status = "wrong_link";
+                meta["status"] = status;
+                meta["error"] = $"the phone was playing over {used}, not {request.Link}";
+            }
+            if (status == "ok") summary.Checks = LabVerdict.Check(summary);
             if (!havePhone) summary.Notes.Add("phone.csv missing: only the companion's stages are available");
             if (status != "ok") summary.Notes.Add($"run status: {status}");
             await File.WriteAllTextAsync(Path.Combine(folder, "summary.json"), LabJson.Serialize(summary), collect);
@@ -381,7 +399,7 @@ public sealed class LabEngine(LabHost host)
         };
         return new JsonObject
         {
-            ["method"] = "persistent adb shell, date +%s%N per line; fastest sixth of the exchanges; offset = phone - PC midpoint",
+            ["method"] = "persistent adb shell answering with its own clock (EPOCHREALTIME, or date +%s%N where it is missing); fastest sixth of the exchanges; offset = phone - PC midpoint",
             ["before"] = One(s.Before),
             ["after"] = s.After is null ? null : One(s.After),
             ["drift_ns"] = s.DriftNs,

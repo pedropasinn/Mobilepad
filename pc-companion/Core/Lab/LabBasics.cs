@@ -105,7 +105,17 @@ public static class LabTests
     public const string Reliability = "reliability";
     public const string Reconnect = "reconnect";
 
-    public static readonly string[] All = [Latency, Multi, Analog, Throughput, Reliability, Reconnect];
+    /// <summary>Presses of 5-40 ms: does the game see every one?</summary>
+    public const string Tap = "tap";
+    /// <summary>Presses after 1.5-4 s of silence, when the radio dozes.</summary>
+    public const string Idle = "idle";
+    /// <summary>The link dies without a word (cable pulled, out of range) with a button held.</summary>
+    public const string Drop = "drop";
+
+    public static readonly string[] All = [Latency, Tap, Idle, Multi, Analog, Reliability, Throughput, Reconnect, Drop];
+
+    /// <summary>Whether <paramref name="test"/> means anything on <paramref name="link"/>: a Bluetooth link cannot be made to fall silent from the app.</summary>
+    public static bool Fits(string test, string link) => test != Drop || link != LabLinks.Bluetooth;
 
     /// <summary>Axis carrying the fingerprint: ry when the test needs the right stick free of marks (analog).</summary>
     public static string MarkFor(string test) => test == Analog ? "ry" : "rx";

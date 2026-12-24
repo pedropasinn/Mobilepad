@@ -49,7 +49,7 @@ public sealed class LabForm : Form
     private Bitmap? _backdrop;
     private Rectangle _headerTile, _titleRect, _subtitleRect, _pill;
     private Rectangle _leftCard, _testCaption, _testDesc, _linkCaption, _paramCaption, _hintRect, _progressRect, _liveRect, _messageRect;
-    private readonly Rectangle[] _testChips = new Rectangle[6];
+    private readonly Rectangle[] _testChips = new Rectangle[LabTests.All.Length];
     private readonly Rectangle[] _linkChips = new Rectangle[3];
     private readonly Rectangle[] _paramLabels = new Rectangle[4];
     private readonly Rectangle[] _paramWells = new Rectangle[4];
@@ -212,9 +212,9 @@ public sealed class LabForm : Form
         int chipH = V(32) + (k < 1 ? S(4) : 0), chipGap = V(8);
         _testCaption = new Rectangle(x, y, inner, capH);
         y += capH + V(10);
-        int chipW = (inner - chipGap) / 2;
-        for (int i = 0; i < 6; i++)
-            _testChips[i] = new Rectangle(x + (i % 2) * (chipW + chipGap), y + (i / 2) * (chipH + chipGap), chipW, chipH);
+        int chipW = (inner - 2 * chipGap) / 3;
+        for (int i = 0; i < _testChips.Length; i++)
+            _testChips[i] = new Rectangle(x + (i % 3) * (chipW + chipGap), y + (i / 3) * (chipH + chipGap), chipW, chipH);
         y += 3 * chipH + 2 * chipGap + V(10);
         int descH = Draw.Measure("X\nX\nX", _smallFont).Height;
         _testDesc = new Rectangle(x, y, inner, descH);
@@ -336,9 +336,7 @@ public sealed class LabForm : Form
         if (enabled) _hits.Add(new Hit(r, click, null, false));
     }
 
-    private static readonly string[] TestLabels = ["Latency", "Multi", "Analog", "Throughput", "Reliability", "Reconnect"];
-
-    private string TestDescription(string test) => test switch
+    private string TestDescription(string test) => LabTexts.Description(test) ?? test switch
     {
         LabTests.Latency => T("Impulsi di un pulsante a intervalli casuali: latenza per fase, perdite, duplicati.",
             "Pulses of one button at random intervals: latency per stage, losses, duplicates.",
@@ -365,10 +363,10 @@ public sealed class LabForm : Form
         Draw.Glass(g, _leftCard, S(20));
         bool idle = !_engine.Running;
         Draw.Text(g, T("TEST", "TEST", "测试", "測試", "テスト"), _captionFont, _testCaption, Theme.AccentLight, TextFormatFlags.SingleLine);
-        for (int i = 0; i < 6; i++)
+        for (int i = 0; i < _testChips.Length; i++)
         {
             var test = LabTests.All[i];
-            Chip(g, _testChips[i], TestLabels[i], _test == test, idle, () => { _test = test; ApplyTestParams(); Invalidate(); });
+            Chip(g, _testChips[i], LabTexts.Label(test), _test == test, idle, () => { _test = test; ApplyTestParams(); Invalidate(); });
         }
         Draw.Text(g, TestDescription(_test), _smallFont, _testDesc, Theme.Muted, TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis);
 
@@ -383,7 +381,7 @@ public sealed class LabForm : Form
         Draw.Text(g, T("PARAMETRI", "PARAMETERS", "参数", "參數", "パラメーター"), _captionFont, _paramCaption, Theme.AccentLight, TextFormatFlags.SingleLine);
         string[] labels =
         [
-            _test == LabTests.Latency ? T("Impulsi", "Pulses", "次数", "次數", "回数") : T("Passi / cicli", "Steps / cycles", "步数 / 循环", "步數 / 循環", "ステップ / 回"),
+            _test is LabTests.Latency or LabTests.Tap or LabTests.Idle ? T("Impulsi", "Pulses", "次数", "次數", "回数") : T("Passi / cicli", "Steps / cycles", "步数 / 循环", "步數 / 循環", "ステップ / 回"),
             "Seed",
             T("Frequenza (Hz)", "Rate (Hz)", "频率 (Hz)", "頻率 (Hz)", "レート (Hz)"),
             T("Secondi", "Seconds", "秒", "秒", "秒"),
@@ -634,8 +632,14 @@ public sealed class LabForm : Form
         var l = s.Loss;
         items.Add((T("Passi comandati", "Steps commanded", "指令步数", "指令步數", "指令ステップ"), l.Expected.ToString("N0"), false));
         items.Add(("send / recv / submit / obs", $"{l.Sent:N0} / {l.Received:N0} / {l.Submitted:N0} / {(l.ObserverRan ? l.Observed.ToString("N0") : "—")}", false));
-        items.Add((T("Persi prima di recv", "Lost before recv", "recv 前丢失", "recv 前遺失", "recv 前の欠落"), l.LostBeforeRecv.ToString("N0"), l.LostBeforeRecv > 0));
-        if (l.ObserverRan) items.Add((T("Persi prima di obs", "Lost before obs", "obs 前丢失", "obs 前遺失", "obs 前の欠落"), $"{l.LostBeforeObs:N0} ({l.LostPct:0.##}%)", l.LostBeforeObs > 0));
+        if (l.Merged > 0) items.Add((T("Uniti prima di partire", "Merged before leaving", "发送前合并", "傳送前合併", "送信前に統合"), l.Merged.ToString("N0"), false));
+        items.Add((T("Persi nel collegamento", "Lost on the link", "连接中丢失", "連線中遺失", "接続中の欠落"), $"{l.LostOnLink + l.LostAtPad:N0} ({l.LostPct:0.##}%)", l.LostOnLink + l.LostAtPad > 0));
+        if (l.KeepAlives > 0) items.Add((T("Ripetuti per tenere vivo il collegamento", "Repeated to keep alive", "保活重复", "保活重複", "維持のための再送"), l.KeepAlives.ToString("N0"), false));
+        if (s.Taps is { } taps)
+        {
+            items.Add((T("Tocchi visti", "Presses seen", "识别的按键", "辨識的按鍵", "認識した押下"), $"{taps.Seen:N0} / {taps.Total:N0}", taps.Seen < taps.Total));
+            items.Add((T("Tocco più breve visto", "Shortest press seen", "识别的最短按键", "辨識的最短按鍵", "認識した最短の押下"), $"{LabCharts.Ms(taps.ShortestSeenMs)} ms", false));
+        }
         items.Add((T("Duplicati (send / recv)", "Duplicates (send / recv)", "重复 (send / recv)", "重複 (send / recv)", "重複 (send / recv)"), $"{l.DuplicatesSend} / {l.DuplicatesRecv}", l.DuplicatesRecv > 0));
         items.Add((T("Fuori ordine", "Out of order", "乱序", "亂序", "順序違い"), l.OutOfOrder.ToString("N0"), l.OutOfOrder > 0));
         items.Add((T("Senza marca (recv / obs)", "Unmarked (recv / obs)", "无标记 (recv / obs)", "無標記 (recv / obs)", "マークなし (recv / obs)"), $"{l.UnmarkedRecv} / {l.UnmarkedObs}", false));
@@ -663,6 +667,8 @@ public sealed class LabForm : Form
                 times.Count > 0 ? $"{LabCharts.Ms(rc.MeanMs)} / {LabCharts.Ms(rc.MaxMs)} ms ({times.Count})" : "—", false));
             if (rc.Cycles > 0)
                 items.Add((T("Cicli riconnessi", "Cycles reconnected", "已重连的循环", "已重新連線的循環", "再接続したサイクル"), $"{rc.Reconnected} / {rc.Cycles}", rc.Reconnected < rc.Cycles));
+            if (rc.ReleaseMs.Count > 0)
+                items.Add((T("Rilasciato dopo", "Released after", "松开用时", "放開用時", "離れるまで"), $"{LabCharts.Ms(rc.ReleaseMs.Average())} / {LabCharts.Ms(rc.ReleaseMs.Max())} ms", false));
             items.Add((T("Rilasciato dopo la caduta", "Released after the drop", "断开后已释放", "中斷後已放開", "切断後に解放"),
                 $"obs {rc.ReleasedAfterDrop} / {rc.Drops}" + (rc.Cycles > 0 ? $", app {rc.ReleasedAfterReconnectPhone} / {rc.Cycles}" : ""), rc.ReleasedAfterDrop < rc.Drops));
         }
@@ -864,7 +870,7 @@ public sealed class LabForm : Form
     private void ApplyTestParams()
     {
         // Which parameters each test reads (SPEC §4); the others are greyed out.
-        bool count = _test is LabTests.Latency or LabTests.Multi or LabTests.Reliability or LabTests.Reconnect;
+        bool count = _test is not (LabTests.Analog or LabTests.Throughput);
         bool rate = _test is LabTests.Analog or LabTests.Throughput or LabTests.Reliability;
         bool seconds = _test is LabTests.Analog or LabTests.Throughput;
         _count.Enabled = count;

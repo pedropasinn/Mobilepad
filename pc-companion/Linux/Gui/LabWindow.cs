@@ -27,6 +27,8 @@ internal sealed class LabWindow : AC.Window
     private string _link = LabLinks.Usb;
     private View _view = View.Results;
     private CancellationTokenSource? _stopCts;
+    /// <summary>Tests still to run of the battery under way; 0 = none.</summary>
+    private int _batteryLeft;
     private string _message = "";
     private bool _messageIsError;
 
@@ -44,7 +46,7 @@ internal sealed class LabWindow : AC.Window
     private readonly Surface _surface;
     private readonly AC.Canvas _overlay = new();
     private readonly AC.TextBox _count = new(), _seed = new(), _rate = new(), _seconds = new();
-    private readonly PillButton _run = new(), _stop = new(), _open = new(), _copyJson = new(), _export = new(),
+    private readonly PillButton _run = new(), _batteryButton = new(), _stop = new(), _open = new(), _copyJson = new(), _export = new(),
         _show = new(), _compareButton = new(), _refresh = new();
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(250) };
 
@@ -58,7 +60,7 @@ internal sealed class LabWindow : AC.Window
     private Size _client;
     private Rectangle _pill;
     private Rectangle _leftCard, _testCaption, _testDesc, _linkCaption, _paramCaption, _hintRect, _progressRect, _liveRect, _messageRect;
-    private readonly Rectangle[] _testChips = new Rectangle[6];
+    private readonly Rectangle[] _testChips = new Rectangle[LabTests.All.Length];
     private readonly Rectangle[] _linkChips = new Rectangle[3];
     private readonly Rectangle[] _paramLabels = new Rectangle[4];
     private readonly Rectangle[] _paramWells = new Rectangle[4];
@@ -80,8 +82,8 @@ internal sealed class LabWindow : AC.Window
         {
             AdbPath = adb.AdbPath,
             CompanionVersion = _version,
-            CreateObserver = CreateObserver,
-            CheckLink = CheckLink,
+            CreateObserver = LinuxLab.CreateObserver,
+            CheckLink = link => LinuxLab.CheckLink(server, link),
         });
 
         Title = $"Mobilepad Lab {_version}";
@@ -107,6 +109,7 @@ internal sealed class LabWindow : AC.Window
         }
 
         Setup(_run, T("Avvia", "Run", "运行", "執行", "実行"), Glyph.Play, primary: true, StartRun);
+        Setup(_batteryButton, LabTexts.Battery, "", primary: false, RunBattery);
         Setup(_stop, T("Ferma", "Stop", "停止", "停止", "停止"), Glyph.Stop, primary: false, () => _stopCts?.Cancel());
         Setup(_open, T("Cartella", "Folder", "文件夹", "資料夾", "フォルダー"), Glyph.Folder, primary: false, OpenFolder);
         Setup(_copyJson, "JSON", Glyph.Copy, primary: false, CopyJson);
@@ -115,7 +118,7 @@ internal sealed class LabWindow : AC.Window
         Setup(_compareButton, T("Confronta", "Compare", "比较", "比較", "比較"), Glyph.Compare, primary: true, CompareSelected);
         Setup(_refresh, "", Glyph.Refresh, primary: false, ReloadHistory);
 
-        _overlay.Children.AddRange([_count, _seed, _rate, _seconds, _run, _stop, _open, _copyJson, _export, _show, _compareButton, _refresh]);
+        _overlay.Children.AddRange([_count, _seed, _rate, _seconds, _run, _batteryButton, _stop, _open, _copyJson, _export, _show, _compareButton, _refresh]);
 
         _link = _server.Sessions.Any(s => s.IsUsb) ? LabLinks.Usb : _server.Sessions.Any() ? LabLinks.Wifi : LabLinks.Usb;
         ApplyTestParams();
@@ -210,9 +213,9 @@ internal sealed class LabWindow : AC.Window
         int chipH = V(32) + (k < 1 ? S(4) : 0), chipGap = V(8);
         _testCaption = new Rectangle(x, y, inner, capH);
         y += capH + V(10);
-        int chipW = (inner - chipGap) / 2;
-        for (int i = 0; i < 6; i++)
-            _testChips[i] = new Rectangle(x + (i % 2) * (chipW + chipGap), y + (i / 2) * (chipH + chipGap), chipW, chipH);
+        int chipW = (inner - 2 * chipGap) / 3;
+        for (int i = 0; i < _testChips.Length; i++)
+            _testChips[i] = new Rectangle(x + (i % 3) * (chipW + chipGap), y + (i / 3) * (chipH + chipGap), chipW, chipH);
         y += 3 * chipH + 2 * chipGap + V(10);
         int descH = Draw.Measure("X\nX\nX", _smallFont).Height;
         _testDesc = new Rectangle(x, y, inner, descH);
@@ -238,7 +241,9 @@ internal sealed class LabWindow : AC.Window
         y += hintH + V(14);
         int buttonH = k < 1 ? S(32) : S(34);
         int stopW = _stop.PreferredWidth(buttonH);
-        PaintedControl.Place(_run, new Rectangle(x, y, inner - stopW - chipGap, buttonH));
+        int batteryW = _batteryButton.PreferredWidth(buttonH);
+        PaintedControl.Place(_run, new Rectangle(x, y, inner - stopW - batteryW - 2 * chipGap, buttonH));
+        PaintedControl.Place(_batteryButton, new Rectangle(x + inner - stopW - chipGap - batteryW, y, batteryW, buttonH));
         PaintedControl.Place(_stop, new Rectangle(x + inner - stopW, y, stopW, buttonH));
         y += buttonH + V(16);
         _progressRect = new Rectangle(x, y, inner, S(8));
@@ -323,9 +328,7 @@ internal sealed class LabWindow : AC.Window
         if (enabled) _hits.Add(new Hit(r, click, null, false));
     }
 
-    private static readonly string[] TestLabels = ["Latency", "Multi", "Analog", "Throughput", "Reliability", "Reconnect"];
-
-    private string TestDescription(string test) => test switch
+    private string TestDescription(string test) => LabTexts.Description(test) ?? test switch
     {
         LabTests.Latency => T("Impulsi di un pulsante a intervalli casuali: latenza per fase, perdite, duplicati.",
             "Pulses of one button at random intervals: latency per stage, losses, duplicates.",
@@ -350,12 +353,12 @@ internal sealed class LabWindow : AC.Window
     private void PaintLeft(Graphics g)
     {
         Draw.Glass(g, _leftCard, S(20));
-        bool idle = !_engine.Running;
+        bool idle = !_engine.Running && _batteryLeft == 0;
         Draw.Text(g, T("TEST", "TEST", "测试", "測試", "テスト"), _captionFont, _testCaption, Palette.AccentLight, TextFormatFlags.SingleLine);
-        for (int i = 0; i < 6; i++)
+        for (int i = 0; i < _testChips.Length; i++)
         {
             var test = LabTests.All[i];
-            Chip(g, _testChips[i], TestLabels[i], _test == test, idle, () => { _test = test; ApplyTestParams(); Invalidate(); });
+            Chip(g, _testChips[i], LabTexts.Label(test), _test == test, idle, () => { _test = test; ApplyTestParams(); Invalidate(); });
         }
         Draw.Text(g, TestDescription(_test), _smallFont, _testDesc, Palette.Muted, TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis);
 
@@ -370,7 +373,7 @@ internal sealed class LabWindow : AC.Window
         Draw.Text(g, T("PARAMETRI", "PARAMETERS", "参数", "參數", "パラメーター"), _captionFont, _paramCaption, Palette.AccentLight, TextFormatFlags.SingleLine);
         string[] labels =
         [
-            _test == LabTests.Latency ? T("Impulsi", "Pulses", "次数", "次數", "回数") : T("Passi / cicli", "Steps / cycles", "步数 / 循环", "步數 / 循環", "ステップ / 回"),
+            _test is LabTests.Latency or LabTests.Tap or LabTests.Idle ? T("Impulsi", "Pulses", "次数", "次數", "回数") : T("Passi / cicli", "Steps / cycles", "步数 / 循环", "步數 / 循環", "ステップ / 回"),
             "Seed",
             T("Frequenza (Hz)", "Rate (Hz)", "频率 (Hz)", "頻率 (Hz)", "レート (Hz)"),
             T("Secondi", "Seconds", "秒", "秒", "秒"),
@@ -482,6 +485,29 @@ internal sealed class LabWindow : AC.Window
         int bodyH = Draw.Measure("X", _bodyFont).Height;
         int smallH = Draw.Measure("X", _smallFont).Height;
 
+        // The battery this run belongs to: one chip per test, what passed and what did not.
+        if (_summaryEntry is { Battery.Length: > 0 } inBattery)
+        {
+            var runs = _history.Where(h => h.Battery == inBattery.Battery).OrderBy(h => h.Id).ToList();
+            var title = $"{LabTexts.Battery} · {LabTexts.LinkLabel(inBattery.Link)} · {runs.Count(h => h.Passed == true)} / {runs.Count}";
+            LabCharts.Text(g, title, _cardTitleFont, new Rectangle(c.X, y, c.Width, S(24)), Palette.Text, TextFormatFlags.EndEllipsis);
+            y += S(32);
+            int perRow = Math.Clamp(c.Width / S(118), 1, Math.Max(1, runs.Count)), gap = S(8), w = (c.Width - (perRow - 1) * gap) / perRow, rowH = S(34);
+            for (int i = 0; i < runs.Count; i++)
+            {
+                var run = runs[i];
+                var r = new Rectangle(c.X + i % perRow * (w + gap), y + i / perRow * (rowH + gap), w, rowH);
+                var color = run.Passed == true ? Palette.Success : Palette.Danger;
+                using (var path = Draw.Rounded(r, S(12)))
+                using (var fill = new SolidBrush(run.Id == inBattery.Id ? Color.FromArgb(80, color) : Color.FromArgb(28, color)))
+                    g.FillPath(fill, path);
+                LabCharts.Text(g, (run.Passed == true ? "✓ " : "✕ ") + LabTexts.Label(run.Test), _pillFont, r, run.Id == inBattery.Id ? Color.White : color,
+                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+                _hits.Add(new Hit(r, () => LoadRun(run), null, true));
+            }
+            y += (runs.Count + perRow - 1) / perRow * (rowH + gap) + S(12);
+        }
+
         // Title lines.
         LabCharts.Text(g, s.RunId, _cardTitleFont, new Rectangle(c.X, y, c.Width, S(24)), Palette.Text, TextFormatFlags.EndEllipsis);
         y += S(26);
@@ -524,6 +550,28 @@ internal sealed class LabWindow : AC.Window
             if (tiles[i].Tag.Length > 0) DrawTag(g, new Point(r.Right - S(12), r.Y + S(10)), tiles[i].Tag, alignRight: true);
         }
         y += tileH + S(16);
+
+        // What a game needs, line by line.
+        if (s.Checks.Count > 0)
+        {
+            LabCharts.Text(g, T("COSA SERVE AL GIOCO", "WHAT A GAME NEEDS", "游戏的要求", "遊戲的要求", "ゲームに必要なこと"), _captionFont, new Rectangle(c.X, y, c.Width, S(18)), Palette.AccentLight);
+            y += S(24);
+            int px = c.X, ph = S(28);
+            foreach (var check in s.Checks)
+            {
+                var text = (check.Ok ? "✓  " : "✕  ") + LabTexts.Check(check);
+                int w = Math.Min(c.Width, Draw.Measure(text, _bodyFont).Width + S(26));
+                if (px + w > c.X + c.Width) { px = c.X; y += ph + S(8); }
+                var r = new Rectangle(px, y, w, ph);
+                var color = check.Ok ? Palette.Success : Palette.Danger;
+                using (var path = Draw.Rounded(r, ph / 2f))
+                using (var fill = new SolidBrush(Color.FromArgb(check.Ok ? 24 : 60, color)))
+                    g.FillPath(fill, path);
+                LabCharts.Text(g, text, _bodyFont, r, check.Ok ? Palette.Text : color, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+                px += w + S(8);
+            }
+            y += ph + S(18);
+        }
 
         // Stage chips (choose what the histogram and CDF show).
         if (s.Stages.Count > 0)
@@ -621,8 +669,14 @@ internal sealed class LabWindow : AC.Window
         var l = s.Loss;
         items.Add((T("Passi comandati", "Steps commanded", "指令步数", "指令步數", "指令ステップ"), l.Expected.ToString("N0"), false));
         items.Add(("send / recv / submit / obs", $"{l.Sent:N0} / {l.Received:N0} / {l.Submitted:N0} / {(l.ObserverRan ? l.Observed.ToString("N0") : "—")}", false));
-        items.Add((T("Persi prima di recv", "Lost before recv", "recv 前丢失", "recv 前遺失", "recv 前の欠落"), l.LostBeforeRecv.ToString("N0"), l.LostBeforeRecv > 0));
-        if (l.ObserverRan) items.Add((T("Persi prima di obs", "Lost before obs", "obs 前丢失", "obs 前遺失", "obs 前の欠落"), $"{l.LostBeforeObs:N0} ({l.LostPct:0.##}%)", l.LostBeforeObs > 0));
+        if (l.Merged > 0) items.Add((T("Uniti prima di partire", "Merged before leaving", "发送前合并", "傳送前合併", "送信前に統合"), l.Merged.ToString("N0"), false));
+        items.Add((T("Persi nel collegamento", "Lost on the link", "连接中丢失", "連線中遺失", "接続中の欠落"), $"{l.LostOnLink + l.LostAtPad:N0} ({l.LostPct:0.##}%)", l.LostOnLink + l.LostAtPad > 0));
+        if (l.KeepAlives > 0) items.Add((T("Ripetuti per tenere vivo il collegamento", "Repeated to keep alive", "保活重复", "保活重複", "維持のための再送"), l.KeepAlives.ToString("N0"), false));
+        if (s.Taps is { } taps)
+        {
+            items.Add((T("Tocchi visti", "Presses seen", "识别的按键", "辨識的按鍵", "認識した押下"), $"{taps.Seen:N0} / {taps.Total:N0}", taps.Seen < taps.Total));
+            items.Add((T("Tocco più breve visto", "Shortest press seen", "识别的最短按键", "辨識的最短按鍵", "認識した最短の押下"), $"{LabCharts.Ms(taps.ShortestSeenMs)} ms", false));
+        }
         items.Add((T("Duplicati (send / recv)", "Duplicates (send / recv)", "重复 (send / recv)", "重複 (send / recv)", "重複 (send / recv)"), $"{l.DuplicatesSend} / {l.DuplicatesRecv}", l.DuplicatesRecv > 0));
         items.Add((T("Fuori ordine", "Out of order", "乱序", "亂序", "順序違い"), l.OutOfOrder.ToString("N0"), l.OutOfOrder > 0));
         items.Add((T("Senza marca (recv / obs)", "Unmarked (recv / obs)", "无标记 (recv / obs)", "無標記 (recv / obs)", "マークなし (recv / obs)"), $"{l.UnmarkedRecv} / {l.UnmarkedObs}", false));
@@ -650,6 +704,8 @@ internal sealed class LabWindow : AC.Window
                 times.Count > 0 ? $"{LabCharts.Ms(rc.MeanMs)} / {LabCharts.Ms(rc.MaxMs)} ms ({times.Count})" : "—", false));
             if (rc.Cycles > 0)
                 items.Add((T("Cicli riconnessi", "Cycles reconnected", "已重连的循环", "已重新連線的循環", "再接続したサイクル"), $"{rc.Reconnected} / {rc.Cycles}", rc.Reconnected < rc.Cycles));
+            if (rc.ReleaseMs.Count > 0)
+                items.Add((T("Rilasciato dopo", "Released after", "松开用时", "放開用時", "離れるまで"), $"{LabCharts.Ms(rc.ReleaseMs.Average())} / {LabCharts.Ms(rc.ReleaseMs.Max())} ms", false));
             items.Add((T("Rilasciato dopo la caduta", "Released after the drop", "断开后已释放", "中斷後已放開", "切断後に解放"),
                 $"obs {rc.ReleasedAfterDrop} / {rc.Drops}" + (rc.Cycles > 0 ? $", app {rc.ReleasedAfterReconnectPhone} / {rc.Cycles}" : ""), rc.ReleasedAfterDrop < rc.Drops));
         }
@@ -729,18 +785,18 @@ internal sealed class LabWindow : AC.Window
             var hl = e.Headline;
             string[] cells =
             [
-                "", e.When.ToString("g", CultureInfo.CurrentCulture), e.Test, e.Link,
+                "", e.When.ToString("g", CultureInfo.CurrentCulture), LabTexts.Label(e.Test), LabTexts.LinkLabel(e.Link),
                 e.AppVersion.Length > 0 ? e.AppVersion + (e.AppCommit.Length > 0 ? $" · {e.AppCommit}" : "") : "—",
                 hl?.Stage ?? "—",
                 hl is { N: > 0 } ? LabCharts.Ms(hl.P50Ms) : "—",
                 hl is { N: > 0 } ? LabCharts.Ms(hl.P99Ms) : "—",
                 hl is null ? "—" : $"{hl.Lost}/{hl.Expected}",
                 e.SyncUncertaintyMs > 0 ? LabCharts.Ms(e.SyncUncertaintyMs) : "—",
-                e.Status,
+                e.Passed switch { true => "✓", false => "✕", _ => e.Status },
             ];
             for (int i = 1; i < cells.Length; i++)
             {
-                var color = i == 10 && e.Status != "ok" ? Palette.Warning : i == 6 ? Palette.Text : Palette.Muted;
+                var color = i == 10 && e.Passed is { } passed ? passed ? Palette.Success : Palette.Danger : i == 10 && e.Status != "ok" ? Palette.Warning : i == 6 ? Palette.Text : Palette.Muted;
                 LabCharts.Text(g, cells[i], i >= 6 && i <= 9 ? _monoFont : _bodyFont, new Rectangle(xs[i], row.Y, xs[i + 1] - xs[i] - S(6), row.Height), color,
                     TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | (i >= 6 && i <= 9 ? TextFormatFlags.Right : 0));
             }
@@ -820,7 +876,7 @@ internal sealed class LabWindow : AC.Window
     private void ApplyTestParams()
     {
         // Which parameters each test reads (SPEC §4); the others are greyed out.
-        bool count = _test is LabTests.Latency or LabTests.Multi or LabTests.Reliability or LabTests.Reconnect;
+        bool count = _test is not (LabTests.Analog or LabTests.Throughput);
         bool rate = _test is LabTests.Analog or LabTests.Throughput or LabTests.Reliability;
         bool seconds = _test is LabTests.Analog or LabTests.Throughput;
         _count.IsEnabled = count;
@@ -911,6 +967,44 @@ internal sealed class LabWindow : AC.Window
         DoLayout();
     }
 
+    /// <summary>Every test on the chosen link, one after the other; each one is a run of its own in the history.</summary>
+    private async void RunBattery()
+    {
+        if (_engine.Running || _batteryLeft > 0) return;
+        var requests = LabBattery.Requests(_link, LabBattery.NewId(_link)).ToList();
+        _stopCts = new CancellationTokenSource();
+        var stop = _stopCts.Token;
+        _batteryLeft = requests.Count;
+        SetMessage("", false);
+        _timer.Start();
+        UpdateButtons();
+        void Show(int i)
+        {
+            if (i < requests.Count) _test = requests[i].Test;
+            ApplyTestParams();
+            SetMessage(i < requests.Count ? string.Format(T("Test {0} di {1}", "Test {0} of {1}", "测试 {0} / {1}", "測試 {0} / {1}", "テスト {0} / {1}"), i + 1, requests.Count) : "", false);
+        }
+        Show(0);
+        string? problem = null;
+        await Task.Run(() => LabBattery.RunAsync(_engine, _link, requests, (request, result) => Dispatcher.UIThread.Post(() =>
+        {
+            Show(requests.Count - --_batteryLeft);
+            if (result.Error is { Length: > 0 }) problem = $"{LabTexts.Label(request.Test)}: {result.Error}";
+            ReloadHistory();
+            if (result.Folder.Length > 0 && LabHistory.ReadEntry(result.Folder) is { } entry) LoadRun(entry, result.Summary);
+            _view = View.Results;
+            _scroll = 0;
+            DoLayout();
+        }), stop));
+        Dispatcher.UIThread.Post(() =>
+        {
+            _batteryLeft = 0;
+            _timer.Stop();
+            UpdateButtons();
+            SetMessage(problem ?? "", problem is not null);
+        });
+    }
+
     private void SetMessage(string message, bool error)
     {
         _message = message;
@@ -921,7 +1015,8 @@ internal sealed class LabWindow : AC.Window
     private void UpdateButtons()
     {
         bool running = _engine.Running;
-        _run.IsEnabled = !running && _adb.AdbPath is not null;
+        running |= _batteryLeft > 0;
+        _run.IsEnabled = _batteryButton.IsEnabled = !running && _adb.AdbPath is not null;
         _stop.IsEnabled = running;
         foreach (var box in new[] { _count, _seed, _rate, _seconds }) box.IsReadOnly = running;
         bool haveRun = _summaryEntry is not null;
@@ -1010,36 +1105,5 @@ internal sealed class LabWindow : AC.Window
             SetMessage(target, false);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { SetMessage(e.Message, true); }
-    }
-
-    // ------------------------------------------------------------------ engine hooks (Linux)
-
-    private ILabObserver? CreateObserver(string link, string mark) =>
-        link == LabLinks.Bluetooth ? EvdevObserver.Bluetooth() : EvdevObserver.VirtualPad(mark);
-
-    private string? CheckLink(string link)
-    {
-        switch (link)
-        {
-            case LabLinks.Usb when !_server.Sessions.Any(s => s.IsUsb):
-                return T("Collega prima il telefono via USB nell'app.", "Connect the phone over USB in the app first.", "请先在应用中通过 USB 连接手机。", "請先在 App 中透過 USB 連接手機。", "まずアプリで USB 接続してください。");
-            case LabLinks.Wifi when !_server.Sessions.Any(s => !s.IsUsb):
-                return T("Collega prima il telefono via Wi‑Fi nell'app (ADB serve comunque, anche via cavo).", "Connect the phone over Wi‑Fi in the app first (ADB is still needed, by cable is fine).",
-                    "请先在应用中通过 Wi‑Fi 连接手机（仍需要 ADB，可用数据线）。", "請先在 App 中透過 Wi‑Fi 連接手機（仍需要 ADB，可用傳輸線）。", "まずアプリで Wi‑Fi 接続してください（ADB は必要、ケーブルで可）。");
-            case LabLinks.Usb or LabLinks.Wifi when EvdevObserver.VirtualPadProblem() is { } problem:
-                return problem;
-            case LabLinks.Bluetooth:
-                // The kernel creates the event device shortly after the HID link comes up.
-                for (int i = 0; i < 20; i++)
-                {
-                    if (EvdevObserver.FindBluetooth() is not null) return null;
-                    Thread.Sleep(100);
-                }
-                return EvdevObserver.BluetoothProblem() ?? T("Linux non vede il gamepad Bluetooth: associa Mobilepad via Bluetooth e attivalo nell'app.",
-                    "Linux does not see the Bluetooth gamepad: pair Mobilepad over Bluetooth and turn it on in the app.",
-                    "Linux 未检测到蓝牙手柄：请通过蓝牙配对 Mobilepad 并在应用中开启。", "Linux 未偵測到藍牙手把：請透過藍牙配對 Mobilepad 並在 App 中開啟。",
-                    "Linux が Bluetooth ゲームパッドを認識していません：Mobilepad を Bluetooth でペアリングし、アプリで有効にしてください。");
-        }
-        return null;
     }
 }

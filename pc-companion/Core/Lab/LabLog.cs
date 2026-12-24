@@ -27,6 +27,11 @@ public static class LabLog
     /// <summary>Checked on the receive path; true only while a lab run records.</summary>
     public static volatile bool Active;
 
+    /// <summary>Which sessions are recorded while a run is on: another phone playing on the same PC stays out.</summary>
+    private static volatile bool _usb;
+
+    public static bool Records(bool usb) => Active && _usb == usb;
+
     private static Entry[] _buffer = [];
     private static int _next;
     private static long _dropped;
@@ -39,9 +44,10 @@ public static class LabLog
     public static long Dropped => Interlocked.Read(ref _dropped);
 
     /// <summary>Allocates and pre-faults the buffer, then turns recording on.</summary>
-    public static void Start(int capacity)
+    public static void Start(int capacity, bool usb = true)
     {
         Active = false;
+        _usb = usb;
         var buffer = new Entry[Math.Max(1024, capacity)];
         // Touch every page now, so the first records do not take page faults on the receive thread.
         for (int i = 0; i < buffer.Length; i += 128) buffer[i].TNs = 0;
@@ -73,7 +79,7 @@ public static class LabLog
     /// <summary>Connection events seen by the companion during a run (reconnect test).</summary>
     public static void Link(string kind, string detail)
     {
-        if (!Active) return;
+        if (!Records(detail == "usb")) return;
         var e = new LinkEvent(LabTime.NowNs(), kind, detail);
         lock (Links) Links.Add(e);
     }

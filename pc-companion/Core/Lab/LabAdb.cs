@@ -115,12 +115,25 @@ public sealed record SyncModel(SyncResult Before, SyncResult? After)
 }
 
 /// <summary>
-/// Clock sync over one persistent "adb shell" that answers every line with <c>date +%s%N</c>
-/// (an exchange costs a few ms; a new "adb shell date" per sample costs ~50 ms and is lopsided).
+/// Clock sync over one persistent "adb shell" that answers every line with its own clock,
+/// <c>$EPOCHREALTIME</c> (Android's shell is mksh: µs, and no program is started: 0.3 ms per exchange).
+/// Starting <c>date</c> for every line, as before 23/12/2026, took 5-7 ms, nearly all of it before the
+/// clock was read: every phone→PC latency came out about 2.4 ms too long. It is still the fallback.
 /// </summary>
 public static class ClockSync
 {
     public const int DefaultExchanges = 240;
+
+    public const string Command = "while read l; do if [ -n \"$EPOCHREALTIME\" ]; then echo $EPOCHREALTIME; else date +%s%N; fi; done";
+
+    /// <summary>One answer in ns: "seconds.micros" (the shell's clock; some locales write a comma) or "date +%s%N".</summary>
+    public static long? ParseClock(string line)
+    {
+        var parts = line.Trim().Split(' ')[0].Split('.', ',');
+        if (parts.Length == 1) return long.TryParse(parts[0], out var ns) && ns > 0 ? ns : null;
+        if (parts.Length != 2 || !long.TryParse(parts[0], out var s) || !long.TryParse(parts[1].PadRight(9, '0')[..9], out var fraction)) return null;
+        return s * 1_000_000_000L + fraction;
+    }
 
     public static SyncResult Measure(LabAdb adb, int exchanges = DefaultExchanges, CancellationToken ct = default)
     {
@@ -132,7 +145,7 @@ public static class ClockSync
             UseShellExecute = false,
             CreateNoWindow = true,
         };
-        foreach (var a in new[] { "-s", adb.Serial, "shell", "while read l; do date +%s%N; done" }) info.ArgumentList.Add(a);
+        foreach (var a in new[] { "-s", adb.Serial, "shell", Command }) info.ArgumentList.Add(a);
         using var process = Process.Start(info)!;
         process.StandardInput.AutoFlush = true;
         process.StandardInput.NewLine = "\n";
@@ -151,7 +164,7 @@ public static class ClockSync
                 long t1 = LabTime.NowNs();
                 if (line is null) break;
                 if (i < 5) continue;
-                if (long.TryParse(line.Trim().Split(' ')[0], out var phone)) samples.Add((t0, phone, t1));
+                if (ParseClock(line) is { } phone) samples.Add((t0, phone, t1));
             }
         }
         finally

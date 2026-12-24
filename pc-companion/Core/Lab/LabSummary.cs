@@ -18,6 +18,9 @@ public sealed class LabSummary
     public List<AxisStats> Axes { get; set; } = [];
     public IntegrityStats Integrity { get; set; } = new();
     public ReconnectStats? Reconnect { get; set; }
+    public TapStats? Taps { get; set; }
+    /// <summary>What a game needs, one line per requirement; empty in runs made before 23/12/2026.</summary>
+    public List<LabCheck> Checks { get; set; } = [];
     public SeriesData Series { get; set; } = new();
     public Headline Headline { get; set; } = new();
     public List<string> Notes { get; set; } = [];
@@ -80,6 +83,14 @@ public sealed class LossStats
     public int Submitted { get; set; }
     public int Observed { get; set; }
     public bool ObserverRan { get; set; }
+    /// <summary>Steps replaced by a newer one before leaving the phone (by design: only the newest state matters). Not a loss.</summary>
+    public int Merged { get; set; }
+    /// <summary>Left the phone and never reached the companion (Bluetooth: never reached the controller).</summary>
+    public int LostOnLink { get; set; }
+    /// <summary>Handed to the virtual controller and not seen by the observer.</summary>
+    public int LostAtPad { get; set; }
+    /// <summary>The same state sent again on purpose, to keep the link alive (every 200 ms when nothing moves).</summary>
+    public int KeepAlives { get; set; }
     public int LostBeforeRecv { get; set; }
     public int LostBeforeObs { get; set; }
     public double LostPct { get; set; }
@@ -143,8 +154,26 @@ public sealed class ReconnectStats
     public int Drops { get; set; }
     /// <summary>Drops after which the observer saw the buttons released (or the pad gone) before the link came back.</summary>
     public int ReleasedAfterDrop { get; set; }
+    /// <summary>From the drop to the moment the game sees the held button let go, ms.</summary>
+    public List<double> ReleaseMs { get; set; } = [];
     public double MeanMs { get; set; }
     public double MaxMs { get; set; }
+}
+
+/// <summary>Presses commanded and seen by the game, in all and by how long they were held.</summary>
+public sealed class TapStats
+{
+    public int Total { get; set; }
+    public int Seen { get; set; }
+    /// <summary>Shortest press that arrived / longest one that did not, ms.</summary>
+    public double ShortestSeenMs { get; set; }
+    public double LongestMissedMs { get; set; }
+}
+
+/// <summary>One requirement: <paramref name="Value"/> must be at most (or, with <paramref name="AtLeast"/>, at least) <paramref name="Limit"/>.</summary>
+public sealed record LabCheck(string Key, double Value, double Limit, string Unit, bool AtLeast = false)
+{
+    public bool Ok => AtLeast ? Value >= Limit : Value <= Limit;
 }
 
 public sealed class SeriesData

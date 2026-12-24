@@ -302,4 +302,111 @@ public class LabAnalysisTests
         Assert.Equal(1.0, p50.Delta!.Value, 3);
         Assert.Equal("estimated", p50.Kind);
     }
+
+    [Fact]
+    public void StatesMergedOnThePhone_AreNotLosses_AndKeepAlivesAreNotDuplicates()
+    {
+        var run = Build(20);
+        // Steps 4 and 5 were replaced by newer ones before leaving; step 9 left and never arrived.
+        run.Phone.RemoveAll(r => r.Stage == Stages.Send && r.Seq is 4 or 5);
+        foreach (var list in new[] { run.Pc, run.Obs })
+            list.RemoveAll(r => r.State.RightX == Fingerprint.Mark(4) || r.State.RightX == Fingerprint.Mark(5) || r.State.RightX == Fingerprint.Mark(9));
+        var last = run.Pc.Last(r => r.Stage == Stages.Recv && r.State.RightX == Fingerprint.Mark(19));
+        run.Pc.Add(last with { TNs = last.TNs + 200_000_000 });
+        var s = Analyze(run);
+        Assert.Equal((2, 1, 0), (s.Loss.Merged, s.Loss.LostOnLink, s.Loss.LostAtPad));
+        Assert.Equal(1, s.Headline.Lost);
+        Assert.Equal((0, 1), (s.Loss.DuplicatesRecv, s.Loss.KeepAlives));
+    }
+
+    /// <summary>The Xbox pad smooths changes under its fuzz (16): a stick at rest reads -1 and is still whole.</summary>
+    [Fact]
+    public void ObserverQuantum_ForgivesThePadsFuzz_AndNothingMore()
+    {
+        LabSummary With(short offset)
+        {
+            var run = Build(20);
+            run.Obs = run.Obs.Select(o => o with { State = o.State with { LeftY = offset } }).ToList();
+            return LabAnalysis.Analyze(new LabInput { Phone = run.Phone, Pc = run.Pc, Obs = run.Obs, ObserverRan = true, Sync = Sync(), ObserverQuantum = 16 });
+        }
+        Assert.Equal(100, With(-1).Integrity.IntactObsPct);
+        Assert.Equal(0, With(300).Integrity.IntactObsPct);
+    }
+
+    [Fact]
+    public void Taps_CountThePressesTheGameNeverSaw()
+    {
+        var run = new Run();
+        for (int i = 0; i < 20; i++)
+        {
+            var st = Step(i, (ushort)(i % 2 == 0 ? 0x2000 : 0));
+            long t = T0 + i * 20_000_000L;
+            foreach (var stage in new[] { Stages.Cmd, Stages.State, Stages.Send }) run.Phone.Add(new LabRow(i, stage, t + PhoneAhead, st));
+            if (i != 6) run.Obs.Add(new LabRow(-1, Stages.Obs, t + 2_000_000, st));
+        }
+        var s = LabAnalysis.Analyze(new LabInput { Test = LabTests.Tap, Link = LabLinks.Bluetooth, Phone = run.Phone, Obs = run.Obs, ObserverRan = true, Sync = Sync() });
+        Assert.Equal((10, 9), (s.Taps!.Total, s.Taps.Seen));
+        Assert.Equal(20, s.Taps.LongestMissedMs, 3);
+        Assert.False(LabVerdict.Check(s).Single(c => c.Key == "missed_presses").Ok);
+        // Over Bluetooth nothing passes through the companion: the loss is on the link.
+        Assert.Equal(1, s.Loss.LostOnLink);
+    }
+
+    [Theory]
+    [InlineData(1200, true)]
+    [InlineData(4000, false)]
+    public void Drop_MeasuresWhenTheHeldButtonIsLetGo(int releaseMs, bool good)
+    {
+        long down = T0 + 500_000_000;
+        var held = Step(0, 0x2000);
+        var s = LabAnalysis.Analyze(new LabInput
+        {
+            Test = LabTests.Drop, Sync = Sync(), ObserverRan = true,
+            Phone = [new LabRow(0, Stages.Cmd, T0 + PhoneAhead, held)],
+            Obs = [new LabRow(-1, Stages.Obs, T0 + 2_000_000, held), new LabRow(-1, Stages.Obs, down + releaseMs * 1_000_000L, default)],
+            PhoneReconnect = [new PhoneReconnectCycle(down + PhoneAhead, null, 400_000_000, true, true, null)],
+        });
+        Assert.Equal(releaseMs, s.Reconnect!.ReleaseMs.Single(), 3);
+        Assert.Equal(good, LabVerdict.Check(s).All(c => c.Ok));
+    }
+
+    /// <summary>A drop with nothing held proves nothing about letting go.</summary>
+    [Fact]
+    public void Drop_WithoutAHeldButton_DoesNotPass()
+    {
+        var s = LabAnalysis.Analyze(new LabInput
+        {
+            Test = LabTests.Drop, Sync = Sync(), ObserverRan = true,
+            Obs = [new LabRow(-1, Stages.Obs, T0, default), new LabRow(-1, Stages.Obs, T0 + 700_000_000, Step(3, 0))],
+            PhoneReconnect = [new PhoneReconnectCycle(T0 + 500_000_000 + PhoneAhead, null, 400_000_000, true, true, null)],
+        });
+        Assert.Equal(0, s.Reconnect!.ReleasedAfterDrop);
+        Assert.False(LabVerdict.Check(s).Single(c => c.Key == "not_released").Ok);
+    }
+
+    [Fact]
+    public void ClockAnswers_FromTheShellAndFromDate()
+    {
+        Assert.Equal(1798063155129337000, ClockSync.ParseClock("1798063155.129337\r"));
+        Assert.Equal(1798063155129337000, ClockSync.ParseClock("1798063155,129337"));
+        Assert.Equal(1798063155136880652, ClockSync.ParseClock("1798063155136880652"));
+        Assert.Null(ClockSync.ParseClock("%N"));
+        Assert.Null(ClockSync.ParseClock(""));
+    }
+
+    [Fact]
+    public void LabLog_RecordsOnlyTheLinkUnderTest()
+    {
+        LabLog.Start(1024, usb: false);
+        try { Assert.Equal((false, true), (LabLog.Records(usb: true), LabLog.Records(usb: false))); }
+        finally { LabLog.Stop(); }
+        Assert.False(LabLog.Records(usb: false));
+    }
+
+    [Fact]
+    public void Battery_LeavesOutWhatTheLinkCannotDo()
+    {
+        Assert.Equal(LabTests.All, LabBattery.Requests(LabLinks.Usb, "b").Select(r => r.Test));
+        Assert.DoesNotContain(LabTests.Drop, LabBattery.Requests(LabLinks.Bluetooth, "b").Select(r => r.Test));
+    }
 }

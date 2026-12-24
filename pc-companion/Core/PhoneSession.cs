@@ -367,16 +367,16 @@ public sealed class PhoneSession : IDisposable
         bool resumed = _stalled;
         _stalled = false;
         // Lab stages recv/submit (labs/SPEC.md): one volatile read when no lab run is active.
-        if (Lab.LabLog.Active) Lab.LabLog.Record(Lab.LabLog.StageRecv, s);
+        if (Lab.LabLog.Records(IsUsb)) Lab.LabLog.Record(Lab.LabLog.StageRecv, s);
         lock (_pad)
         {
             // A closing session (or one whose pad a newer connection took over) must not touch it.
             if (_cts.IsCancellationRequested) return;
             // submit_start: lock held, right before the driver call; submit = the call returned.
-            if (Lab.LabLog.Active) Lab.LabLog.Record(Lab.LabLog.StageSubmitStart, s);
+            if (Lab.LabLog.Records(IsUsb)) Lab.LabLog.Record(Lab.LabLog.StageSubmitStart, s);
             _pad.Update(s);
         }
-        if (Lab.LabLog.Active) Lab.LabLog.Record(Lab.LabLog.StageSubmit, s);
+        if (Lab.LabLog.Records(IsUsb)) Lab.LabLog.Record(Lab.LabLog.StageSubmit, s);
         if (resumed) Changed?.Invoke(this);
     }
 
