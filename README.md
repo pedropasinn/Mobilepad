@@ -13,6 +13,7 @@
 <p align="center">
   <a href="#download">Download</a> ·
   <a href="docs/PROTOCOL.md">Protocol</a> ·
+  <a href="docs/ARQUITETURA-MULTIPROTOCOLO.md">Arquitetura dos perfis (PT)</a> ·
   <a href="CONTRIBUTING.md">Contributing</a>
 </p>
 
@@ -42,7 +43,7 @@ see. Only Bluetooth works with nothing installed on the other side.
 | Mac | Mobilepad app | nothing | Bluetooth (SDL and Steam games) → [steps](#bluetooth-no-software-on-the-host) |
 | Android phone, tablet or TV | Mobilepad app | nothing | Bluetooth → [steps](#bluetooth-no-software-on-the-host) |
 | Nintendo Switch with Atmosphère | Mobilepad app | **Sysmodule** | Wi‑Fi → [steps](#nintendo-switch-atmosphère) |
-| Nintendo Switch, stock | Mobilepad app + Shizuku | nothing | Bluetooth → [steps](#switch-over-bluetooth-needs-shizuku) |
+| Nintendo Switch, stock | Compatible Android up to 13 + Shizuku | nothing | Bluetooth → [steps](#switch-over-bluetooth) |
 
 Which one to pick on a PC: the **cable** is the fastest and most stable link, **Wi‑Fi** is the same
 thing without the wire, and **Bluetooth** is the one to use when you cannot or do not want to

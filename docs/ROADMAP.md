@@ -1,5 +1,7 @@
 # Ideas for later
 
+For the current Bluetooth profiles, DualShock 4 experiments and Linux virtual controller design, see the [architecture](ARQUITETURA-MULTIPROTOCOLO.md) and [implementation plan](PLANO-MULTIPROTOCOLO.md) in Portuguese.
+
 Not planned for a release yet. Each item says what works already, what would be new, and what it costs.
 
 ## Works today, only needs documenting

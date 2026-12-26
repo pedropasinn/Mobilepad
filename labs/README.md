@@ -4,6 +4,7 @@ Laboratório de medição do Mobilepad: latência por etapa, variação, perdas,
 
 - [`SPEC.md`](SPEC.md): o contrato entre o app, o companion e a análise (formatos, etapas, marca de correlação, disparo).
 - [`AUDITORIA.md`](AUDITORIA.md): o que o primeiro teste media, os erros encontrados e os resultados já obtidos (USB × Bluetooth).
+- [PERFIS.md](PERFIS.md) reúne a matriz por perfil, os critérios de compatibilidade e a ficha de ensaio.
 
 ## Como usar
 

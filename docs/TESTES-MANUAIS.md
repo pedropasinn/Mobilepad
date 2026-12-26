@@ -1,5 +1,7 @@
 # Roteiros de teste manual
 
+Para comparar os perfis Bluetooth no Android, validar sensores e registrar resultados por jogo, use a [bancada de perfis](../labs/PERFIS.md).
+
 Passo a passo para o que só se confere com o aparelho na mão. Cada passo traz o resultado
 esperado; anote o que for diferente (com foto da tela, se der) e a versão testada.
 

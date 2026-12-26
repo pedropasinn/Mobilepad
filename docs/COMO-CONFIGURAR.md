@@ -67,8 +67,12 @@ Com o companion, os jogos enxergam um controle de Xbox 360 com fio, com vibraç�
 - **Com Atmosphère:** copie a pasta `atmosphere` de `Mobilepad-Switch-<versão>.zip` para a raiz do
   cartão SD e inicie o *Mobilepad* pelo ovl-sysmodules (menu Tesla). Com o Switch na mesma rede
   Wi‑Fi, toque em **Procurar** no app e escolha *Nintendo Switch*.
-- **Original:** instale e inicie o [Shizuku](https://shizuku.rikka.app/) no celular e toque em
-  *Conceder* em *Ajustes → Shizuku*; depois pareie por Bluetooth. Nem todo celular consegue.
+- **Original:** a partir do sistema 12 do Switch, o projeto depende da classe Bluetooth de
+  controle. Em aparelhos compatíveis até o Android 13, inicie o [Shizuku](https://shizuku.rikka.app/),
+  toque em *Conceder* em *Ajustes → Shizuku* e pareie por Bluetooth. No Android 14 ou superior,
+  o método de ajuste usado pelo app não está disponível. O caminho Wi-Fi acima requer Atmosphère.
+
+Veja [quais perfis existem e o que já foi testado](ARQUITETURA-MULTIPROTOCOLO.md).
 
 ## Não funcionou?
 
