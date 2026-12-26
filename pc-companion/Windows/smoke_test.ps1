@@ -29,17 +29,26 @@ function Find-Pad([uint32]$buttons) {
 
 $app = Start-Process -FilePath $Exe -PassThru
 try {
-  $client = $null
-  foreach ($try in 1..60) {
-    if ($app.HasExited) { throw "the companion closed with code $($app.ExitCode)" }
-    try { $client = New-Object Net.Sockets.TcpClient("127.0.0.1", 47800); break } catch { Start-Sleep -Milliseconds 500 }
-  }
-  if (-not $client) { throw "the companion does not listen on 47800" }
-  $client.ReceiveTimeout = 5000
-  $stream = $client.GetStream()
+  # The first try connects as early as it can, while the window is still opening; both must work.
   [byte[]]$hello = @(1, 0x23, 0x45, 0x67, 0x89, 0xAB, 0xCD, 0xEF) + [Text.Encoding]::ASCII.GetBytes("MBP") + 1
-  Send $stream 1 0 $hello
-  do { $head = Read-Exactly $stream 5; $body = Read-Exactly $stream (($head[0] + 256 * $head[1]) - 5) } while ($head[4] -ne 0)
+  $early = $null; $body = $null
+  foreach ($attempt in 1..2) {
+    $client = $null
+    foreach ($try in 1..60) {
+      if ($app.HasExited) { throw "the companion closed with code $($app.ExitCode)" }
+      try { $client = New-Object Net.Sockets.TcpClient("127.0.0.1", 47800); break } catch { Start-Sleep -Milliseconds 200 }
+    }
+    if (-not $client) { throw "the companion does not listen on 47800" }
+    $client.ReceiveTimeout = 5000
+    $stream = $client.GetStream()
+    Send $stream 1 0 $hello
+    try {
+      do { $head = Read-Exactly $stream 5; $body = Read-Exactly $stream (($head[0] + 256 * $head[1]) - 5) } while ($head[4] -ne 0)
+      Write-Host "ok: connection $attempt accepted"
+      if ($attempt -eq 1) { Send $stream 2 37 @(); $client.Close() }
+    } catch { Write-Host "connection $attempt refused: $_"; if ($attempt -eq 2) { throw }; $early = "$_" }
+    if ($attempt -eq 1) { Start-Sleep -Seconds 5 }
+  }
   if ($body[2] -ne 1) { throw "expected OS 1 (Windows), got $($body[2])" }
 
   # A held, left stick right, right trigger half: buttons, four axes, two spare bytes less, triggers.
@@ -63,6 +72,7 @@ try {
   if (Find-Pad 0x1000) { throw "the controller stayed after the goodbye" }
   if ($app.HasExited) { throw "the companion closed by itself" }
   Write-Host "ok: goodbye removes the controller"
+  if ($early) { throw "a phone that connects while the window opens is refused: $early" }
 }
 finally {
   $log = Join-Path $env:LOCALAPPDATA "Mobilepad/companion.log"

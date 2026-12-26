@@ -220,6 +220,7 @@ public sealed class PhoneSession : IDisposable
         catch (Exception e) when (e is not OutOfMemoryException)
         {
             Log.Write(L.T($"Controller virtuale: {e.Message}", $"Virtual controller: {e.Message}", $"虚拟控制器：{e.Message}", $"虛擬控制器：{e.Message}", $"仮想コントローラー：{e.Message}", $"Controle virtual: {e.Message}"));
+            Log.Write(e.ToString()); // where it failed: driver messages alone say little
         }
         finally
         {
