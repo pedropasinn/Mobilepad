@@ -72,7 +72,7 @@ internal static class ControllerPainter
             if (Bodies.Count >= 3) Bodies.Clear();
             Bodies[key] = body = g.Picture(new SizeF(area.Right, area.Bottom), scaling, picture => Body(picture, P, ox, oy, mm, k));
         }
-        g.DrawPicture(body);
+        g.DrawPicture(body, scaling);
 
         Stick(g, P(-39, 28), k * 1.28f, live ? s.LeftX : (short)0, live ? s.LeftY : (short)0, (b & L3) != 0, "L3", F(16));
         Stick(g, P(19.5f, 50), k * 1.28f, live ? s.RightX : (short)0, live ? s.RightY : (short)0, (b & R3) != 0, "R3", F(16));

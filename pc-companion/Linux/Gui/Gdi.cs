@@ -248,13 +248,17 @@ public sealed class Graphics(AM.DrawingContext context)
     public AM.Imaging.RenderTargetBitmap Picture(SizeF size, double scaling, Action<Graphics> paint)
     {
         var pixels = new A.PixelSize(Math.Max(1, (int)Math.Ceiling(size.Width * scaling)), Math.Max(1, (int)Math.Ceiling(size.Height * scaling)));
-        var picture = new AM.Imaging.RenderTargetBitmap(pixels, new A.Vector(96 * scaling, 96 * scaling));
+        // At 96 dpi, with the scale applied here: a picture with its own dpi was drawn enlarged on screens not at 100%.
+        var picture = new AM.Imaging.RenderTargetBitmap(pixels);
         using var drawing = picture.CreateDrawingContext();
+        using var scaled = drawing.PushTransform(A.Matrix.CreateScale(scaling, scaling));
         paint(new Graphics(drawing));
         return picture;
     }
 
-    public void DrawPicture(AM.Imaging.RenderTargetBitmap picture) => context.DrawImage(picture, new A.Rect(picture.Size));
+    /// <summary>Draws what <see cref="Picture"/> kept, made for the same <paramref name="scaling"/>.</summary>
+    public void DrawPicture(AM.Imaging.RenderTargetBitmap picture, double scaling) =>
+        context.DrawImage(picture, new A.Rect(picture.Size), new A.Rect(0, 0, picture.Size.Width / scaling, picture.Size.Height / scaling));
 
     public IDisposable Clip(GraphicsPath path) => context.PushGeometryClip(path.ToGeometry());
 
