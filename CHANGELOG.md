@@ -1,5 +1,10 @@
 # Changelog
 
+## Próxima versão
+
+- Companion (Linux): em telas com escala diferente de 100%, o controle ao vivo aparecia gigante e cortado.
+- README com as telas atuais e as medições no Linux; `tools/teste-celulares.py` testa quatro celulares simulados.
+
 ## 0.4.0 – 2026-12-26
 
 - O app avisa quando há versão nova, baixa, confere e abre a instalação. Olha as releases do GitHub só com o app aberto, no máximo a cada 12 horas; em Ajustes → Sobre dá para procurar na hora.

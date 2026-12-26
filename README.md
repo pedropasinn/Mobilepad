@@ -18,7 +18,12 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/controller.png" width="720" alt="Controller screen">
+  <img src="docs/images/controller.png" width="720" alt="Controller screen, violet skin">
+</p>
+<p align="center">
+  <img src="docs/images/skin-frost.png" width="238" alt="Frost skin">
+  <img src="docs/images/skin-cream.png" width="238" alt="Cream skin">
+  <img src="docs/images/mario-kart.png" width="238" alt="Mario Kart 8 layout: floating stick and icon buttons">
 </p>
 
 https://github.com/user-attachments/assets/23830aa1-3279-40f5-998a-7bd0f6a0e140
@@ -50,7 +55,7 @@ thing without the wire, and **Bluetooth** is the one to use when you cannot or d
 install the companion.
 
 Everything is on the [Releases](../../releases) page. The app shows this guide the first time it
-opens and keeps it under *How to set up* on its home screen; the companion has the same entry in
+opens and keeps it under *Help* on its home screen; the companion has the same entry in
 its window. Em português: [docs/COMO-CONFIGURAR.md](docs/COMO-CONFIGURAR.md).
 
 ## Features
@@ -58,7 +63,7 @@ its window. Em português: [docs/COMO-CONFIGURAR.md](docs/COMO-CONFIGURAR.md).
 - **Three ways to connect**
   | Link | How | Host sees |
   |---|---|---|
-  | USB | Companion on the PC + `adb reverse` over the cable (set up by the companion) | Xbox 360 controller |
+  | USB | Companion on the PC. On Linux the cable works without USB debugging (Android accessory mode); on Windows it goes through `adb`, set up by the companion | Xbox 360 controller |
   | Wi‑Fi | Companion (Windows/Linux) or the Switch sysmodule (Atmosphère) | Xbox 360 controller / Pro Controller |
   | Bluetooth HID | *PC · Android · TV*: generic gamepad + keyboard, Xbox controller or DualSense, no software on the host; *Switch*: Pro Controller (Android 13 or older with Shizuku) | The chosen controller |
 
@@ -69,11 +74,17 @@ its window. Em português: [docs/COMO-CONFIGURAR.md](docs/COMO-CONFIGURAR.md).
   | macOS | – | Generic gamepad + keyboard (SDL/Steam games) |
   | Android phone, tablet, Android TV, Google TV | – | Gamepad + keyboard, recognised natively |
   | Nintendo Switch | Sysmodule → Pro Controller (Atmosphère, Wi‑Fi) | Pro Controller (Shizuku) |
-- **Measured latency** (Galaxy S25 → laptop, touch command → what a game reads, 2,000 presses
-  each): USB cable ~5.6 ms median, Bluetooth ~9 ms median, no presses lost. Details in
+- **Measured latency** (Galaxy S25 → laptop, touch command → what a game reads): USB cable
+  ~2.4 ms median on Linux and ~5.6 ms on Windows, Wi‑Fi ~5.7 ms, Bluetooth ~9 ms. Details in
   [Measured results](#measured-results).
-- **Home** with a bottom dock (Connect, Controller, Motion, Settings); *Search* lists companions
-  and consoles on the local network, QR code and `IP:port` still work.
+- **Home** with a bottom dock (Play, Controller, Motion, Settings). *Play* finds the cable and the
+  computers on the Wi‑Fi by itself and connects with one tap; QR code and `IP:port` still work.
+- **Disconnects when you are done**: closing the app disconnects at once, and while connected the
+  notification has a red **Disconnect** button.
+- **Several phones at once** on one PC, each with its own controller (tested with four simulated phones on Linux, where
+  each phone also keeps its player number after a reconnection).
+- **Update notice**: the app tells you when there is a new release, checks the download and opens the
+  installer (from 0.4.0 on; *Settings → About* checks right away).
 - **HOME is the menu button**: a tap opens the in-game menu, a hold presses Home/Guide on the PC.
   A lit ring around it shows the connection: orange by cable, teal over Wi‑Fi, blue over Bluetooth,
   pulsing while it connects, red when it dropped.
@@ -83,7 +94,7 @@ its window. Em português: [docs/COMO-CONFIGURAR.md](docs/COMO-CONFIGURAR.md).
   layout). Optional floating stick that centres where the thumb lands.
 - **Custom buttons**: name, icon, output and size; a button can latch after a 0.25 s hold (a tap
   stays an ordinary press), with a vibration when it locks and releases.
-- **Presets**, including ready-made **Mario Kart Wii** and **Mario Kart 8 Deluxe** layouts (icon buttons, latching gas pedal,
+- **Ready-made layouts**, including **Mario Kart Wii** and **Mario Kart 8 Deluxe** layouts (icon buttons, latching gas pedal,
   floating stick). Two layouts at hand: swap race ⇄ menus from the quick menu or a custom swap button.
   A preset the PC asks for keeps the edits made to it.
 - **Skins**: built-in skins with per-button face colours, plus imported Delta skins (`.deltaskin`).
@@ -115,18 +126,22 @@ its window. Em português: [docs/COMO-CONFIGURAR.md](docs/COMO-CONFIGURAR.md).
 ## Screenshots
 
 <p align="center">
-  <img src="docs/images/mario-kart.png" width="420" alt="Mario Kart Wii preset: floating stick and icon buttons on the right">
-  <img src="docs/images/layout-editor.png" width="420" alt="Layout editor: move, resize, opacity, custom buttons with lock">
-  <img src="docs/images/connect.png" width="420" alt="Connect: Wi-Fi, USB and Bluetooth">
-  <img src="docs/images/profiles.png" width="420" alt="Game profiles">
+  <img src="docs/images/home.png" width="420" alt="Play: the computer on the cable and the ones on this Wi‑Fi">
+  <img src="docs/images/cable-guide.png" width="420" alt="First-run guide: using the cable on Linux">
+  <img src="docs/images/bluetooth.png" width="420" alt="Bluetooth: universal gamepad, Xbox, DualSense or Switch, and saved devices">
+  <img src="docs/images/layouts.png" width="420" alt="Ready-made button layouts">
+  <img src="docs/images/layout-editor.png" width="420" alt="Layout editor: drag, resize and add buttons">
   <img src="docs/images/skins.png" width="420" alt="Controller skins">
-  <img src="docs/images/motion.png" width="420" alt="Motion: steering, sensor, shake, DSU">
-  <img src="docs/images/menu.png" width="420" alt="In-game menu with quick settings">
+  <img src="docs/images/profiles.png" width="420" alt="Game profiles">
+  <img src="docs/images/menu.png" width="420" alt="In-game menu">
   <img src="docs/images/macros.png" width="420" alt="Macros and radial wheels">
+  <img src="docs/images/update.png" width="420" alt="Notice of a new version">
 </p>
 
+The companion on Linux, with one phone on the cable and another on Wi‑Fi (two simulated phones here):
+
 <p align="center">
-  <img src="docs/images/lab.png" width="720" alt="Mobilepad Lab in the companion: latency per stage, histogram, CDF, losses">
+  <img src="docs/images/companion.png" width="720" alt="Companion window: QR code to join and the live controller of each player">
 </p>
 
 ## Download
@@ -166,8 +181,12 @@ for your computer if you will connect by cable or Wi‑Fi ([what to install wher
    sudo usermod -aG input $USER   # then log out and back in
    ```
 2. Run `./mobilepad-companion`: its window shows a QR code (`--terminal` for no window). Connect as on Windows
-   (QR, *Search* or `IP:47800`; USB needs `adb` in `PATH`). Open TCP 47800 and UDP 47801–47805
-   if a firewall is active.
+   (QR, *Search* or `IP:47800`). Open TCP 47800 and UDP 47801–47805 if a firewall is active.
+3. **USB:** plug the phone in with the companion open and tap **OK** when the phone asks to open
+   Mobilepad. No USB debugging and no `adb` needed. If you installed the udev rule before 0.4.0,
+   install it again: it changed. If the phone has USB debugging on, the companion uses `adb` when it finds it.
+
+Phone and computer must be on the same Wi‑Fi: guest networks usually keep devices from seeing each other.
 
 Games see a wired Xbox 360 controller (same identity as the kernel `xpad` driver), with rumble.
 
@@ -197,7 +216,8 @@ which needs a phone that can change its Bluetooth device class (most cannot with
 
 ### Bluetooth (no software on the host)
 
-1. In the app pick *PC · Android · TV*, tap *Turn on Bluetooth*, then *Make visible*.
+1. In the app open *Bluetooth*, turn on *Phone's Bluetooth*, pick the kind of controller
+   (*Universal* works everywhere) and tap *Pair a device*.
 2. On the PC, Mac, phone or TV add a Bluetooth device and pick the phone.
 3. Next time the phone reconnects by itself when the app starts.
 
@@ -224,13 +244,18 @@ asks for a proof only Sony's controllers can give. Play them through Remote Play
 
 ## Mobilepad Lab
 
+<p align="center">
+  <img src="docs/images/lab.png" width="720" alt="Mobilepad Lab on Linux: latency of the cable without USB debugging">
+</p>
+
 Measures the controller end to end: latency per stage, several buttons at once, analog axes,
 throughput, reliability and reconnection, over USB, Wi‑Fi or Bluetooth. The phone stays on the USB
 cable (ADB) for clock sync and triggering whatever link is tested.
 
-- In the Windows companion click **Lab**, pick test and link, press Run; results (histogram, CDF,
-  per-stage bars, metrics) are kept per app version under `%LOCALAPPDATA%\Mobilepad\lab\runs\`.
-- Scripted runs: `MobilepadCompanion.exe --lab <test> <link> [count]`, with `<test>` one of
+- In the companion click **Lab**, pick test and link, press Run; results (histogram, CDF,
+  per-stage bars, metrics) are kept per app version under `%LOCALAPPDATA%\Mobilepad\lab\runs\`
+  (Linux: `~/.local/share/Mobilepad/lab/runs/`).
+- Scripted runs on Linux: `mobilepad-companion --battery usb|wifi|bt [test[:count] …]`; on Windows: `MobilepadCompanion.exe --lab <test> <link> [count]`, with `<test>` one of
   `latency`, `multi`, `analog`, `throughput`, `reliability`, `reconnect` and `<link>` one of
   `usb`, `wifi`, `bt`.
 - Spec and results: [labs/README.md](labs/README.md), [labs/SPEC.md](labs/SPEC.md),
@@ -238,28 +263,40 @@ cable (ADB) for clock sync and triggering whatever link is tested.
 
 ### Measured results
 
-Galaxy S25 → Windows laptop, Mobilepad Lab, 2,000 presses of one button (4,001 states) per link,
-from the moment the app commands the press to the moment a game reads it (XInput for USB,
-Windows.Gaming.Input for Bluetooth). Phone→PC times depend on clock sync (±5 ms); times inside one
-device are measured directly.
+From the moment the app commands a press to the moment a game can read it. Phone→PC times depend on
+clock sync (±0.2 ms on Linux, ±5 ms on Windows); times inside one device are measured directly.
+
+**Linux** – Galaxy S25 → laptop, app and companion 0.4.0, 26 December 2026:
+
+| Link | Presses | Median | P90 | P95 | P99 | Worst | Lost |
+|---|---|---|---|---|---|---|---|
+| **USB, no debugging** (accessory mode) | 250 | **2.4 ms** | 4.1 ms | 5.9 ms | 16.0 ms | 27.8 ms | 0 |
+| **USB through adb** (debugging on) | 350 | **2.7 ms** | 5.0 ms | 8.7 ms | 16.4 ms | 23.4 ms | 0 |
+| **Wi‑Fi**, 5 GHz network shared with other devices | 250 | **5.7 ms** | 16.4 ms | 19.1 ms | 22.9 ms | 31.1 ms | 0 |
+
+**Windows** – Galaxy S25 → laptop, first version, November 2026, 2,000 presses per link:
 
 | Link | Median | P90 | P95 | P99 | Worst | Lost |
 |---|---|---|---|---|---|---|
-| **USB cable** (companion + virtual Xbox pad) | **5.6 ms** | 11.2 ms | 17.7 ms | 51 ms | 209 ms | 0 |
-| **Bluetooth** (PC · Android · TV mode) | **9.0 ms** | 19.5 ms | 22.0 ms | 27.5 ms | 85 ms | 0 |
+| **USB through adb** | **5.6 ms** | 11.2 ms | 17.7 ms | 51 ms | 209 ms | 0 |
+| **Bluetooth** (universal gamepad) | **9.0 ms** | 19.5 ms | 22.0 ms | 27.5 ms | 85 ms | 0 |
 
 Where the time goes (medians):
 
-| Stage | USB cable | Bluetooth |
-|---|---|---|
-| Inside the phone (command → handed to the link) | 1.3 ms | 1.9 ms |
-| Link (cable via ADB / Bluetooth radio) → PC | 4.1 ms | 6.3 ms (radio → game) |
-| Companion → virtual pad | 0.13 ms | — |
-| Virtual pad → game | 0.06 ms | — |
+| Stage | Linux, USB no debugging | Windows, USB adb | Windows, Bluetooth |
+|---|---|---|---|
+| Inside the phone (command → handed to the link) | 1.4 ms | 1.3 ms | 1.9 ms |
+| Link → PC | 0.9 ms | 4.1 ms | 6.3 ms (radio → game) |
+| Companion → virtual pad → game | 0.02 ms | 0.19 ms | — |
 
-- **USB cable**: the fastest link and the best median. The ADB tunnel alone is clean (3,000 round
-  trips: median 2.7 ms, worst 8.6 ms), so the rarer spikes in the table come from the laptop being
-  busy (other apps, a video playing doubled them), not from the cable; still being investigated.
+- **Very short taps** (a few ms, shorter than a finger makes): 120 of 120 arrived through adb, 119 of
+  120 without debugging. The missing one lasted 11 ms and was dropped inside the app; known, to be fixed.
+- **Four phones at once** (simulated, on two Linux computers): 500 presses each, all delivered in
+  order and only to the right player. From the companion to the game: median 0.15–0.34 ms, worst 1.9 ms.
+  Run it with `tools/teste-celulares.py <companion>`.
+- **Wi‑Fi depends on the network**: with the stick moving all the time (four runs, about 195 updates per
+  second), the median was 4.1–4.4 ms in every run, and P95 was 8.5–14.4 ms in three. In the other one the network
+  stalled for 3 s: P95 96 ms and 4% of the updates lost. For a race or a fighting game, use the cable.
 - **Bluetooth**: about 60% of presses arrive in 2–8 ms; the rest wait for the next radio window
   when the link has been idle (Bluetooth power saving), up to ~25 ms. Turning the phone's Wi‑Fi off
   made no difference.
@@ -282,6 +319,7 @@ an independent analysis of the network protocol, documented in [docs/PROTOCOL.md
 |---|---|---|
 | Android app | JDK 17+, Android SDK (platform 36) | `cd android && ./gradlew assembleRelease` |
 | Unit tests | same | `cd android && ./gradlew testDebugUnitTest` |
+| README pictures | same, ImageMagick | `tools/imagens-readme.sh` |
 | Windows companion | .NET 8 SDK | `cd pc-companion/Windows && dotnet publish -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o ../publish/win-x64` |
 | Linux companion | .NET 8 SDK | `cd pc-companion/Linux && dotnet publish -c Release -r linux-x64 --self-contained -p:PublishSingleFile=true -o ../publish/linux-x64` |
 | iOS app | macOS, Xcode 15+, XcodeGen | `cd ios && xcodegen generate` (see [ios/README.md](ios/README.md)) |
@@ -298,7 +336,7 @@ android/          Android app (Kotlin, Jetpack Compose)
 pc-companion/     PC companion (C#, .NET 8)
   Core/           shared protocol, sessions, discovery, ADB
   Windows/        WinForms app, ViGEmBus pad, SendInput keyboard, Lab screen
-  Linux/          console app, uinput pad and keyboard
+  Linux/          Avalonia window and terminal, uinput pad and keyboard, Lab
 switch-sysmodule/ Atmosphère sysmodule (C, libnx): virtual Pro Controller over Wi‑Fi
 ios/              iPhone/iPad app (SwiftUI), Wi‑Fi only
 labs/             Mobilepad Lab: spec, audit and results

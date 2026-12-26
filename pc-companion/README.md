@@ -32,7 +32,7 @@ other. Close the one you are not using.
 ## Linux
 
 Requirements: a kernel with `uinput` (every mainstream distribution) and access to `/dev/uinput`
-(see `70-mobilepad-uinput.rules`); for USB, `adb` in `PATH`. Release builds are self-contained.
+(see `70-mobilepad-uinput.rules`); USB needs nothing else, only `adb` in `PATH` if the phone has USB debugging on. Release builds are self-contained.
 
 ```bash
 cd Linux
