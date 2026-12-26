@@ -1,9 +1,10 @@
 # Changelog
 
-## Próxima versão
+## 0.4.1 – 2026-12-26
 
 - Um toque muito curto não se perde mais quando o app está ocupado: em 400 toques de poucos milissegundos no S25, chegaram os 400.
 - Companion (Linux): em telas com escala diferente de 100%, o controle ao vivo aparecia gigante e cortado.
+- Companion (Windows): testado a cada mudança num Windows 11, com um controle virtual de verdade; mensagem clara quando falta o driver do controle de Xbox.
 - README com as telas atuais e as medições no Linux; `tools/teste-celulares.py` testa quatro celulares simulados.
 
 ## 0.4.0 – 2026-12-26

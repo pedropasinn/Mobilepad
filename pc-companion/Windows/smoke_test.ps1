@@ -1,6 +1,6 @@
 # CI check for the Windows companion: opens the real program, acts as a phone and reads the virtual
-# controller the way a game does (XInput). Usage: smoke_test.ps1 -Exe path [-Shot picture.png]
-param([Parameter(Mandatory)][string]$Exe, [string]$Shot = "companion.png")
+# controller the way a game does (XInput). Usage: smoke_test.ps1 -Exe path [-Shot name]
+param([Parameter(Mandatory)][string]$Exe, [string]$Shot = "companion")
 $ErrorActionPreference = "Stop"
 
 Add-Type @"
@@ -10,6 +10,18 @@ public static class Pad {
   [StructLayout(LayoutKind.Sequential)] public struct State { public uint Packet; public ushort Buttons; public byte LT, RT; public short LX, LY, RX, RY; }
   [DllImport("xinput1_4.dll")] public static extern uint XInputGetState(uint index, out State state);
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+  public struct Rect { public int Left, Top, Right, Bottom; }
+  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr window, out Rect rect);
+  [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr window, IntPtr hdc, uint flags);
+  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr window);
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
+  delegate bool Each(IntPtr window, IntPtr arg);
+  [DllImport("user32.dll")] static extern bool EnumWindows(Each each, IntPtr arg);
+  public static IntPtr[] Windows(uint process) {
+    var found = new System.Collections.Generic.List<IntPtr>();
+    EnumWindows((w, a) => { uint p; GetWindowThreadProcessId(w, out p); if (p == process && IsWindowVisible(w)) found.Add(w); return true; }, IntPtr.Zero);
+    return found.ToArray();
+  }
 }
 "@
 
@@ -60,16 +72,28 @@ try {
   Write-Host "ok: XInput sees A, the left stick and the right trigger"
 
   [Pad]::SetProcessDPIAware() | Out-Null
-  Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-  $area = [Windows.Forms.Screen]::PrimaryScreen.Bounds
-  $picture = New-Object Drawing.Bitmap $area.Width, $area.Height
-  [Drawing.Graphics]::FromImage($picture).CopyFromScreen(0, 0, 0, 0, $picture.Size)
-  $picture.Save((Join-Path (Get-Location) $Shot))
+  Add-Type -AssemblyName System.Drawing
+  # Each window draws itself, so whatever is in front of it does not matter.
+  $n = 0
+  foreach ($window in [Pad]::Windows($app.Id)) {
+    $rect = New-Object Pad+Rect; [Pad]::GetWindowRect($window, [ref]$rect) | Out-Null
+    $w = $rect.Right - $rect.Left; $h = $rect.Bottom - $rect.Top
+    if ($w -lt 200 -or $h -lt 200) { continue }
+    $picture = New-Object Drawing.Bitmap $w, $h
+    $g = [Drawing.Graphics]::FromImage($picture); $hdc = $g.GetHdc()
+    [Pad]::PrintWindow($window, $hdc, 2) | Out-Null
+    $g.ReleaseHdc($hdc); $g.Dispose()
+    $n++; $picture.Save((Join-Path (Get-Location) "$Shot-$n.png"))
+  }
 
   Send $stream 90 37 @()
-  $client.Close()
+  # As the app does: end our side and let the companion close, so that the goodbye is read.
+  $client.Client.Shutdown([Net.Sockets.SocketShutdown]::Send)
   Start-Sleep -Seconds 2
-  if (Find-Pad 0x1000) { throw "the controller stayed after the goodbye" }
+  # A pad kept for a reconnection rests at neutral: none at all may be left.
+  if (Find-Pad 0) { throw "a resting controller stayed after the goodbye" }
+  if (Find-Pad 0x1000) { throw "the controller stayed pressed after the goodbye" }
+  $client.Close()
   if ($app.HasExited) { throw "the companion closed by itself" }
   Write-Host "ok: goodbye removes the controller"
   if ($early) { throw "a phone that connects while the window opens is refused: $early" }

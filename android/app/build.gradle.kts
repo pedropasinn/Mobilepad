@@ -32,9 +32,9 @@ android {
         applicationId = "io.github.pedropasinn.mobilepad"
         minSdk = 28
         targetSdk = 36
-        versionCode = 5
+        versionCode = 6
         // -PappVersion=9.9.9: a pretend version, to try the updater.
-        versionName = (project.findProperty("appVersion") as String?) ?: "0.4.0"
+        versionName = (project.findProperty("appVersion") as String?) ?: "0.4.1"
         // Commit the app was built from, written by the Lab into done.json.
         buildConfigField("String", "GIT_COMMIT", "\"$gitCommit\"")
     }

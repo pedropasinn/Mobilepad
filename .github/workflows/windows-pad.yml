@@ -11,11 +11,8 @@ permissions:
 
 jobs:
   pad:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-11-arm, windows-2025]
-    runs-on: ${{ matrix.os }}
+    # Windows 11: the Windows Server machines have no Xbox 360 driver, so no pad can start there.
+    runs-on: windows-11-arm
     timeout-minutes: 15
     defaults:
       run:
@@ -38,7 +35,7 @@ jobs:
           Write-Host "installer exit code $($setup.ExitCode)"
       - name: Smoke test with a real virtual controller
         timeout-minutes: 4
-        run: ./smoke_test.ps1 -Exe ../publish/win-x64/MobilepadCompanion.exe -Shot companion.png
+        run: ./smoke_test.ps1 -Exe ../publish/win-x64/MobilepadCompanion.exe -Shot companion
       - name: Drivers and devices
         if: always()
         run: |
@@ -48,6 +45,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: screen-${{ matrix.os }}
-          path: pc-companion/Windows/companion.png
+          name: companion-windows-screen
+          path: pc-companion/Windows/companion-*.png
           if-no-files-found: ignore
