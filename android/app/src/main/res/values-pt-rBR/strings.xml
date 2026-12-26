@@ -11,7 +11,7 @@
     <string name="searching">Procurando…</string>
     <string name="search">Procurar</string>
     <string name="ip_port">IP:porta</string>
-    <string name="usb_subtitle">Companion do Mobilepad e depuração USB ativados · menor latência</string>
+    <string name="usb_subtitle">Companion do Mobilepad aberto no computador · menor latência</string>
     <string name="usb_connect">Conectar via USB</string>
     <string name="usb_note">O companion configura a conexão sozinho assim que você conecta o cabo.</string>
     <string name="bt_enable">Ativar Bluetooth</string>
@@ -189,7 +189,7 @@
     <string name="dsu_client">Emulador conectado: %1$s</string>
     <string name="bt_off">O Bluetooth está desligado</string>
     <string name="hid_rejected">Registro HID recusado</string>
-    <string name="bt_channel">Controle Bluetooth</string>
+    <string name="link_channel">Controle conectado</string>
     <string name="bt_active">Controle Bluetooth ativo</string>
     <string name="no_address">sem endereço</string>
     <string name="bad_handshake">resposta de handshake inválida</string>
@@ -339,7 +339,7 @@
     <string name="preset_monitor">Monitor</string>
     <string name="preset_monitor_caption">Olhando o monitor: controles principais no arco de cada polegar, ombros e cliques maiores</string>
     <string name="bt_audio_shared">Este computador também recebe o áudio deste celular pelo Bluetooth, o que atrasa os comandos e faz eles chegarem em rajadas. Nas configurações de Bluetooth do celular, abra este computador e desligue Áudio e Chamadas.</string>
-    <string name="usb_not_seen">O computador não vê este celular pelo cabo. Ligue a depuração USB, aceite o aviso no celular e deixe o companion do Mobilepad aberto no computador.</string>
+    <string name="usb_not_seen">O computador não vê este celular pelo cabo. Deixe o companion aberto e siga “Usar o cabo” na Apresentação.</string>
     <string name="bt_paused_companion">Bluetooth pausado: este celular já está conectado ao computador pelo companion, e os dois juntos virariam dois controles.</string>
     <string name="nav_play">Jogar</string>
     <string name="play_by_cable">Pelo cabo</string>
@@ -368,7 +368,7 @@
     <string name="guide_searching">Procurando seu computador…</string>
     <string name="guide_open_companion">Abra o companion no computador</string>
     <string name="guide_same_wifi">Os dois no mesmo Wi‑Fi</string>
-    <string name="guide_cable">Ou pelo cabo, com a depuração USB ativada</string>
+    <string name="guide_cable">Usar o cabo</string>
     <string name="guide_found">Achei! Toque para jogar</string>
     <string name="guide_connected">Tudo pronto!</string>
     <string name="guide_next">Próximo</string>
@@ -394,4 +394,21 @@
     <string name="bt_ready_as">Pronto. No outro aparelho, abra o Bluetooth e adicione “%1$s”.</string>
     <string name="confirm_pair">Toque em \"Parear\" agora: o Switch espera poucos segundos</string>
     <string name="setup_route_switch_old">Bluetooth, só com sistema anterior ao 12</string>
+    <string name="cable_plug">Ligue o celular ao computador, com o companion aberto</string>
+    <string name="cable_ok">Toque em OK quando o celular perguntar se abre o Mobilepad</string>
+    <string name="cable_nothing">Não apareceu nada</string>
+    <string name="cable_developer">Toque 7 vezes em “Número de compilação”. Na Samsung, fica em “Informações do software”</string>
+    <string name="cable_debugging">Ative a “Depuração USB”</string>
+    <string name="cable_allow">Toque em “Permitir” quando o celular perguntar</string>
+    <string name="cable_open">Abrir</string>
+    <string name="cable_wifi_easier">Pelo Wi‑Fi nada disso é necessário.</string>
+    <string name="update_available">Versão %1$s disponível</string>
+    <string name="update_now">Atualizar</string>
+    <string name="update_downloading">Baixando a versão nova… %1$d%%</string>
+    <string name="update_confirm">Confirme a instalação</string>
+    <string name="update_failed">Não terminou</string>
+    <string name="update_retry">Tentar de novo</string>
+    <string name="update_check">Procurar atualização</string>
+    <string name="update_current">Você já tem a versão mais nova</string>
+    <string name="update_offline">O GitHub não respondeu. Há internet?</string>
 </resources>

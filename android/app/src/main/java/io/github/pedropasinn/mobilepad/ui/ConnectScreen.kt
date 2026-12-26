@@ -169,6 +169,10 @@ class SettingsPanel(
     val onIntro: () -> Unit = {},
     val autoPlay: Boolean = false,
     val onAutoPlay: (Boolean) -> Unit = {},
+    /** The phone's own Bluetooth. */
+    val phoneBluetooth: Boolean = false,
+    val onPhoneBluetooth: (Boolean) -> Unit = {},
+    val update: UpdatePanel = UpdatePanel(),
 )
 
 @Composable
@@ -224,6 +228,7 @@ fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(if (wide) 10.dp else 14.dp),
         ) {
             TopBar(if (section == Section.CONNECT) "Mobilepad" else str(section.label), current, status, statusKind, link, play.rttMs, wide) { open = null }
+            if (section == Section.CONNECT && current == null && statusKind == StatusKind.IDLE && !settings.update.hidden) UpdateBar(settings.update)
             AnimatedContent(
                 section to current?.key,
                 transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(90)) },
@@ -638,6 +643,7 @@ private fun settingsItems(s: SettingsPanel): List<PaneItem> {
     val uri = LocalUriHandler.current
     return listOf(
             PaneItem("start", Icons.Rounded.Bolt, Hue.VIOLET, str(R.string.auto_play), str(R.string.home_auto), on = s.autoPlay, onSwitch = s.onAutoPlay),
+            PaneItem("bluetooth", Icons.Rounded.Bluetooth, Hue.BLUE, str(R.string.bt_phone), on = s.phoneBluetooth, onSwitch = s.onPhoneBluetooth),
             PaneItem("oled", Icons.Rounded.Palette, Hue.ROSE, str(R.string.theme_oled), str(R.string.home_oled),
                 on = s.theme == AppTheme.OLED, onSwitch = { s.onTheme(if (it) AppTheme.OLED else AppTheme.DARK) }),
             PaneItem("language", Icons.Rounded.Language, Hue.TEAL, str(R.string.language), languageName) {
@@ -669,9 +675,11 @@ private fun settingsItems(s: SettingsPanel): List<PaneItem> {
                 Note(str(R.string.shizuku_sub))
             },
             PaneItem("intro", Icons.AutoMirrored.Rounded.HelpOutline, Hue.GOLD, str(R.string.setup_intro), onOpen = s.onIntro),
-            PaneItem("about", Icons.Rounded.Info, Hue.SLATE, str(R.string.about), "Mobilepad ${BuildConfig.VERSION_NAME}") {
+            PaneItem("about", Icons.Rounded.Info, Hue.SLATE, str(R.string.about), s.update.words ?: "Mobilepad ${BuildConfig.VERSION_NAME}") {
                 Text(str(R.string.about_sub, BuildConfig.VERSION_NAME), color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = Rounded)
                 Note(str(R.string.about_note))
+                if (s.update.words != null) UpdateBar(s.update, closable = false)
+                else OutlinedButton(onClick = s.update.onCheck) { Text(str(R.string.update_check)) }
                 OutlinedButton(onClick = { uri.openUri("https://github.com/pedropasinn/Mobilepad") }) { Text(str(R.string.about_source)) }
             },
     )

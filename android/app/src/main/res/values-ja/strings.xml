@@ -11,7 +11,7 @@
     <string name="searching">検索中…</string>
     <string name="search">検索</string>
     <string name="ip_port">IP:ポート</string>
-    <string name="usb_subtitle">Mobilepad コンパニオンと USB デバッグ · 最小遅延</string>
+    <string name="usb_subtitle">PC で Mobilepad コンパニオンを起動 · 最小の遅延</string>
     <string name="usb_connect">USB で接続</string>
     <string name="usb_note">ケーブルをつなぐとコンパニオンが自動で接続を準備します。</string>
     <string name="bt_enable">Bluetooth をオンにする</string>
@@ -189,7 +189,7 @@
     <string name="dsu_client">エミュレーター接続：%1$s</string>
     <string name="bt_off">Bluetooth がオフです</string>
     <string name="hid_rejected">HID 登録が拒否されました</string>
-    <string name="bt_channel">Bluetooth ゲームパッド</string>
+    <string name="link_channel">コントローラー接続中</string>
     <string name="bt_active">Bluetooth ゲームパッド オン</string>
     <string name="no_address">アドレスなし</string>
     <string name="bad_handshake">ハンドシェイク応答が無効です</string>
@@ -339,7 +339,7 @@
     <string name="preset_monitor">モニター</string>
     <string name="preset_monitor_caption">モニターを見ながら：主要な操作を親指の届く弧に、ショルダーとスティック押し込みを大きく</string>
     <string name="bt_audio_shared">このコンピューターはこの電話の音声も Bluetooth で受け取っているため、操作が遅れてまとめて届きます。電話の Bluetooth 設定でこのコンピューターを開き、音声と通話をオフにしてください。</string>
-    <string name="usb_not_seen">コンピューターがケーブル経由でこの電話を認識していません。USB デバッグをオンにし、電話の確認を許可して、コンピューターで Mobilepad コンパニオンを開いたままにしてください。</string>
+    <string name="usb_not_seen">コンピューターがケーブル経由でこの電話を認識していません。コンパニオンを開いたまま、紹介の「ケーブルを使う」に従ってください。</string>
     <string name="bt_paused_companion">Bluetooth を一時停止しました：この電話はすでにコンパニオン経由でコンピューターに接続されており、両方だとコントローラーが 2 台になります。</string>
     <string name="nav_play">プレイ</string>
     <string name="play_by_cable">ケーブル接続</string>
@@ -368,7 +368,7 @@
     <string name="guide_searching">PC を探しています…</string>
     <string name="guide_open_companion">PC でコンパニオンを開く</string>
     <string name="guide_same_wifi">同じ Wi‑Fi に接続する</string>
-    <string name="guide_cable">ケーブルの場合は USB デバッグをオンにする</string>
+    <string name="guide_cable">ケーブルを使う</string>
     <string name="guide_found">見つかりました！タップしてプレイ</string>
     <string name="guide_connected">準備完了！</string>
     <string name="guide_next">次へ</string>
@@ -394,4 +394,21 @@
     <string name="bt_ready_as">準備完了。相手側の Bluetooth 設定で「%1$s」を追加してください。</string>
     <string name="confirm_pair">すぐに「ペアリング」をタップしてください。Switch は数秒しか待ちません</string>
     <string name="setup_route_switch_old">Bluetooth, システム 12 より前のみ</string>
+    <string name="cable_plug">コンパニオンを開いた PC にスマホを接続する</string>
+    <string name="cable_ok">Mobilepad を開くか聞かれたら OK をタップ</string>
+    <string name="cable_nothing">何も表示されない</string>
+    <string name="cable_developer">「ビルド番号」を 7 回タップ。Samsung では「ソフトウェア情報」にあります</string>
+    <string name="cable_debugging">「USB デバッグ」をオンにする</string>
+    <string name="cable_allow">スマホで聞かれたら「許可」をタップ</string>
+    <string name="cable_open">開く</string>
+    <string name="cable_wifi_easier">Wi‑Fi ならこの手順は不要です。</string>
+    <string name="update_available">バージョン %1$s があります</string>
+    <string name="update_now">更新</string>
+    <string name="update_downloading">新しいバージョンをダウンロード中… %1$d%%</string>
+    <string name="update_confirm">インストールを確認してください</string>
+    <string name="update_failed">未完了</string>
+    <string name="update_retry">再試行</string>
+    <string name="update_check">更新を確認</string>
+    <string name="update_current">最新バージョンです</string>
+    <string name="update_offline">GitHub が応答しません。インターネットに接続していますか？</string>
 </resources>

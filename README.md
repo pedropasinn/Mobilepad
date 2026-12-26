@@ -205,8 +205,9 @@ On Android and Google TV the gamepad and keyboard work out of the box. On macOS 
 seen by SDL and Steam games; Apple's GameController framework (App Store games) only accepts
 Xbox, PlayStation and Switch controllers, and macOS has no virtual Xbox driver for a companion.
 
-While Bluetooth mode is on the app shows a "Bluetooth gamepad on" notification: Android
-drops Bluetooth gamepads of apps that go to the background. If the phone was paired before with
+While the phone is connected (cable, Wi‑Fi or Bluetooth) the app shows a notification with a
+**Disconnect** button. Closing the app disconnects at once; leaving it open in the background
+disconnects after 5 minutes. If the phone was paired before with
 another gamepad app, remove it from the PC and pair again: hosts cache the HID descriptor at pairing.
 
 ### Switch over Bluetooth

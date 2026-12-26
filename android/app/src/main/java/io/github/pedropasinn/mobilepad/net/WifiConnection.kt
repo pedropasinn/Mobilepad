@@ -193,11 +193,13 @@ class WifiConnection(private val deviceId: Long) {
         motionSent.set(0)
         lastHeartbeatAt = 0L
         lastDrop = null
-        Log.i(TAG, "connessione $id: verso $host:${target.port}")
+        // Looked up each time: a cable plugged again leads through another port.
+        val port = (if (target.usb) AccessoryLink.port else null) ?: target.port
+        Log.i(TAG, "connessione $id: verso $host:$port")
         val address = withContext(Dispatchers.IO) { InetAddress.getByName(host) }
         val socket = Socket().apply {
             tcpNoDelay = true
-            connect(InetSocketAddress(address, target.port), CONNECT_TIMEOUT_MS)
+            connect(InetSocketAddress(address, port), CONNECT_TIMEOUT_MS)
         }
         tcp = socket
         val input = DataInputStream(socket.getInputStream())

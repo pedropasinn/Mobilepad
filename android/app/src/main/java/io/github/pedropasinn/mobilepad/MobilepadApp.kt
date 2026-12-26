@@ -16,6 +16,19 @@ class MobilepadApp : Application() {
     /** One HID registration per process: it outlives the activity while Bluetooth mode is on. */
     val bluetooth: BluetoothGamepad by lazy { BluetoothGamepad(this) }
 
+    val updater by lazy { io.github.pedropasinn.mobilepad.update.Updater(this) }
+
+    /** Ends every link the activity holds; null while there is no activity. */
+    var disconnect: (() -> Unit)? = null
+
+    /** The app was closed, left for long, or told to disconnect from its notification. */
+    fun closeLinks() {
+        disconnect?.invoke()
+        // Without an activity only Bluetooth can still be up.
+        Prefs(this).bluetoothEnabled = false
+        bluetooth.stop()
+    }
+
     /** Texts come from here: the app itself (system language) or a copy set to the chosen language. */
     var localized: Context = this
         private set

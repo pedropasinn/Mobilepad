@@ -52,12 +52,15 @@ sealed interface PlayTarget {
 }
 
 object CableLink {
+    /** Whether a PC can be reached by cable: directly ([AccessoryLink]) or through "adb reverse". */
+    fun ready(): Boolean = AccessoryLink.port != null || overAdb()
+
     /**
-     * Whether a PC has set up this phone on the cable ("adb reverse" of the companion's port): the
+     * Whether a PC has set up this phone ("adb reverse" of the companion's port): the
      * phone's adb daemon then listens on that port, so it cannot be bound. Nothing is sent, so the
      * companion sees no connection.
      */
-    fun ready(port: Int = ConnectTarget.COMPANION_PORT): Boolean = try {
+    fun overAdb(port: Int = ConnectTarget.COMPANION_PORT): Boolean = try {
         ServerSocket().use {
             it.reuseAddress = true
             it.bind(InetSocketAddress(InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1)), port))

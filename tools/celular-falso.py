@@ -8,7 +8,7 @@ controle virtual na vaga desse id (o id padrão é o do A55, que tem a vaga 2).
 Uso:
   tools/celular-falso.py                 controle pelo teclado (veja as teclas abaixo)
   tools/celular-falso.py --demo          sozinho: gira o analógico e aperta A a cada 2 s
-  tools/celular-falso.py --id C320C6B1D36F53EA   outro aparelho (este é o do S25)
+  tools/celular-falso.py --id 0123456789ABCDEF   outro aparelho
 
 Teclas (cada toque segura o botão por um instante; segure a tecla para manter):
   W A S D   analógico esquerdo        setas     direcional

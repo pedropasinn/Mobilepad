@@ -72,7 +72,9 @@ abstract class BaseInicio(device: DeviceConfig) {
         saved = listOf(io.github.pedropasinn.mobilepad.bt.SavedHost("a", "omarchy", "xbox"), io.github.pedropasinn.mobilepad.bt.SavedHost("b", "TV da sala", "playstation")),
     )
 
-    protected fun tela(play: PlayPanel, tema: AppTheme = AppTheme.DARK, secao: Section = Section.CONNECT, aberto: String? = null, bt: BluetoothPanel = BluetoothPanel(false, "", emptyList(), {}, {}, {}, "", {}, {})) = paparazzi.snapshot {
+    protected val versaoNova = io.github.pedropasinn.mobilepad.update.UpdateState.Available(io.github.pedropasinn.mobilepad.update.Release("0.4.0", "", 1, ""))
+
+    protected fun tela(play: PlayPanel, tema: AppTheme = AppTheme.DARK, secao: Section = Section.CONNECT, aberto: String? = null, novo: io.github.pedropasinn.mobilepad.update.UpdateState = io.github.pedropasinn.mobilepad.update.UpdateState.None, bt: BluetoothPanel = BluetoothPanel(false, "", emptyList(), {}, {}, {}, "", {}, {})) = paparazzi.snapshot {
         MobilepadTheme(tema) {
             HomeScreen(
                 status = "Conectado", statusKind = play.kind, link = play.link, onScan = {}, searching = false, onSearch = {},
@@ -84,7 +86,7 @@ abstract class BaseInicio(device: DeviceConfig) {
                     onOrientation = {}, remap = emptyMap(), onRemap = {}, style = builtInStyle(SkinId.VIOLET, "Violeta"),
                     layout = LayoutPreset.MARIO_KART_8.build(772f, 360f, false),
                 ),
-                settings = SettingsPanel(theme = tema, onTheme = {}, language = "", onLanguage = {}, shizuku = io.github.pedropasinn.mobilepad.screen.ShizukuScreen.Availability.READY, onShizukuPermission = {}),
+                settings = SettingsPanel(theme = tema, onTheme = {}, language = "", onLanguage = {}, shizuku = io.github.pedropasinn.mobilepad.screen.ShizukuScreen.Availability.READY, onShizukuPermission = {}, update = io.github.pedropasinn.mobilepad.ui.UpdatePanel(novo)),
                 section = secao, startOpen = aberto, motion = { listOf(io.github.pedropasinn.mobilepad.ui.PaneItem("a", androidx.compose.material.icons.Icons.Rounded.Explore, io.github.pedropasinn.mobilepad.ui.Hue.TEAL, "Volante por inclinação", "Ligado", on = true) {}, io.github.pedropasinn.mobilepad.ui.PaneItem("b", androidx.compose.material.icons.Icons.Rounded.Explore, io.github.pedropasinn.mobilepad.ui.Hue.VIOLET, "Giroscópio", "Desligado", on = false) {}) },
             )
         }
@@ -92,6 +94,8 @@ abstract class BaseInicio(device: DeviceConfig) {
 }
 
 class InicioCapturas : BaseInicio(Deitado) {
+    @Test fun atualizacao() = tela(painel(StatusKind.IDLE, listOf(cabo, rede, mudo)), novo = versaoNova)
+    @Test fun atualizacao_sobre() = tela(painel(StatusKind.IDLE), secao = Section.SETTINGS, aberto = "about", novo = versaoNova)
     @Test fun guia_1() = guia()
     @Test fun guia_2() = guia(io.github.pedropasinn.mobilepad.ui.GuideHost.LINUX)
     @Test fun guia_3() = guia(io.github.pedropasinn.mobilepad.ui.GuideHost.LINUX, 1)
@@ -99,6 +103,8 @@ class InicioCapturas : BaseInicio(Deitado) {
     @Test fun guia_5() = guia(io.github.pedropasinn.mobilepad.ui.GuideHost.SWITCH)
     @Test fun guia_6() = guia(io.github.pedropasinn.mobilepad.ui.GuideHost.ANDROID_TV)
     @Test fun guia_7() = guia(io.github.pedropasinn.mobilepad.ui.GuideHost.ANDROID_TV, bt = true)
+    @Test fun guia_cabo_linux() = guia(io.github.pedropasinn.mobilepad.ui.GuideHost.LINUX, 2)
+    @Test fun guia_cabo_windows() = guia(io.github.pedropasinn.mobilepad.ui.GuideHost.WINDOWS, 2)
     @Test fun menu() = pausa(io.github.pedropasinn.mobilepad.ui.PausePage.MAIN)
     @Test fun menu_jogos() = pausa(io.github.pedropasinn.mobilepad.ui.PausePage.GAMES)
     @Test fun menu_layouts() = pausa(io.github.pedropasinn.mobilepad.ui.PausePage.LAYOUTS)
@@ -123,6 +129,11 @@ class InicioCapturas : BaseInicio(Deitado) {
 }
 
 class InicioEmPeCapturas : BaseInicio(Deitado.copy(orientation = ScreenOrientation.PORTRAIT, screenWidth = 1080, screenHeight = 2340)) {
+    @Test fun atualizacao() = tela(painel(StatusKind.IDLE, listOf(cabo, rede, mudo)), novo = versaoNova)
+    @Test fun atualizacao_sobre() = tela(painel(StatusKind.IDLE), secao = Section.SETTINGS, aberto = "about", novo = versaoNova)
+    @Test fun guia_busca() = guia(io.github.pedropasinn.mobilepad.ui.GuideHost.LINUX, 1)
+    @Test fun guia_cabo_linux() = guia(io.github.pedropasinn.mobilepad.ui.GuideHost.LINUX, 2)
+    @Test fun guia_cabo_windows() = guia(io.github.pedropasinn.mobilepad.ui.GuideHost.WINDOWS, 2)
     @Test fun bluetooth() = tela(painel(StatusKind.IDLE), aberto = "bt", bt = btSalvos("playstation"))
     @Test fun guia_1() = guia()
     @Test fun guia_2() = guia(io.github.pedropasinn.mobilepad.ui.GuideHost.LINUX)

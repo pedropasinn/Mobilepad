@@ -11,7 +11,7 @@
     <string name="searching">正在搜索…</string>
     <string name="search">搜索</string>
     <string name="ip_port">IP:端口</string>
-    <string name="usb_subtitle">Mobilepad 伴侣程序并开启 USB 调试 · 延迟最低</string>
+    <string name="usb_subtitle">电脑上已打开 Mobilepad 伴侣程序 · 延迟最低</string>
     <string name="usb_connect">通过 USB 连接</string>
     <string name="usb_note">插上数据线后，伴侣程序会自动建立连接。</string>
     <string name="bt_enable">开启蓝牙</string>
@@ -189,7 +189,7 @@
     <string name="dsu_client">模拟器已连接：%1$s</string>
     <string name="bt_off">蓝牙已关闭</string>
     <string name="hid_rejected">HID 注册被拒绝</string>
-    <string name="bt_channel">蓝牙手柄</string>
+    <string name="link_channel">手柄已连接</string>
     <string name="bt_active">蓝牙手柄已开启</string>
     <string name="no_address">无地址</string>
     <string name="bad_handshake">握手响应无效</string>
@@ -339,7 +339,7 @@
     <string name="preset_monitor">显示器</string>
     <string name="preset_monitor_caption">看着电脑屏幕玩：主要按键位于拇指弧线上，肩键和摇杆按下更大</string>
     <string name="bt_audio_shared">这台电脑也在通过蓝牙接收手机的音频，会让操作延迟并成批到达。请在手机的蓝牙设置中打开这台电脑，关闭“音频”和“通话”。</string>
-    <string name="usb_not_seen">电脑无法通过数据线识别这部手机。请开启 USB 调试，在手机上接受提示，并让电脑上的 Mobilepad 伴侣程序保持打开。</string>
+    <string name="usb_not_seen">电脑无法通过数据线识别这部手机。请保持伴侣程序打开，并按照介绍中的“使用数据线”操作。</string>
     <string name="bt_paused_companion">蓝牙已暂停：这部手机已通过伴侣程序连接到电脑，两者同时使用会变成两个控制器。</string>
     <string name="nav_play">开始</string>
     <string name="play_by_cable">通过数据线</string>
@@ -368,7 +368,7 @@
     <string name="guide_searching">正在查找你的电脑…</string>
     <string name="guide_open_companion">在电脑上打开伴侣程序</string>
     <string name="guide_same_wifi">两台设备连接同一 Wi‑Fi</string>
-    <string name="guide_cable">或使用数据线，并开启 USB 调试</string>
+    <string name="guide_cable">使用数据线</string>
     <string name="guide_found">找到了！点按开始游玩</string>
     <string name="guide_connected">一切就绪！</string>
     <string name="guide_next">下一步</string>
@@ -394,4 +394,21 @@
     <string name="bt_ready_as">已就绪。在另一台设备上打开蓝牙并添加“%1$s”。</string>
     <string name="confirm_pair">请立即点按“配对”：Switch 只等待几秒</string>
     <string name="setup_route_switch_old">蓝牙, 仅限系统 12 之前的版本</string>
+    <string name="cable_plug">打开伴侣程序，用数据线连接手机和电脑</string>
+    <string name="cable_ok">手机询问是否打开 Mobilepad 时点按“确定”</string>
+    <string name="cable_nothing">没有任何提示</string>
+    <string name="cable_developer">连续点按“版本号”7 次。三星手机在“软件信息”中</string>
+    <string name="cable_debugging">开启“USB 调试”</string>
+    <string name="cable_allow">手机询问时点按“允许”</string>
+    <string name="cable_open">打开</string>
+    <string name="cable_wifi_easier">使用 Wi‑Fi 则无需这些步骤。</string>
+    <string name="update_available">新版本 %1$s 可用</string>
+    <string name="update_now">更新</string>
+    <string name="update_downloading">正在下载新版本… %1$d%%</string>
+    <string name="update_confirm">请确认安装</string>
+    <string name="update_failed">更新未完成</string>
+    <string name="update_retry">重试</string>
+    <string name="update_check">检查更新</string>
+    <string name="update_current">已是最新版本</string>
+    <string name="update_offline">GitHub 没有响应。有网络吗？</string>
 </resources>

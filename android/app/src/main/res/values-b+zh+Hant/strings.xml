@@ -11,7 +11,7 @@
     <string name="searching">正在搜尋…</string>
     <string name="search">搜尋</string>
     <string name="ip_port">IP:連接埠</string>
-    <string name="usb_subtitle">Mobilepad 伴侶程式並開啟 USB 偵錯 · 延遲最低</string>
+    <string name="usb_subtitle">電腦上已開啟 Mobilepad 伴侶程式 · 延遲最低</string>
     <string name="usb_connect">透過 USB 連線</string>
     <string name="usb_note">插上傳輸線後，伴侶程式會自動建立連線。</string>
     <string name="bt_enable">開啟藍牙</string>
@@ -189,7 +189,7 @@
     <string name="dsu_client">模擬器已連線：%1$s</string>
     <string name="bt_off">藍牙已關閉</string>
     <string name="hid_rejected">HID 註冊被拒絕</string>
-    <string name="bt_channel">藍牙手把</string>
+    <string name="link_channel">控制器已連線</string>
     <string name="bt_active">藍牙手把已開啟</string>
     <string name="no_address">無位址</string>
     <string name="bad_handshake">握手回應無效</string>
@@ -339,7 +339,7 @@
     <string name="preset_monitor">顯示器</string>
     <string name="preset_monitor_caption">看著電腦螢幕玩：主要按鍵位於拇指弧線上，肩鍵和搖桿按下更大</string>
     <string name="bt_audio_shared">這台電腦也在透過藍牙接收手機的音訊，會讓操作延遲並成批到達。請在手機的藍牙設定中開啟這台電腦，關閉「音訊」和「通話」。</string>
-    <string name="usb_not_seen">電腦無法透過傳輸線辨識這支手機。請開啟 USB 偵錯，在手機上接受提示，並讓電腦上的 Mobilepad 伴侶程式保持開啟。</string>
+    <string name="usb_not_seen">電腦無法透過傳輸線辨識這支手機。請保持伴侶程式開啟，並依照介紹中的「使用傳輸線」操作。</string>
     <string name="bt_paused_companion">藍牙已暫停：這支手機已透過伴侶程式連線到電腦，兩者同時使用會變成兩個控制器。</string>
     <string name="nav_play">開始</string>
     <string name="play_by_cable">透過傳輸線</string>
@@ -368,7 +368,7 @@
     <string name="guide_searching">正在尋找你的電腦…</string>
     <string name="guide_open_companion">在電腦上開啟伴侶程式</string>
     <string name="guide_same_wifi">兩台裝置連接同一 Wi‑Fi</string>
-    <string name="guide_cable">或使用傳輸線，並開啟 USB 偵錯</string>
+    <string name="guide_cable">使用傳輸線</string>
     <string name="guide_found">找到了！點按開始遊玩</string>
     <string name="guide_connected">一切就緒！</string>
     <string name="guide_next">下一步</string>
@@ -394,4 +394,21 @@
     <string name="bt_ready_as">已就緒。在另一台裝置上開啟藍牙並新增「%1$s」。</string>
     <string name="confirm_pair">請立即點按「配對」：Switch 只等待幾秒</string>
     <string name="setup_route_switch_old">藍牙, 僅限系統 12 之前的版本</string>
+    <string name="cable_plug">開啟伴侶程式，用傳輸線連接手機和電腦</string>
+    <string name="cable_ok">手機詢問是否開啟 Mobilepad 時點按「確定」</string>
+    <string name="cable_nothing">沒有出現提示</string>
+    <string name="cable_developer">連續點按「版本號碼」7 次。三星手機在「軟體資訊」中</string>
+    <string name="cable_debugging">開啟「USB 偵錯」</string>
+    <string name="cable_allow">手機詢問時點按「允許」</string>
+    <string name="cable_open">開啟</string>
+    <string name="cable_wifi_easier">使用 Wi‑Fi 則不需要這些步驟。</string>
+    <string name="update_available">新版本 %1$s 可用</string>
+    <string name="update_now">更新</string>
+    <string name="update_downloading">正在下載新版本… %1$d%%</string>
+    <string name="update_confirm">請確認安裝</string>
+    <string name="update_failed">更新未完成</string>
+    <string name="update_retry">重試</string>
+    <string name="update_check">檢查更新</string>
+    <string name="update_current">已是最新版本</string>
+    <string name="update_offline">GitHub 沒有回應。有網路嗎？</string>
 </resources>

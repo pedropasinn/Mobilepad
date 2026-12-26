@@ -49,10 +49,10 @@ class PlayTargetsTest {
     @Test fun `the cable is seen without connecting to it`() {
         val server = ServerSocket(0, 5, InetAddress.getByName("127.0.0.1"))
         server.soTimeout = 100
-        assertTrue(CableLink.ready(server.localPort))
+        assertTrue(CableLink.overAdb(server.localPort))
         assertTrue(runCatching { server.accept() }.isFailure) // nobody knocked
         val port = server.localPort
         server.close()
-        assertFalse(CableLink.ready(port))
+        assertFalse(CableLink.overAdb(port))
     }
 }

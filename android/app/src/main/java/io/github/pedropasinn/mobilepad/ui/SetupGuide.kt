@@ -31,6 +31,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -152,7 +157,7 @@ fun SetupGuideScreen(
             Column(Modifier.fillMaxSize().padding(horizontal = if (wide) 28.dp else 20.dp, vertical = if (wide) 14.dp else 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.fillMaxWidth().height(44.dp)) {
                     if (chosen != null) RoundIconButton(Icons.AutoMirrored.Rounded.ArrowBack, str(R.string.back), ::back)
-                    if (chosen != null && route != CHOOSE) Dots(1 + steps, 1 + step, Modifier.align(Alignment.Center))
+                    if (chosen != null && route != CHOOSE) Dots(1 + steps, minOf(1 + step, steps), Modifier.align(Alignment.Center))
                     TextButton(onClick = { onDone(null) }, modifier = Modifier.align(Alignment.CenterEnd)) {
                         Text(str(if (start == GuideStart.WELCOME) R.string.setup_skip else R.string.close), color = LocalPalette.current.muted, fontWeight = FontWeight.Bold)
                     }
@@ -167,7 +172,8 @@ fun SetupGuideScreen(
                         h == null || chosenPlan == null -> Places(wide, phone) { host = it; route = firstWay(plan(it)); step = 0 }
                         r == CHOOSE -> Ways(chosenPlan, wide) { route = it; step = 0 }
                         r == COMPANION && n == 0 -> Install(h, wide, phone, onReady = { step = 1 }, onBluetooth = { route = 0; step = 0 })
-                        r == COMPANION -> Connect(h, wide, phone, connection)
+                        r == COMPANION && n == 1 -> Connect(h, wide, phone, connection, onCable = { step = 2 })
+                        r == COMPANION -> CableSteps(h, wide, phone, connection)
                         else -> {
                             val way = chosenPlan.routes[r]
                             val last = n >= way.steps.lastIndex
@@ -347,7 +353,7 @@ private fun Install(host: GuideHost, wide: Boolean, phone: @Composable (Modifier
 
 /** Looks for the companion by itself; the computers that answer turn into buttons. */
 @Composable
-private fun Connect(host: GuideHost, wide: Boolean, phone: @Composable (Modifier) -> Unit, c: GuideConnection) {
+private fun Connect(host: GuideHost, wide: Boolean, phone: @Composable (Modifier) -> Unit, c: GuideConnection, onCable: () -> Unit) {
     val ready = c.targets.filter { it.ready }
     // The computer on the cable also answers over Wi-Fi: once is enough, and the cable is faster.
     val wired = ready.firstOrNull { it is PlayTarget.Cable }?.name.orEmpty()
@@ -374,10 +380,83 @@ private fun Connect(host: GuideHost, wide: Boolean, phone: @Composable (Modifier
                 Big(str(R.string.guide_searching))
                 Hint(Icons.Rounded.Computer, str(R.string.guide_open_companion))
                 Hint(Icons.Rounded.Wifi, str(R.string.guide_same_wifi))
-                Hint(Icons.Rounded.Usb, str(R.string.guide_cable))
-                Chip(Icons.Rounded.QrCodeScanner, str(R.string.scan_qr), onClick = c.onScan)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Chip(Icons.Rounded.Usb, str(R.string.guide_cable), onClick = onCable)
+                    Chip(Icons.Rounded.QrCodeScanner, str(R.string.scan_qr), onClick = c.onScan)
+                }
             }
         }
+    }
+}
+
+/** What the phone itself can tell about the cable. */
+private data class CableState(val plugged: Boolean, val developer: Boolean, val debugging: Boolean)
+
+private fun cableState(context: Context): CableState {
+    val usb = context.registerReceiver(null, android.content.IntentFilter("android.hardware.usb.action.USB_STATE"))
+    fun on(name: String) = android.provider.Settings.Global.getInt(context.contentResolver, name, 0) == 1
+    return CableState(
+        usb?.getBooleanExtra("connected", false) == true,
+        on(android.provider.Settings.Global.DEVELOPMENT_SETTINGS_ENABLED), on(android.provider.Settings.Global.ADB_ENABLED),
+    )
+}
+
+/**
+ * The cable, step by step, each one ticked as the phone sees it done. With a Linux companion it is only
+ * plugging in and accepting; elsewhere, or if that does not work, the phone needs USB debugging.
+ */
+@Composable
+private fun CableSteps(host: GuideHost, wide: Boolean, phone: @Composable (Modifier) -> Unit, c: GuideConnection) {
+    val context = LocalContext.current
+    var now by remember { mutableStateOf(cableState(context)) }
+    LaunchedEffect(Unit) { while (true) { now = cableState(context); kotlinx.coroutines.delay(700) } }
+    var debugging by rememberSaveable { mutableStateOf(host != GuideHost.LINUX) }
+    val cable = c.targets.firstOrNull { it is PlayTarget.Cable }
+    val state = if (c.connected || cable != null) LinkState.ON else if (now.plugged) LinkState.SEARCHING else LinkState.OFF
+    Scene(wide, { Picture(host, phone, state, Icons.Rounded.Usb) }) {
+        when {
+            c.connected -> {
+                Big(str(R.string.guide_connected))
+                Primary(str(R.string.nav_play), Icons.Rounded.PlayArrow, c.onPlay)
+            }
+            cable != null -> {
+                Big(str(R.string.guide_found))
+                if (c.error.isNotEmpty()) Text(c.error, color = Color(0xFFFF8FA3), fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Bold, fontFamily = Rounded)
+                Primary(cable.name.ifEmpty { str(R.string.play_this_pc) }, Icons.Rounded.Usb) { c.onConnect(cable) }
+            }
+            else -> {
+                fun open(action: String) { runCatching { context.startActivity(Intent(action)) } }
+                Big(str(R.string.guide_cable))
+                if (debugging) Small(str(R.string.cable_wifi_easier))
+                val steps = buildList {
+                    add(CableStep(str(R.string.cable_plug), now.plugged))
+                    if (debugging) {
+                        add(CableStep(str(R.string.cable_developer), now.developer) { open(android.provider.Settings.ACTION_DEVICE_INFO_SETTINGS) })
+                        add(CableStep(str(R.string.cable_debugging), now.debugging) { open(android.provider.Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS) })
+                        add(CableStep(str(R.string.cable_allow), false))
+                    } else add(CableStep(str(R.string.cable_ok), false))
+                }
+                val current = steps.indexOfFirst { !it.done }
+                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    steps.forEachIndexed { i, step -> CableRow(i + 1, step, i == current) }
+                }
+                if (!debugging) Chip(Icons.Rounded.Usb, str(R.string.cable_nothing)) { debugging = true }
+            }
+        }
+    }
+}
+
+private class CableStep(val text: String, val done: Boolean, val open: (() -> Unit)? = null)
+
+@Composable
+private fun CableRow(number: Int, step: CableStep, current: Boolean) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.size(28.dp).clip(CircleShape).background(if (step.done) Color(0xFF34D399) else if (current) Accent else Color(0x33FFFFFF)), contentAlignment = Alignment.Center) {
+            if (step.done) Icon(Icons.Rounded.Check, null, tint = Color(0xFF06281C), modifier = Modifier.size(20.dp))
+            else Text("$number", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Black, fontFamily = Rounded)
+        }
+        Text(step.text, Modifier.weight(1f), color = if (current) LocalPalette.current.text else LocalPalette.current.muted, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, fontFamily = Rounded)
+        if (current && step.open != null) Chip(Icons.Rounded.Settings, str(R.string.cable_open), onClick = step.open)
     }
 }
 

@@ -11,7 +11,7 @@
     <string name="searching">Searching…</string>
     <string name="search">Search</string>
     <string name="ip_port">IP:port</string>
-    <string name="usb_subtitle">Mobilepad companion and USB debugging on · lowest latency</string>
+    <string name="usb_subtitle">Mobilepad companion open on the computer · lowest latency</string>
     <string name="usb_connect">Connect via USB</string>
     <string name="usb_note">The companion sets up the link by itself as soon as you plug in the cable.</string>
     <string name="bt_enable">Turn on Bluetooth</string>
@@ -189,7 +189,7 @@
     <string name="dsu_client">Emulator connected: %1$s</string>
     <string name="bt_off">Bluetooth is off</string>
     <string name="hid_rejected">HID registration refused</string>
-    <string name="bt_channel">Bluetooth gamepad</string>
+    <string name="link_channel">Controller connected</string>
     <string name="bt_active">Bluetooth gamepad on</string>
     <string name="no_address">no address</string>
     <string name="bad_handshake">invalid handshake reply</string>
@@ -339,7 +339,7 @@
     <string name="preset_monitor">Monitor</string>
     <string name="preset_monitor_caption">Eyes on the PC screen: main controls on each thumb\'s arc, larger shoulders and stick clicks</string>
     <string name="bt_audio_shared">This computer also gets this phone\'s audio over Bluetooth, which delays the controls and makes them arrive in bursts. In the phone\'s Bluetooth settings, open this computer and turn off Audio and Calls.</string>
-    <string name="usb_not_seen">The computer does not see this phone over the cable. Turn on USB debugging, accept the prompt on the phone and keep the Mobilepad companion open on the computer.</string>
+    <string name="usb_not_seen">The computer does not see this phone over the cable. Keep the companion open and follow “Use the cable” in the introduction.</string>
     <string name="bt_paused_companion">Bluetooth paused: this phone is already connected to the computer through the companion, and both at once would be two controllers.</string>
     <string name="nav_play">Play</string>
     <string name="play_by_cable">By cable</string>
@@ -368,7 +368,7 @@
     <string name="guide_searching">Looking for your computer…</string>
     <string name="guide_open_companion">Open the companion on the computer</string>
     <string name="guide_same_wifi">Both on the same Wi‑Fi</string>
-    <string name="guide_cable">Or by cable, with USB debugging on</string>
+    <string name="guide_cable">Use the cable</string>
     <string name="guide_found">Found it! Tap to play</string>
     <string name="guide_connected">All set!</string>
     <string name="guide_next">Next</string>
@@ -394,4 +394,21 @@
     <string name="bt_ready_as">Ready. On the other device, open Bluetooth and add “%1$s”.</string>
     <string name="confirm_pair">Tap \"Pair\" now: the Switch waits only a few seconds</string>
     <string name="setup_route_switch_old">Bluetooth, only with a system before 12</string>
+    <string name="cable_plug">Plug the phone into the computer, with the companion open</string>
+    <string name="cable_ok">Tap OK when the phone asks to open Mobilepad</string>
+    <string name="cable_nothing">Nothing showed up</string>
+    <string name="cable_developer">Tap “Build number” 7 times. On Samsung it is under “Software information”</string>
+    <string name="cable_debugging">Turn on “USB debugging”</string>
+    <string name="cable_allow">Tap “Allow” when the phone asks</string>
+    <string name="cable_open">Open</string>
+    <string name="cable_wifi_easier">Over Wi‑Fi none of this is needed.</string>
+    <string name="update_available">Version %1$s is available</string>
+    <string name="update_now">Update</string>
+    <string name="update_downloading">Downloading the new version… %1$d%%</string>
+    <string name="update_confirm">Confirm the installation</string>
+    <string name="update_failed">Not finished</string>
+    <string name="update_retry">Try again</string>
+    <string name="update_check">Check for updates</string>
+    <string name="update_current">You have the latest version</string>
+    <string name="update_offline">GitHub did not answer. Is there internet?</string>
 </resources>
