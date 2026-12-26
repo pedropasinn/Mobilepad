@@ -2,6 +2,7 @@
 
 ## Próxima versão
 
+- Um toque muito curto não se perde mais quando o app está ocupado: em 400 toques de poucos milissegundos no S25, chegaram os 400.
 - Companion (Linux): em telas com escala diferente de 100%, o controle ao vivo aparecia gigante e cortado.
 - README com as telas atuais e as medições no Linux; `tools/teste-celulares.py` testa quatro celulares simulados.
 

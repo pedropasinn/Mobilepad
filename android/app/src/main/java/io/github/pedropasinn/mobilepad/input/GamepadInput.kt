@@ -1,5 +1,6 @@
 package io.github.pedropasinn.mobilepad.input
 
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -7,6 +8,7 @@ import kotlinx.coroutines.flow.update
 import io.github.pedropasinn.mobilepad.lab.LabProbe
 import io.github.pedropasinn.mobilepad.lab.LabStage
 import io.github.pedropasinn.mobilepad.protocol.ControllerState
+import io.github.pedropasinn.mobilepad.protocol.StateStream
 
 /**
  * Collects input from on-screen controls, a physical controller and motion (tilt steering,
@@ -18,6 +20,11 @@ class GamepadInput {
     private val motion = MutableStateFlow(ControllerState.NEUTRAL)
     private val _merged = MutableStateFlow(ControllerState.NEUTRAL)
     val state: StateFlow<ControllerState> = _merged.asStateFlow()
+
+    private val stream = StateStream()
+
+    /** Every state on its way to the game, for one collector: unlike [state], a press that ended while it was busy is not skipped. */
+    val states: Flow<ControllerState> = stream.states
 
     /**
      * Outputs held by a named control (a custom button, a latched accelerator), each owner on its
@@ -105,6 +112,7 @@ class GamepadInput {
         val merged = ControllerState.merge(ControllerState.merge(touched, physical.value), motion.value)
         val out = if (remap.isEmpty()) merged else merged.copy(buttons = remapButtons(merged.buttons, remap))
         _merged.value = out
+        stream.offer(out)
         // Lab stage `state` (labs/SPEC.md §3); off outside a lab run.
         if (LabProbe.enabled) LabProbe.record(LabStage.STATE, out)
     }

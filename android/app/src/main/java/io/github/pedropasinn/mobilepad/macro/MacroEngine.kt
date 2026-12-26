@@ -4,12 +4,14 @@ import android.os.SystemClock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import io.github.pedropasinn.mobilepad.protocol.Buttons
 import io.github.pedropasinn.mobilepad.protocol.ControllerState
+import io.github.pedropasinn.mobilepad.protocol.StateStream
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -84,6 +86,11 @@ class MacroEngine(
 
     private val _output = MutableStateFlow(ControllerState.NEUTRAL)
     val output: StateFlow<ControllerState> = _output
+
+    private val stream = StateStream()
+
+    /** [output] for the one collector that sends it on: a press that ended while it was busy is not skipped. */
+    val outputs: Flow<ControllerState> = stream.states
 
     private val _keyboard = MutableStateFlow(KeyboardState())
     val keyboard: StateFlow<KeyboardState> = _keyboard
@@ -477,6 +484,7 @@ class MacroEngine(
         )
         for ((stick, xy) in stickOverrides) out = withStick(out, stick, xy.first, xy.second)
         _output.value = out
+        stream.offer(out)
 
         val keyboard = KeyboardState(
             pressedModifiers.fold(0) { acc, m -> acc or m },

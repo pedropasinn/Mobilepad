@@ -334,10 +334,10 @@ class MainActivity : ComponentActivity() {
         // touch + controller -> macro engine -> PC
         // While editing macros the controller is used for recording combos: nothing reaches the PC.
         lifecycleScope.launch {
-            input.state.collect { macros.onInput(if (showMacros) ControllerState.NEUTRAL else it) }
+            input.states.collect { macros.onInput(if (showMacros) ControllerState.NEUTRAL else it) }
         }
         lifecycleScope.launch {
-            macros.output.collect { state ->
+            macros.outputs.collect { state ->
                 connection.send(state)
                 if (!companionTakesInput()) bluetooth.send(state)
                 motion.onPadState(state)

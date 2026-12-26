@@ -289,8 +289,8 @@ Where the time goes (medians):
 | Link → PC | 0.9 ms | 4.1 ms | 6.3 ms (radio → game) |
 | Companion → virtual pad → game | 0.02 ms | 0.19 ms | — |
 
-- **Very short taps** (a few ms, shorter than a finger makes): 120 of 120 arrived through adb, 119 of
-  120 without debugging. The missing one lasted 11 ms and was dropped inside the app; known, to be fixed.
+- **Very short taps** (a few ms, shorter than a finger makes): 0.4.0 lost 1 of 240 on the cable, dropped
+  inside the app when it was busy. Fixed for the next version: 400 of 400 arrived.
 - **Four phones at once** (simulated, on two Linux computers): 500 presses each, all delivered in
   order and only to the right player. From the companion to the game: median 0.15–0.34 ms, worst 1.9 ms.
   Run it with `tools/teste-celulares.py <companion>`.
