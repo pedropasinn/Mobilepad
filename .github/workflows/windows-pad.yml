@@ -1,0 +1,53 @@
+name: Windows virtual controller
+
+on:
+  push:
+    branches: [main, 'revisao/**']
+    paths: ['pc-companion/**', '.github/workflows/windows-pad.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pad:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-11-arm, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: pc-companion/Windows
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      # Self-contained x64, so that it also runs (emulated) on the Windows 11 machine, which is ARM.
+      - run: dotnet publish -c Release -r win-x64 --self-contained true -o ../publish/win-x64
+      - name: Install the ViGEmBus driver
+        run: |
+          Invoke-WebRequest https://github.com/nefarius/ViGEmBus/releases/download/v1.22.0/ViGEmBus_1.22.0_x64_x86_arm64.exe -OutFile $env:RUNNER_TEMP/vigem.exe
+          $signature = Get-AuthenticodeSignature $env:RUNNER_TEMP/vigem.exe
+          if ($signature.Status -ne "Valid") { throw "installer signature: $($signature.Status)" }
+          $setup = Start-Process $env:RUNNER_TEMP/vigem.exe -ArgumentList "/exenoui", "/qn", "/norestart" -PassThru
+          if (-not $setup.WaitForExit(120000)) { throw "the driver installer did not finish" }
+          Write-Host "installer exit code $($setup.ExitCode)"
+      - name: Smoke test with a real virtual controller
+        timeout-minutes: 4
+        run: ./smoke_test.ps1 -Exe ../publish/win-x64/MobilepadCompanion.exe -Shot companion.png
+      - name: Drivers and devices
+        if: always()
+        run: |
+          (Get-CimInstance Win32_OperatingSystem).Caption
+          "xusb22.inf in Windows: $(Test-Path $env:WINDIR/INF/xusb22.inf)"
+          Get-PnpDevice | Where-Object { $_.InstanceId -match "VID_045E|VIGEM" -or $_.FriendlyName -match "Nefarius|Xbox" } | Format-List Status, Problem, FriendlyName, InstanceId
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screen-${{ matrix.os }}
+          path: pc-companion/Windows/companion.png
+          if-no-files-found: ignore

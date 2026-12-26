@@ -36,26 +36,6 @@ jobs:
         with:
           dotnet-version: 8.0.x
       - run: dotnet publish -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o ../publish/win-x64
-      - name: Install the ViGEmBus driver
-        shell: pwsh
-        run: |
-          Invoke-WebRequest https://github.com/nefarius/ViGEmBus/releases/download/v1.22.0/ViGEmBus_1.22.0_x64_x86_arm64.exe -OutFile $env:RUNNER_TEMP/vigem.exe
-          $signature = Get-AuthenticodeSignature $env:RUNNER_TEMP/vigem.exe
-          if ($signature.Status -ne "Valid") { throw "installer signature: $($signature.Status)" }
-          $setup = Start-Process $env:RUNNER_TEMP/vigem.exe -ArgumentList "/exenoui", "/qn", "/norestart" -PassThru
-          if (-not $setup.WaitForExit(120000)) { throw "the driver installer did not finish" }
-          Write-Host "installer exit code $($setup.ExitCode)"
-          Get-PnpDevice -FriendlyName "*ViGEm*", "*Virtual Gamepad*" -ErrorAction SilentlyContinue | Format-Table Status, FriendlyName
-      - name: Smoke test with a real virtual controller
-        shell: pwsh
-        timeout-minutes: 4
-        run: ./smoke_test.ps1 -Exe ../publish/win-x64/MobilepadCompanion.exe -Shot companion.png
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: companion-windows-screen
-          path: pc-companion/Windows/companion.png
-          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
           name: MobilepadCompanion-windows
