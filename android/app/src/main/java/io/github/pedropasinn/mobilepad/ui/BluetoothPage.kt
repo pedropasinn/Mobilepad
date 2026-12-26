@@ -29,11 +29,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.pedropasinn.mobilepad.R
-import io.github.pedropasinn.mobilepad.bt.DualSenseProfile
-import io.github.pedropasinn.mobilepad.bt.GenericGamepadProfile
+import io.github.pedropasinn.mobilepad.bt.BtProfile
 import io.github.pedropasinn.mobilepad.bt.SavedHost
-import io.github.pedropasinn.mobilepad.bt.SwitchProProfile
-import io.github.pedropasinn.mobilepad.bt.XboxProfile
 import io.github.pedropasinn.mobilepad.str
 
 /** State and actions of the Bluetooth page. [pairedHosts]: address to name, the ones not among [saved]. */
@@ -61,15 +58,15 @@ class BluetoothPanel(
     val switchAccepts: Boolean = true,
 )
 
-/** What the phone can be over Bluetooth. */
-internal enum class BtMode(val id: String, val label: Int, val note: Int, val icon: ImageVector, val hue: Hue) {
-    GENERIC(GenericGamepadProfile.ID, R.string.bt_mode_generic, R.string.bt_note_generic, Icons.Rounded.Computer, Hue.VIOLET),
-    XBOX(XboxProfile.ID, R.string.bt_mode_xbox, R.string.bt_note_xbox, XboxGuide, Hue.GREEN),
-    PLAYSTATION(DualSenseProfile.ID, R.string.bt_mode_playstation, R.string.bt_note_playstation, PsTriangle, Hue.BLUE),
-    SWITCH(SwitchProProfile.ID, R.string.bt_mode_switch, R.string.bt_note_switch, SwitchConsoleIcon, Hue.ROSE);
+/** Presentation only. Adding a profile requires an explicit label and icon here. */
+private data class ModeStyle(val label: Int, val note: Int, val icon: ImageVector, val hue: Hue)
 
-    companion object {
-        fun of(id: String) = entries.firstOrNull { it.id == id } ?: GENERIC
+private val styles = BtProfile.entries.associateWith { mode ->
+    when (mode) {
+        BtProfile.GENERIC -> ModeStyle(R.string.bt_mode_generic, R.string.bt_note_generic, Icons.Rounded.Computer, Hue.VIOLET)
+        BtProfile.XBOX -> ModeStyle(R.string.bt_mode_xbox, R.string.bt_note_xbox, XboxGuide, Hue.GREEN)
+        BtProfile.DUALSENSE -> ModeStyle(R.string.bt_mode_playstation, R.string.bt_note_playstation, PsTriangle, Hue.BLUE)
+        BtProfile.SWITCH_PRO -> ModeStyle(R.string.bt_mode_switch, R.string.bt_note_switch, SwitchConsoleIcon, Hue.ROSE)
     }
 }
 
@@ -99,7 +96,7 @@ private fun Devices(bt: BluetoothPanel) {
     }
     if (bt.saved.isNotEmpty()) SectionLabel(str(R.string.bt_saved), Modifier.padding(start = 6.dp))
     bt.saved.forEach { host ->
-        val mode = BtMode.of(host.profile)
+        val mode = styles.getValue(BtProfile.fromId(host.profile))
         Device(mode.icon, mode.hue, host.name, str(mode.label), onForget = { bt.onForget(host) }) { bt.onSaved(host) }
     }
     if (bt.pairedHosts.isNotEmpty()) SectionLabel(str(R.string.bt_paired), Modifier.padding(start = 6.dp))
@@ -130,11 +127,13 @@ private fun Device(icon: ImageVector, hue: Hue, name: String, caption: String, o
 @Composable
 private fun NewDevice(bt: BluetoothPanel) {
     val p = LocalPalette.current
-    val mode = BtMode.of(bt.profileId)
+    val mode = BtProfile.fromId(bt.profileId)
+    val style = styles.getValue(mode)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        BtMode.entries.forEach { m ->
+        BtProfile.entries.forEach { profile ->
+            val m = styles.getValue(profile)
             Column(
-                Modifier.weight(1f).glass(BlockShape, selected = m == mode).clickable { bt.onProfile(m.id) }.padding(horizontal = 4.dp, vertical = 12.dp),
+                Modifier.weight(1f).glass(BlockShape, selected = profile == mode).clickable { bt.onProfile(profile.id) }.padding(horizontal = 4.dp, vertical = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 IconTile(m.icon, m.hue, 44.dp)
@@ -143,16 +142,16 @@ private fun NewDevice(bt: BluetoothPanel) {
         }
     }
     Column(Modifier.fillMaxWidth().glass(BlockShape).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        val blocked = mode == BtMode.SWITCH && !bt.switchAccepts
+        val blocked = mode == BtProfile.SWITCH_PRO && !bt.switchAccepts
         // What is happening now comes first, except when it cannot work: then that does.
-        val first = if (blocked) str(R.string.bt_switch_blocked) else bt.status.ifEmpty { str(mode.note) }
+        val first = if (blocked) str(R.string.bt_switch_blocked) else bt.status.ifEmpty { str(style.note) }
         val second = when {
-            bt.status.isEmpty() || mode == BtMode.GENERIC -> ""
+            bt.status.isEmpty() || mode == BtProfile.GENERIC -> ""
             blocked -> bt.status
-            else -> str(mode.note)
+            else -> str(style.note)
         }
         Text(first, color = p.text, fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Bold, fontFamily = Rounded)
-        val classic = mode == BtMode.GENERIC || mode == BtMode.SWITCH
+        val classic = mode.transport == BtProfile.Transport.CLASSIC
         if (!bt.active) Button(onClick = bt.onStart, modifier = Modifier.fillMaxWidth().height(46.dp)) { Text(str(R.string.bt_pair_new)) }
         else if (classic) Button(onClick = bt.onVisible, modifier = Modifier.fillMaxWidth().height(46.dp)) { Text(str(R.string.bt_visible)) }
         if (second.isNotEmpty()) Note(second)
@@ -162,7 +161,7 @@ private fun NewDevice(bt: BluetoothPanel) {
 /** The name hosts see when pairing in the generic mode; the other controllers have a name of their own. */
 @Composable
 private fun BluetoothName(bt: BluetoothPanel) {
-    if (bt.profileId != GenericGamepadProfile.ID) return
+    if (BtProfile.fromId(bt.profileId) != BtProfile.GENERIC) return
     var name by remember(bt.btName) { mutableStateOf(bt.btName) }
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
         OutlinedTextField(

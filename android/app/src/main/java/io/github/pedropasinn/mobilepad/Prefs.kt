@@ -66,7 +66,7 @@ class Prefs(context: Context) {
         get() = prefs.getBoolean(KEY_BLUETOOTH, false)
         set(value) = prefs.edit().putBoolean(KEY_BLUETOOTH, value).apply()
 
-    /** Bluetooth profile id: GenericGamepadProfile.ID or SwitchProProfile.ID. */
+    /** Stable Bluetooth profile id, resolved by BtProfile.fromId. */
     var bluetoothProfile: String
         get() = prefs.getString(KEY_BLUETOOTH_PROFILE, null) ?: io.github.pedropasinn.mobilepad.bt.GenericGamepadProfile.ID
         set(value) = prefs.edit().putString(KEY_BLUETOOTH_PROFILE, value).apply()
