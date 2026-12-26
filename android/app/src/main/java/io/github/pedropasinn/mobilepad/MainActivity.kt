@@ -160,6 +160,9 @@ class MainActivity : ComponentActivity() {
         result.contents?.let(::connectTo)
     }
 
+    private val notificationPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (granted) LinkService.refresh() }
+
     private val bluetoothPermissions =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
             // Notifications are optional: only the Bluetooth permissions are required.
@@ -377,7 +380,10 @@ class MainActivity : ComponentActivity() {
                     b is BluetoothGamepad.State.Connected -> str(R.string.connected_to, b.name)
                     else -> str(R.string.bt_active)
                 }
-            }.collect { LinkService.show(this@MainActivity, it) }
+            }.collect {
+                LinkService.show(this@MainActivity, it)
+                if (it != null) askNotifications()
+            }
         }
         lifecycleScope.launch { connection.feedback.collect(::onFeedback) }
         lifecycleScope.launch {
@@ -958,6 +964,14 @@ class MainActivity : ComponentActivity() {
         } else {
             askBluetoothPermissions()
         }
+    }
+
+    /** On the first connection: without it Android hides the notification that has the way to disconnect. */
+    private fun askNotifications() {
+        if (Build.VERSION.SDK_INT < 33 || prefs.notificationsAsked) return
+        prefs.notificationsAsked = true
+        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
     private fun askBluetoothPermissions() {

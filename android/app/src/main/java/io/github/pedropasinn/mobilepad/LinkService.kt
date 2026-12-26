@@ -128,9 +128,14 @@ class LinkService : Service() {
                 }.onFailure { Log.w(TAG, "not allowed to start", it) }
                 service.text != text -> {
                     service.text = text
-                    service.getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, service.notification())
+                    refresh()
                 }
             }
+        }
+
+        /** Posts it again: Android dropped it while notifications were not allowed. */
+        fun refresh() {
+            running?.let { it.getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, it.notification()) }
         }
 
         /** The app left the screen, or came back to it. */

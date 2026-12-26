@@ -162,6 +162,11 @@ class Prefs(context: Context) {
         set(value) = prefs.edit().putBoolean(KEY_HOME_HINT, value).apply()
 
     /** The first-launch introduction was seen (finished or skipped). */
+    /** Android was asked, once, to let the "connected" notification show. */
+    var notificationsAsked: Boolean
+        get() = prefs.getBoolean("notifications_asked", false)
+        set(value) = prefs.edit().putBoolean("notifications_asked", value).apply()
+
     var onboardingDone: Boolean
         get() = prefs.getBoolean(KEY_ONBOARDING, false)
         set(value) = prefs.edit().putBoolean(KEY_ONBOARDING, value).apply()

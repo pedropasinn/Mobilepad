@@ -6,7 +6,7 @@
 - Cabo sem depuração USB no Linux: ligue o celular, toque em OK e o Mobilepad abre já conectado. Exige reinstalar a regra udev. No Windows a depuração continua necessária.
 - A Apresentação ganhou "Usar o cabo": marca sozinha cada etapa feita e abre a tela certa do celular.
 - Fechar o app agora desconecta na hora; sair sem fechar desconecta depois de 5 minutos. Antes o celular continuava conectado por horas.
-- Conectado por cabo, Wi‑Fi ou Bluetooth, a notificação tem um botão vermelho Desconectar.
+- Conectado por cabo, Wi‑Fi ou Bluetooth, a notificação tem um botão vermelho Desconectar. O app pede a permissão de notificação na primeira conexão.
 - Ajustes tem a chave "Bluetooth do celular" (o Android pede confirmação). Ligar por ela não transforma mais o celular em controle.
 - Desconectar pelo app encerra também o modo Bluetooth, que antes continuava ativo.
 - Bluetooth: o celular pode ser também um controle de Xbox ou um DualSense (Bluetooth LE), além do universal e do Pro Controller. Vale para PC, celular e TV; os consoles Xbox e PlayStation não aceitam o celular direto.
