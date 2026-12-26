@@ -4,7 +4,8 @@ namespace Mobilepad.Companion;
 
 /// <summary>
 /// USB support: for every phone authorized over ADB, maps the phone's
-/// 127.0.0.1:port to this PC with "adb reverse", so the app connects over the cable.
+/// 127.0.0.1:port to this PC with "adb reverse", so the app connects over the cable. Phones without
+/// USB debugging are left to the <see cref="AccessoryBridge"/>.
 /// </summary>
 public sealed class AdbBridge : IDisposable
 {
@@ -16,7 +17,10 @@ public sealed class AdbBridge : IDisposable
     private readonly CancellationTokenSource _cts = new();
 
     public string? AdbPath { get; } = FindAdb();
-    public string Status { get; private set; } = "";
+    private readonly AccessoryBridge _direct;
+    private volatile string[] _ready = [];
+    private string _status = "";
+    public string Status => _direct.Status.Length > 0 ? _direct.Status : _status;
     public event Action? StatusChanged;
 
     /// <param name="usbInUse">True while a phone is connected over USB: its rule is known to work.</param>
@@ -24,9 +28,11 @@ public sealed class AdbBridge : IDisposable
     {
         _port = port;
         _usbInUse = usbInUse ?? (() => false);
+        _direct = new AccessoryBridge(port, () => _ready, Environment.GetEnvironmentVariable("MOBILEPAD_DIRECT_CABLE") == "1");
+        _direct.StatusChanged += () => StatusChanged?.Invoke();
         if (AdbPath is null)
         {
-            Status = L.T("ADB non trovato: USB non disponibile (installa Android platform-tools)",
+            _status = L.T("ADB non trovato: USB non disponibile (installa Android platform-tools)",
                 "ADB not found: USB unavailable (install Android platform-tools)", "未找到 ADB：USB 不可用（请安装 Android platform-tools）", "找不到 ADB：無法使用 USB（請安裝 Android platform-tools）", "ADB が見つかりません：USB は使えません（Android platform-tools をインストールしてください）", "ADB não encontrado: USB indisponível (instale o Android platform-tools)");
             return;
         }
@@ -52,6 +58,7 @@ public sealed class AdbBridge : IDisposable
             .Where(p => p.Length == 2)
             .ToList();
         var ready = devices.Where(p => p[1] == "device").Select(p => p[0]).ToList();
+        _ready = [.. ready];
         _reversed.IntersectWith(ready);
         _verified.IntersectWith(ready);
         // While a phone plays over the cable, leave the USB link alone: "reverse --list" is a
@@ -83,8 +90,8 @@ public sealed class AdbBridge : IDisposable
 
     private void SetStatus(string status)
     {
-        if (status == Status) return;
-        Status = status;
+        if (status == _status) return;
+        _status = status;
         StatusChanged?.Invoke();
     }
 
@@ -138,5 +145,9 @@ public sealed class AdbBridge : IDisposable
         return candidates.FirstOrDefault(File.Exists);
     }
 
-    public void Dispose() => _cts.Cancel();
+    public void Dispose()
+    {
+        _cts.Cancel();
+        _direct.Dispose();
+    }
 }

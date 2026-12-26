@@ -31,7 +31,8 @@ public class SetupGuideTests
         var steps = SetupGuide.Steps(os).ToDictionary(s => s.Id);
         Assert.Equal("https://github.com/pedropasinn/Mobilepad/releases", steps["app"].Url);
         Assert.Contains("USB debugging", steps["usb"].Body);
-        Assert.Contains("adb reverse", steps["usb"].Body);
+        // On Linux the cable works without debugging; Windows still goes through ADB.
+        Assert.Contains(os == GuideOs.Windows ? "adb reverse" : "USB debugging is not needed", steps["usb"].Body);
         // The ports come from the server's constants, so the guide cannot drift from the code.
         Assert.Contains($"TCP {CompanionServer.PreferredPort}", steps["wifi"].Body);
         Assert.Contains($"UDP {CompanionServer.DiscoveryPort}", steps["wifi"].Body);

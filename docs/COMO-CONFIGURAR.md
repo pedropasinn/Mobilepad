@@ -52,8 +52,10 @@ este mesmo guia; depois ele fica em **Como configurar**, na tela inicial.
 
 ## 3. Conectar
 
-- **Cabo USB:** ative a *Depuração USB* no celular (Opções do desenvolvedor), plugue o cabo e aceite
-  o aviso "Permitir depuração USB". No app, toque em **USB**. O companion prepara o resto.
+- **Cabo USB no Linux:** plugue o cabo com o companion aberto e toque em **OK** quando o celular
+  perguntar se abre o Mobilepad. Não precisa de depuração USB.
+- **Cabo USB no Windows:** ative a *Depuração USB* no celular e aceite o aviso "Permitir depuração
+  USB". Na Apresentação do app, **Usar o cabo** abre cada tela certa do celular.
 - **Wi‑Fi:** celular e computador na mesma rede. No app, toque em **Procurar**, ou em **Ler QR** e
   aponte para o código que o companion mostra.
 - **Bluetooth (sem companion):** no app, escolha *PC · Android · TV*, toque em *Ligar Bluetooth* e
@@ -76,7 +78,8 @@ Veja [quais perfis existem e o que já foi testado](ARQUITETURA-MULTIPROTOCOLO.m
 
 ## Não funcionou?
 
-- **O companion não vê o celular no cabo:** confira se a depuração USB está ativa e se o aviso de
+- **O companion não vê o celular no cabo:** no Linux, instale de novo a regra udev, que mudou; no
+  modo com depuração, confira se a depuração USB está ativa e se o aviso de
   permissão foi aceito; no Windows, se o `adb` está onde o companion procura.
 - **"Procurar" não acha o computador:** os dois precisam estar na mesma rede; redes de convidados
   costumam isolar os aparelhos. Tente o QR code ou digite `IP:47800`.

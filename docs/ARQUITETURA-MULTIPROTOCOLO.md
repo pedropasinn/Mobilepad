@@ -45,6 +45,7 @@ Base da revisão local `revisao/ui-e-ajustes`, commit `1e42cac` mais alteraçõe
 | DualSense · `playstation` | Bluetooth LE, relatório curto e relatório completo após pedido de calibração | A identidade informada não garante que o sistema carregue o driver esperado. Conferir movimento e retorno no host. |
 | Switch Pro · `switch` | HID clássico, subcomandos, calibração, número do jogador, movimento e vibração simplificada | No S25 com Android 17, o projeto não consegue ajustar a classe Bluetooth pelo método usado até Android 13. Separar teste no PC de teste no Switch. |
 | Companion Linux | Wi-Fi ou ADB, controle Xbox 360 via `uinput`, grade, apelidos e prévia dos sensores | S25 e Dell confirmados por Wi-Fi. O controle virtual não possui giroscópio. |
+| Cabo direto (Linux) | Modo acessório do Android (AOA), sem depuração USB: `AccessoryBridge.cs` ↔ `AccessoryLink.kt` levam a mesma conexão TCP | Confirmado no S25 em 26/12/2026; ida e volta p50 de 0,92 ms, contra 2,24 ms por ADB. |
 | Companion Windows | Controle Xbox 360 via ViGEmBus | A grade dinâmica e a prévia descritas aqui são da janela Linux. |
 | DualShock 4, Joy-Con, USB HID direto | Propostas | Sem implementação de produção nesta revisão. A experiência com AOA não cria um gamepad HID. |
 

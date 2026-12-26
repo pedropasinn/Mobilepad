@@ -56,7 +56,10 @@ prints it and `--help` lists the options.
 
 - **Wi‑Fi**: phone and host on the same network; in the app use *Search*, scan the QR code or type
   `IP:47800`. Firewall: TCP 47800, UDP 47801 (discovery) and UDP 47802–47805 (controller states, one port per phone).
-- **USB**: enable USB debugging and plug the phone in; the companion keeps
+- **USB on Linux**: plug the phone in and tap OK when it asks to open Mobilepad; no USB debugging
+  (Android accessory mode, through libusb and the udev rule). A phone already set up over ADB keeps using it;
+  `MOBILEPAD_DIRECT_CABLE=1` prefers the direct cable.
+- **USB on Windows**: enable USB debugging and plug the phone in; the companion keeps
   `adb reverse tcp:47800 tcp:47800` in place by itself. In the app tap *Connect via USB*.
 
 ## Starting games from the phone

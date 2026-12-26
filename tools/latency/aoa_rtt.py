@@ -78,7 +78,7 @@ def switch():
         return
     proto = d.ctrl_transfer(0xC0, 51, 0, 0, 2)
     print("AOA protocol", proto[0] | proto[1] << 8)
-    for i, s in enumerate(["Mobilepad", "Companion", "Mobilepad companion link", "1",
+    for i, s in enumerate(["Mobilepad", "Echo", "Mobilepad companion link", "1",
                            "https://github.com/pedropasinn/Mobilepad", "0001"]):
         d.ctrl_transfer(0x40, 52, 0, i, s.encode() + b"\0")
     d.ctrl_transfer(0x40, 53, 0, 0, None)
