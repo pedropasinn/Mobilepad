@@ -1,7 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 – 2026-12-26
 
+- O app avisa quando há versão nova, baixa, confere e abre a instalação. Olha as releases do GitHub só com o app aberto, no máximo a cada 12 horas; em Ajustes → Sobre dá para procurar na hora.
+- Cabo sem depuração USB no Linux: ligue o celular, toque em OK e o Mobilepad abre já conectado. Exige reinstalar a regra udev. No Windows a depuração continua necessária.
+- A Apresentação ganhou "Usar o cabo": marca sozinha cada etapa feita e abre a tela certa do celular.
+- Fechar o app agora desconecta na hora; sair sem fechar desconecta depois de 5 minutos. Antes o celular continuava conectado por horas.
+- Conectado por cabo, Wi‑Fi ou Bluetooth, a notificação tem um botão vermelho Desconectar.
+- Ajustes tem a chave "Bluetooth do celular" (o Android pede confirmação). Ligar por ela não transforma mais o celular em controle.
+- Desconectar pelo app encerra também o modo Bluetooth, que antes continuava ativo.
 - Bluetooth: o celular pode ser também um controle de Xbox ou um DualSense (Bluetooth LE), além do universal e do Pro Controller. Vale para PC, celular e TV; os consoles Xbox e PlayStation não aceitam o celular direto.
 - Bluetooth: o app liga e desliga o Bluetooth do celular, com a confirmação do Android, e guarda os aparelhos usados com o tipo de controle de cada um: um toque reconecta, também pela página Jogar.
 - Switch por Bluetooth: os canais abrem assim que o pareamento é aceito, sem depender do Shizuku. No Android 14 ou mais novo o app avisa que o Switch com sistema 12 em diante recusa o celular e indica o Wi‑Fi (Atmosphère).
