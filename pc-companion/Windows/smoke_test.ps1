@@ -64,4 +64,8 @@ try {
   if ($app.HasExited) { throw "the companion closed by itself" }
   Write-Host "ok: goodbye removes the controller"
 }
-finally { if (-not $app.HasExited) { $app.CloseMainWindow() | Out-Null; if (-not $app.WaitForExit(5000)) { $app.Kill() } } }
+finally {
+  $log = Join-Path $env:LOCALAPPDATA "Mobilepad/companion.log"
+  if (Test-Path $log) { Write-Host "--- companion.log"; Get-Content $log -Tail 40 | Write-Host }
+  if (-not $app.HasExited) { $app.CloseMainWindow() | Out-Null; if (-not $app.WaitForExit(5000)) { $app.Kill() } }
+}
