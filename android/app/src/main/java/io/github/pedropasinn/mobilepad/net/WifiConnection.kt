@@ -91,6 +91,8 @@ class WifiConnection(private val deviceId: Long) {
     // Every key change must arrive (press and release), so this one is not conflated.
     private val keyboard = Channel<KeyboardState>(Channel.UNLIMITED)
     private val writeLock = Any()
+    @Volatile var motionPreview: (() -> ByteArray)? = null
+    @Volatile private var previewEnabled = false
     @Volatile private var companion = false
     private val sequence = AtomicInteger(0)
     /** Sequence numbers count modulo 65535, like the companion's order check; the counter never wraps negative. */
@@ -226,6 +228,10 @@ class WifiConnection(private val deviceId: Long) {
         val pcName = if (companion) "$pcOs, Mobilepad" else pcOs
 
         this.companion = companion
+        // After MBP and the extension version, the Linux UI advertises "MP" v1.
+        previewEnabled = companion && body.remaining() >= 4 && body.get().let {
+            body.get().toInt() == 77 && body.get().toInt() == 80 && body.get().toInt() == 1
+        }
         fun writeTcp(packet: ByteArray) {
             if (labSilent) return
             synchronized(writeLock) { output.write(packet); output.flush() }
@@ -253,6 +259,17 @@ class WifiConnection(private val deviceId: Long) {
                 } catch (_: IOException) {
                     break
                 }
+            }
+        }
+        if (previewEnabled) sessionScope.launch {
+            try {
+                while (isActive) {
+                    val data = motionPreview?.invoke()
+                    if (data != null) writeTcp(Wire.frame(Wire.TYPE_MOTION_PREVIEW, nextSequence(), data))
+                    delay(if (data == null || data[0].toInt() == 0) 250L else 40L)
+                }
+            } catch (_: IOException) {
+                // The state loop handles disconnects.
             }
         }
         if (target.usb || udpPort == 0) {
@@ -411,7 +428,7 @@ class WifiConnection(private val deviceId: Long) {
      */
     fun sendMotion(sample: MotionSample) {
         val socket = udp ?: return
-        if (labSilent || !companion || _status.value !is ConnectionStatus.Connected) return
+        if (previewEnabled || labSilent || !companion || _status.value !is ConnectionStatus.Connected) return
         val packet = Wire.frame(Wire.TYPE_MOTION, nextSequence(), sample.encode())
         try {
             socket.send(DatagramPacket(packet, packet.size))

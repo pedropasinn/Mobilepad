@@ -58,6 +58,8 @@ public sealed class PhoneSession : IDisposable
     public bool IsIdentified { get; private set; }
 
     public IPEndPoint Remote { get; }
+    private volatile MotionPreview? _motion;
+    public MotionPreview? Motion => _motion;
     public bool IsUsb => IPAddress.IsLoopback(Remote.Address);
     public ulong DeviceId { get; private set; }
     public bool IsMobilepad { get; private set; }
@@ -195,6 +197,7 @@ public sealed class PhoneSession : IDisposable
             {
                 reply.AddRange(Protocol.ExtensionMagic);
                 reply.Add(Protocol.ExtensionVersion);
+                if (_platform.OsCode == Protocol.OsLinux) reply.AddRange([(byte)'M', (byte)'P', 1]);
             }
             await SendAsync(Protocol.Frame(Protocol.TypeHello, reply.ToArray()));
             _handshakeDone = true;
@@ -357,7 +360,14 @@ public sealed class PhoneSession : IDisposable
             });
             return;
         }
-        // Everything else is ignored, including motion (TypeMotion): the virtual pads have no gyro.
+        if (IsMobilepad && message.Type is Protocol.TypeMotion or Protocol.TypeMotionPreview)
+        {
+            bool legacy = message.Type == Protocol.TypeMotion;
+            if (legacy && _motion is { Legacy: false }) return;
+            var sample = MotionPreview.Decode(message.Payload, legacy, Environment.TickCount64);
+            if (sample is not null) _motion = sample;
+            return;
+        }
         if (message.Type != Protocol.TypeState || _pad is null) return;
         if (!ControllerState.TryDecode(message.Payload, out var s)) return;
         LastInput = DateTime.Now;

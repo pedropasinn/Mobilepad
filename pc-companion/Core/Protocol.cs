@@ -20,7 +20,7 @@ public static class Protocol
     public const byte TypeFeedback = 2;
     /// <summary>Mobilepad extension: u8 HID modifiers, u8 count, count × u8 HID key usages.</summary>
     public const byte TypeKeyboard = 16;
-    /// <summary>Mobilepad extension: phone motion sample. Xbox 360 has no gyro, so the companion ignores it.</summary>
+    /// <summary>Mobilepad extension: phone motion sample. For diagnostics only.</summary>
     public const byte TypeMotion = 17;
 
     /// <summary>Mobilepad extension, phone → PC, empty: asks for the programs it may start.</summary>
@@ -44,6 +44,8 @@ public static class Protocol
     public const byte TypeGoodbye = 37;
     /// <summary>PC → phone, once after the reply: UTF-8 name of this computer (over the cable the phone cannot know it).</summary>
     public const byte TypeHostName = 38;
+    // Phone → PC over TCP: mode flags, fresh flags, i16 steer X/Y, i16 shake mg, type-17 sample.
+    public const byte TypeMotionPreview = 39;
 
     public const int HeartbeatMs = 500;
     /// <summary>Heartbeat flag: no state for <see cref="PhoneSession.StallMs"/>, the pad was set to neutral.</summary>

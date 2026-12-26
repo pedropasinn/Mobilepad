@@ -151,6 +151,26 @@ public class LinkTests
         Assert.Contains("replaced", old.EndReason);
     }
 
+    [Fact]
+    public void MotionIsPerPhoneAndNeverMovesTheVirtualPad()
+    {
+        using var rig = new Rig();
+        using var first = rig.Phone(91);
+        using var second = rig.Phone(92);
+        first.Send(Protocol.TypeMotionPreview, [7,23,0,192,0,32,220,5,0,0,0,0,232,3,24,252,0,0,120,0,56,255,10,0]);
+        second.Send(Protocol.TypeMotion, new byte[16]);
+        Assert.True(rig.WaitFor(() => rig.Server.Sessions.Count(s => s.Motion != null) == 2, 2000));
+        var m = rig.Server.Sessions.Single(s => s.DeviceId == 91).Motion!;
+        Assert.Equal((-16384,8192,1500,1000,-1000,120,-200,10), ((int)m.X,(int)m.Y,(int)m.ShakeMg,(int)m.Ax,(int)m.Ay,(int)m.Gx,(int)m.Gy,(int)m.Gz));
+        Assert.Equal(23, m.Fresh);
+        Assert.False(m.Expired(m.Received + 750));
+        Assert.True(m.Expired(m.Received + 751));
+        Assert.True(rig.Server.Sessions.Single(s => s.DeviceId == 92).Motion!.Legacy);
+        Assert.All(rig.Server.Sessions, s => Assert.False(s.HasState));
+        Assert.Null(MotionPreview.Decode(new byte[23], false, 0));
+        Assert.Null(MotionPreview.Decode(new byte[17], true, 0));
+    }
+
     // ---- rig ----
 
     private sealed class Rig : IDisposable
@@ -244,7 +264,7 @@ public class LinkTests
             try { while (true) Read(); } catch { /* closed */ }
         }
 
-        private void Send(byte type, byte[] payload)
+        public void Send(byte type, byte[] payload)
         {
             var p = new byte[Protocol.RxHeaderSize + payload.Length];
             BinaryPrimitives.WriteUInt16LittleEndian(p, (ushort)p.Length);

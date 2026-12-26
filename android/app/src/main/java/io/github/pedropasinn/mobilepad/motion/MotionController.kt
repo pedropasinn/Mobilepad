@@ -69,7 +69,42 @@ class MotionController(
     private var rotationCheckedNs = 0L
     @Volatile private var recenterPending = false
     private val shake = ShakeDetector(initial.shakeSensitivity)
-    private var output = ControllerState.NEUTRAL
+    @Volatile private var output = ControllerState.NEUTRAL
+    @Volatile private var tiltAt = 0L
+    @Volatile private var shakeAt = 0L
+    @Volatile private var hitAt = 0L
+    @Volatile private var shakeG = 0f
+    @Volatile private var accelAt = 0L
+    @Volatile private var imu: MotionSample? = null
+
+    /** Called by the link, never blocks the sensor callback on network I/O. */
+    @Synchronized
+    fun preview(): ByteArray {
+        val s = _settings.value
+        val now = android.os.SystemClock.elapsedRealtimeNanos()
+        fun recent(t: Long, limit: Long = 250_000_000L) = t > 0 && now - t in 0L..limit
+        var enabled = 0
+        var fresh = 0
+        if (resumed && s.steering) {
+            enabled = enabled or MotionPreview.TILT
+            if (s.pitchY) enabled = enabled or MotionPreview.PITCH
+            if (recent(tiltAt)) fresh = fresh or MotionPreview.TILT
+        }
+        if (resumed && s.shake) {
+            enabled = enabled or MotionPreview.SHAKE
+            if (recent(shakeAt)) fresh = fresh or MotionPreview.SHAKE
+            if (recent(hitAt, 400_000_000L)) fresh = fresh or MotionPreview.HIT
+        }
+        val sample = imu
+        if (resumed && s.needsGyro) {
+            enabled = enabled or MotionPreview.IMU
+            if (s.dsu) enabled = enabled or MotionPreview.DSU
+            if (sample != null && recent(sample.timestampNs) && recent(accelAt)) fresh = fresh or MotionPreview.IMU
+        }
+        val pad = output
+        return MotionPreview.encode(enabled, fresh, pad.leftX, pad.leftY,
+            if (s.shake && resumed) shakeG else 0f, sample.takeIf { fresh and MotionPreview.IMU != 0 })
+    }
 
     @Synchronized
     fun update(transform: (MotionSettings) -> MotionSettings) {
@@ -151,6 +186,10 @@ class MotionController(
             }
             registered = wanted
             registeredRate = rate
+            tiltAt = 0L
+            shakeAt = 0L
+            hitAt = 0L
+            imu = null
             haveGravity = false
             haveAccel = false
         }
@@ -177,17 +216,18 @@ class MotionController(
             Sensor.TYPE_GRAVITY -> {
                 raw.copyInto(gravity)
                 haveGravity = true
-                onTilt()
+                onTilt(event.timestamp)
             }
             Sensor.TYPE_ACCELEROMETER -> {
                 for (i in 0..2) accel[i] = raw[i] / SensorManager.GRAVITY_EARTH
+                accelAt = event.timestamp
                 haveAccel = true
                 if (gravitySensor == null) {
                     // No fused gravity sensor: low-pass the accelerometer.
                     if (!haveGravity) raw.copyInto(gravity)
                     for (i in 0..2) gravity[i] += (raw[i] - gravity[i]) * 0.1f
                     haveGravity = true
-                    onTilt()
+                    onTilt(event.timestamp)
                 }
                 onShake(event.timestamp)
             }
@@ -200,7 +240,7 @@ class MotionController(
 
     override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) = Unit
 
-    private fun onTilt() {
+    private fun onTilt(timestampNs: Long) {
         val s = _settings.value
         if (!s.steering) return
         val roll = Steering.roll(gravity[0], gravity[1])
@@ -212,6 +252,7 @@ class MotionController(
         }
         val x = Steering.axis(roll, s.rollCenter, s.maxAngle, s.deadZone, s.curve)
         val y = if (s.pitchY) Steering.axis(pitch, s.pitchCenter, s.maxAngle, s.deadZone, s.curve) else 0f
+        tiltAt = timestampNs
         _steer.value = x
         setOutput { it.copy(leftX = ControllerState.axis(x), leftY = ControllerState.axis(y)) }
     }
@@ -226,7 +267,10 @@ class MotionController(
             val d = accel[i] - gravity[i] / g
             sum += d * d
         }
-        if (!shake.onSample(timestampNs, sqrt(sum))) return
+        shakeG = sqrt(sum)
+        shakeAt = timestampNs
+        if (!shake.onSample(timestampNs, shakeG)) return
+        hitAt = timestampNs
         val button = s.shakeButton
         setOutput { it.with(button, true) }
         handler?.postDelayed({ setOutput { it.with(button, false) } }, MotionSettings.SHAKE_PRESS_MS)
@@ -237,6 +281,7 @@ class MotionController(
         if (!haveAccel || timestampNs - lastSampleNs < MIN_SAMPLE_INTERVAL_NS) return
         lastSampleNs = timestampNs
         val sample = MotionSample(timestampNs, accel[0], accel[1], accel[2], gyro[0], gyro[1], gyro[2])
+        imu = sample
         if (s.gyro) onSample(if (s.gyroMode == GyroMode.SHAKE) shakeOnly(sample, s.shakeGain) else sample)
         if (s.dsu) dsu.publish(sample)
     }

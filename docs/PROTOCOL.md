@@ -138,7 +138,22 @@ rotated to the current screen orientation. Acceleration is proper acceleration a
 rule): +x tilts the top edge towards the player, +y moves the right edge away, +z turns the phone like a
 steering wheel to the left.
 
-The Windows and Linux companions ignore it (Xbox 360 and uinput pads have no gyro).
+The Linux Companion displays these values from older phones. Xbox 360 pads have no gyro.
+
+### 39 – Live sensor preview
+
+Linux advertises this feature by appending `4d 50 01` to its MBP hello reply.
+A supporting app sends type 39 instead of type 17 to this host, over TCP on both links.
+The display samples active modes every 40 ms and idle status every 250 ms. Values expire
+after 750 ms without a packet. The preview never drives the virtual pad.
+
+| Offset | Field |
+|---|---|
+| 0 | Enabled bits 1 steering, 2 shake, 4 IMU, 8 DSU, 32 pitch |
+| 1 | Fresh bits 1 steering, 2 shake, 4 IMU (250 ms), 16 shake triggered within 400 ms |
+| 2, 4 | i16 X and Y after steering calibration, before merging touch input |
+| 6 | i16 linear acceleration magnitude in mg |
+| 8 | 16 bytes in type 17 format, before game-specific scaling or axis inversion |
 
 ### 23 – Motion recentre (Mobilepad extension, Switch sysmodule)
 

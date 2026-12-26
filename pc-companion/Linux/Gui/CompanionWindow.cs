@@ -7,13 +7,12 @@ namespace Mobilepad.Companion.Gui;
 
 /// <summary>
 /// Companion window in the style of the Android app (indigo backdrop, glass cards, icon tiles).
-/// Left: how to join (QR code, address, cable). Right: the selected phone's controller live, over the
-/// four player seats, so everyone can see who is in and try every button before playing. The dock
+/// Left: how to join (QR code, address, cable). Right: up to four live controllers with player names, so everyone can see who is in and try every button before playing. The dock
 /// below, like the app's, leads to the games the phone can start and to the log.
 /// Everything except the log box and the buttons is painted; <see cref="DoLayout"/> places it. The
 /// controller has a surface of its own, so that moving a stick redraws only that.
 /// </summary>
-internal sealed class CompanionWindow : AC.Window
+internal sealed partial class CompanionWindow : AC.Window
 {
     private enum Tab { Controller, Games, Log }
 
@@ -35,15 +34,13 @@ internal sealed class CompanionWindow : AC.Window
 
     private Tab _tab = Tab.Controller;
     private PhoneSession? _selected;
-    private (PhoneSession? Phone, bool Live, ControllerState State, int? Rtt) _shown;
     private List<Launcher> _games = [];
     private int _gamesScroll;
     private Rectangle _hover;
-    private readonly LiveView _live;
+    private readonly LiveView[] _views;
 
     private readonly string _connectTitle = L.T("Entra in gioco", "Join the game", "加入游戏", "加入遊戲", "ゲームに参加", "Entrar no jogo");
     private readonly string _instructions = L.T("Inquadra il codice con il telefono", "Point the phone's camera at the code", "用手机扫描此二维码", "用手機掃描此 QR 碼", "スマホでコードを読み取る", "Aponte a câmera do celular");
-    private readonly string _freeSeat = L.T("Libero", "Open", "空位", "空位", "空き", "Livre");
     private readonly string _controllerTab = L.T("Gioca", "Play", "游玩", "遊玩", "プレイ", "Jogar");
     private readonly string _gamesTab = L.T("Giochi", "Games", "游戏", "遊戲", "ゲーム", "Jogos");
     private readonly string _logTab = L.T("Registro", "Log", "日志", "記錄", "ログ", "Registro");
@@ -60,7 +57,7 @@ internal sealed class CompanionWindow : AC.Window
     private Rectangle _headerTile, _titleRect, _subtitleRect, _pill;
     private Rectangle _connectCard, _connectTile, _connectTitleRect, _qrRect, _instructionsRect, _addressesRect;
     private Rectangle _usbDivider, _usbTile, _usbText;
-    private Rectangle _mainCard, _content, _controllerArea, _seats, _dock;
+    private Rectangle _mainCard, _content, _dock;
     private readonly Rectangle[] _tabs = new Rectangle[3];
 
     private readonly record struct Hit(Rectangle Rect, Action Click);
@@ -82,7 +79,7 @@ internal sealed class CompanionWindow : AC.Window
         MinHeight = 600;
 
         _surface = new Surface(this);
-        _live = new LiveView(this) { IsHitTestVisible = false };
+        _views = Enumerable.Range(0, 4).Select(_ => new LiveView(this) { IsHitTestVisible = false }).ToArray();
         Content = new AC.Panel { Children = { _surface, _overlay } };
 
         App.StyleLog(_log);
@@ -109,7 +106,7 @@ internal sealed class CompanionWindow : AC.Window
         {
             if (File.Exists(Launchers.FilePath)) Desktop.Open(Launchers.FilePath);
         });
-        _overlay.Children.AddRange([_live, _log, _copy, _clear, _labButton, _guideButton, _languageButton, _addGame, _editGames]);
+        _overlay.Children.AddRange([.. _views, _log, _copy, _clear, _labButton, _guideButton, _languageButton, _addGame, _editGames]);
         // Back from the text editor: the list may have changed.
         Activated += (_, _) => { if (_tab == Tab.Games) LoadGames(); };
 
@@ -138,10 +135,8 @@ internal sealed class CompanionWindow : AC.Window
         };
         _liveTimer.Tick += (_, _) =>
         {
-            if (_tab != Tab.Controller || WindowState == AC.WindowState.Minimized || Live() is var now && now == _shown) return;
-            // The seats show the delay; everything else that moves is on the controller.
-            if (now.Rtt != _shown.Rtt || now.Live != _shown.Live) _surface.InvalidateVisual();
-            _live.InvalidateVisual();
+            if (_tab != Tab.Controller || WindowState == AC.WindowState.Minimized) return;
+            foreach (var view in _views) view.Refresh();
         };
         _liveTimer.Start();
 
@@ -188,10 +183,6 @@ internal sealed class CompanionWindow : AC.Window
         _log.CaretIndex = _log.Text.Length;
     }
 
-    /// <summary>What the live controller shows, to tell whether it has to be drawn again.</summary>
-    private (PhoneSession? Phone, bool Live, ControllerState State, int? Rtt) Live() =>
-        _selected is { } p ? (p, p.HasState, p.State, p.RttMs is { } ms ? (int)Math.Round(ms) : null) : default;
-
     private void Hover(Rectangle r)
     {
         if (r == _hover) return;
@@ -214,7 +205,8 @@ internal sealed class CompanionWindow : AC.Window
         if (_client.Width <= 0 || _client.Height <= 0) return;
         const int margin = 24, gap = 16, pad = 20, buttonHeight = 32;
         var client = _client;
-        var sessions = _server.Sessions.ToList();
+        var sessions = _server.Sessions.Where(p => p.Slot >= 0).ToList();
+        sessions.Sort((a, b) => a.Slot.CompareTo(b.Slot));
         if (_selected is null || !sessions.Contains(_selected)) _selected = sessions.FirstOrDefault();
 
         // Header: app tile, title and version; the status pill and the round buttons on the right.
@@ -291,11 +283,7 @@ internal sealed class CompanionWindow : AC.Window
         _editGames.IsVisible = _tab == Tab.Games && _games.Count > 0;
         _content = Rectangle.FromLTRB(_mainCard.X + pad, actionsY + buttonHeight + 14, _mainCard.Right - pad, _mainCard.Bottom - pad);
 
-        _seats = new Rectangle(_mainCard.X + 14, _mainCard.Bottom - 14 - 58, _mainCard.Width - 28, 58);
-        _controllerArea = Rectangle.FromLTRB(_mainCard.X + pad, _mainCard.Y + 18, _mainCard.Right - pad, _seats.Y - 12);
-        _live.IsVisible = _tab == Tab.Controller;
-        PaintedControl.Place(_live, _controllerArea);
-        _live.InvalidateVisual();
+        LayoutPlayers(sessions);
 
         _log.IsVisible = _tab == Tab.Log;
         PaintedControl.Place(_log, Rectangle.FromLTRB(_content.X + 6, _content.Y + 4, _content.Right - 4, _content.Bottom - 4));
@@ -368,7 +356,7 @@ internal sealed class CompanionWindow : AC.Window
             return;
         }
         if (_tab == Tab.Games) PaintGames(g);
-        else PaintSeats(g);
+        else PaintPlayers(g);
     }
 
     /// <summary>The app's dock: icon tiles, violet for the page that is open.</summary>
@@ -489,56 +477,8 @@ internal sealed class CompanionWindow : AC.Window
         menu.Open(_languageButton);
     }
 
-    /// <summary>Who plays where: every connected phone in its player's seat, the free ones waiting.</summary>
-    private void PaintSeats(Graphics g)
+    private void PaintHint(Graphics g, Rectangle area, PhoneSession? phone)
     {
-        var sessions = _server.Sessions.ToList();
-        var seats = new PhoneSession?[Math.Max(4, sessions.Count)];
-        foreach (var s in sessions.OrderBy(s => s.PlayerIndex < 0))
-        {
-            int seat = s.PlayerIndex >= 0 && s.PlayerIndex < seats.Length && seats[s.PlayerIndex] is null ? s.PlayerIndex : Array.IndexOf(seats, null);
-            seats[seat] = s;
-        }
-        const int gap = 8;
-        int width = (_seats.Width - gap * (seats.Length - 1)) / seats.Length;
-        for (int i = 0; i < seats.Length; i++)
-        {
-            var r = new Rectangle(_seats.X + i * (width + gap), _seats.Y, width, _seats.Height);
-            var session = seats[i];
-            bool selected = session is not null && session == _selected;
-            using var path = Draw.Rounded(new RectangleF(r.X + 1, r.Y + 1, r.Width - 2, r.Height - 2), 16);
-            using (Brush fill = selected
-                       ? new LinearGradientBrush(new Rectangle(r.X, r.Y - 1, r.Width, r.Height + 2), Palette.PrimaryTop, Palette.PrimaryBottom, 90f)
-                       : new SolidBrush(Color.FromArgb(session is null ? 8 : r == _hover ? 40 : 24, Color.White)))
-                g.FillPath(fill, path);
-            using (var pen = new Pen(Color.FromArgb(selected ? 90 : session is null ? 20 : 46, Color.White)))
-                g.DrawPath(pen, path);
-            var number = new Rectangle(r.X + 12, r.Y, 30, r.Height);
-            Draw.Text(g, L.T("G", "P", "P", "P", "P", "J") + (i + 1), _seatFont, number, session is null ? Palette.Faint : Color.White, TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
-            var text = Rectangle.FromLTRB(number.Right + 8, r.Y, r.Right - 8, r.Bottom);
-            if (session is null)
-            {
-                Draw.Text(g, _freeSeat, _bodyFont, text, Palette.Faint, TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
-                continue;
-            }
-            var ink = selected ? Color.White : Palette.Muted;
-            Draw.Text(g, session.IsUsb ? L.T("Cavo", "Cable", "数据线", "傳輸線", "ケーブル", "Cabo") : "Wi‑Fi", _pillFont, Rectangle.FromLTRB(text.X, r.Y + 11, text.Right, r.Y + 30), ink,
-                TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
-            Draw.Text(g, session.RttMs is { } ms ? $"{(ms < 1 ? "<1" : Math.Round(ms).ToString())} ms" : session.Remote.Address.ToString(), _bodyFont,
-                Rectangle.FromLTRB(text.X, r.Y + 30, text.Right, r.Bottom - 6), ink, TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
-            _hits.Add(new Hit(r, () => { _selected = session; _surface.InvalidateVisual(); _live.InvalidateVisual(); }));
-        }
-    }
-
-    /// <summary>The selected phone's controller, on the surface of its own.</summary>
-    private void PaintLive(Graphics g, Rectangle area)
-    {
-        _shown = Live();
-        var phone = _selected;
-        bool live = phone is not null && phone.HasState;
-        using (live ? null : g.Opacity(0.35)) ControllerPainter.Paint(g, area, phone?.State ?? default, live, RenderScaling);
-        if (live) return;
-
         // Say what to do while there is nothing to show.
         string hint = phone is null
             ? L.T("Collega un telefono per giocare", "Connect a phone to play", "连接手机即可游玩", "連接手機即可遊玩", "スマホを接続してプレイ", "Conecte um celular para jogar")
@@ -640,11 +580,6 @@ internal sealed class CompanionWindow : AC.Window
     }
 
     private static void UiThread(Action action) => Dispatcher.UIThread.Post(action);
-
-    private sealed class LiveView(CompanionWindow owner) : PaintedControl
-    {
-        protected override void Paint(Graphics g) => owner.PaintLive(g, new Rectangle(0, 0, (int)Bounds.Width, (int)Bounds.Height));
-    }
 
     private sealed class Surface(CompanionWindow owner) : PaintedControl
     {

@@ -275,6 +275,7 @@ class MainActivity : ComponentActivity() {
         )
 
         motion = MotionController(this, input, MotionSettings.parse(prefs.motionJson), { prefs.motionJson = it.toJson() }, controllerAddress())
+        connection.motionPreview = motion::preview
         // Gyro passthrough: type 17 to the Switch sysmodule, IMU fields of the Bluetooth Pro Controller.
         motion.onSample = { sample ->
             sample?.let {

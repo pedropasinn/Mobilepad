@@ -16,6 +16,14 @@ import java.nio.ByteOrder
 
 class MotionTest {
     @Test
+    fun `companion preview separates steering and shake from IMU axes`() {
+        val sample = MotionSample(1000000L, 1f, -1f, 0f, 12f, -20f, 1f)
+        val bytes = MotionPreview.encode(7, 23, -16384, 8192, 1.5f, sample)
+        assertArrayEquals(byteArrayOf(7, 23, 0, -64, 0, 32, -36, 5) + sample.encode(), bytes)
+        assertArrayEquals(ByteArray(24), MotionPreview.encode(0, 0, 0, 0, 0f, null))
+    }
+
+    @Test
     fun `DSU server listens on its own port`() {
         // Regression: inside DatagramSocket.apply a bare `port` was the socket's (-1) and crashed onResume.
         val port = java.net.DatagramSocket(0).use { it.localPort } // a free port
