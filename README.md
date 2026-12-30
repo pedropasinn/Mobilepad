@@ -74,8 +74,8 @@ its window. Em português: [docs/COMO-CONFIGURAR.md](docs/COMO-CONFIGURAR.md).
   | macOS | – | Generic gamepad + keyboard (SDL/Steam games) |
   | Android phone, tablet, Android TV, Google TV | – | Gamepad + keyboard, recognised natively |
   | Nintendo Switch | Sysmodule → Pro Controller (Atmosphère, Wi‑Fi) | Pro Controller (Shizuku) |
-- **Measured latency** (Galaxy S25 → laptop, touch command → what a game reads): USB cable
-  ~2.4 ms median on Linux and ~5.6 ms on Windows, Wi‑Fi ~5.7 ms, Bluetooth ~9 ms. Details in
+- **Measured latency** (Galaxy S25 → laptop, touch command → what a game reads): median by USB
+  cable 0.8–2.7 ms on Linux and ~5.6 ms on Windows, Wi‑Fi 4.5–5.7 ms, Bluetooth 6.7–9 ms. Details in
   [Measured results](#measured-results).
 - **Home** with a bottom dock (Play, Controller, Motion, Settings). *Play* finds the cable and the
   computers on the Wi‑Fi by itself and connects with one tap; QR code and `IP:port` still work.
@@ -245,15 +245,18 @@ asks for a proof only Sony's controllers can give. Play them through Remote Play
 ## Mobilepad Lab
 
 <p align="center">
-  <img src="docs/images/lab.png" width="720" alt="Mobilepad Lab on Linux: latency of the cable without USB debugging">
+  <img src="docs/images/lab.png" width="720" alt="Mobilepad Lab on Linux: is the link good to play with, how late a press is and where the time goes">
 </p>
 
 Measures the controller end to end: latency per stage, several buttons at once, analog axes,
 throughput, reliability and reconnection, over USB, Wi‑Fi or Bluetooth. The phone stays on the USB
 cable (ADB) for clock sync and triggering whatever link is tested.
 
-- In the companion click **Lab**, pick test and link, press Run; results (histogram, CDF,
-  per-stage bars, metrics) are kept per app version under `%LOCALAPPDATA%\Mobilepad\lab\runs\`
+- In the companion click **Lab**. On Linux it says what is missing until the phone is ready; then **Full
+  test** (about 3 minutes) runs every test on the chosen link and answers whether it is good to play
+  with. *Details* has the charts and every number, *History* the evolution per version and the
+  comparison of two runs. On Windows, pick test and link and press Run.
+- Results are kept per app version under `%LOCALAPPDATA%\Mobilepad\lab\runs\`
   (Linux: `~/.local/share/Mobilepad/lab/runs/`).
 - Scripted runs on Linux: `mobilepad-companion --battery usb|wifi|bt [test[:count] …]`; on Windows: `MobilepadCompanion.exe --lab <test> <link> [count]`, with `<test>` one of
   `latency`, `multi`, `analog`, `throughput`, `reliability`, `reconnect` and `<link>` one of
@@ -273,6 +276,18 @@ clock sync (±0.2 ms on Linux, ±5 ms on Windows); times inside one device are m
 | **USB, no debugging** (accessory mode) | 250 | **2.4 ms** | 4.1 ms | 5.9 ms | 16.0 ms | 27.8 ms | 0 |
 | **USB through adb** (debugging on) | 350 | **2.7 ms** | 5.0 ms | 8.7 ms | 16.4 ms | 23.4 ms | 0 |
 | **Wi‑Fi**, 5 GHz network shared with other devices | 250 | **5.7 ms** | 16.4 ms | 19.1 ms | 22.9 ms | 31.1 ms | 0 |
+
+**Linux, the Lab's full test** – Galaxy S25 → laptop, app 0.4.1, 30 December 2026. Times are from the
+*Latency* test (80 presses); *presses seen* adds the very short ones of *Taps*:
+
+| Link | Median | P95 | P99 | Presses seen | Tests passed |
+|---|---|---|---|---|---|
+| **USB** (debugging on) | **0.8 ms** | 1.8 ms | 5.3 ms | 200 of 200 | 9 of 9 |
+| **Wi‑Fi**, 5 GHz, phone and PC both on Wi‑Fi | **4.5 ms** | 20.9 ms | 32.2 ms | 200 of 200 | 3 of 9 |
+| **Bluetooth** (universal gamepad) | **6.7 ms** | 34.9 ms | 44.8 ms | 200 of 200 | 1 of 8 |
+
+What failed over Wi‑Fi and Bluetooth is mostly the slowest 5% of the commands, not lost presses: the network
+stalled for about 30 ms and then delivered everything at once. For a fast game, use the cable.
 
 **Windows** – Galaxy S25 → laptop, first version, November 2026, 2,000 presses per link:
 

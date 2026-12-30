@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.2 – 2026-12-30
+
+- Lab (Linux) refeito: diz o que falta até o celular estar pronto, roda o teste completo com um botão e responde primeiro se a conexão está boa para jogar. Os gráficos e números continuam em Detalhes; o Histórico mostra a evolução e compara duas execuções.
+- Lab: diferença que cabe na margem da medição aparece como "igual", e não como melhora ou piora.
+- Lab (Linux): volta a reconhecer o controle Bluetooth nos sistemas em que ele aparece como aparelho virtual (uhid); antes o teste por Bluetooth não começava.
+- Lab: com os dois Mobilepads instalados, testa o que está em uso, em vez de abrir sempre o de desenvolvimento por cima.
+- Lab: a dica para o Wi‑Fi com picos agora sugere ligar o PC ao roteador por cabo, em vez de só repetir "use 5 GHz".
+- README com o teste completo de hoje no S25: cabo, Wi‑Fi e Bluetooth no Linux.
+- O app do celular e o companion do Windows não mudam nesta versão, fora o número e as correções do Lab que os dois companions compartilham.
+
 ## 0.4.1 – 2026-12-26
 
 - Um toque muito curto não se perde mais quando o app está ocupado: em 400 toques de poucos milissegundos no S25, chegaram os 400.
