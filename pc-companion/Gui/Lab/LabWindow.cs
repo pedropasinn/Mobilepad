@@ -1,10 +1,6 @@
 using System.Drawing;
 using System.Globalization;
-using Avalonia.Input;
-using Avalonia.Platform.Storage;
-using Avalonia.Threading;
 using Mobilepad.Companion.Lab;
-using AC = Avalonia.Controls;
 
 namespace Mobilepad.Companion.Gui;
 
@@ -13,9 +9,11 @@ namespace Mobilepad.Companion.Gui;
 /// one; the right card answers in three depths: Summary (is it good to play, LabWindow.Summary.cs),
 /// Details (charts and every number of a run, LabWindow.Details.cs) and History (evolution and
 /// comparison, LabWindow.History.cs). Painted like the companion window; only the boxes and the pill
-/// buttons are controls. The Windows LabForm still has the previous arrangement.
+/// buttons are controls. Linux and Windows share these files; what belongs to one system (the window
+/// itself, its controls, the reading of its game controllers) is in LabWindow.Linux.cs and
+/// LabWindow.Windows.cs.
 /// </summary>
-internal sealed partial class LabWindow : AC.Window
+internal sealed partial class LabWindow
 {
     private enum View { Summary, Details, History }
 
@@ -53,22 +51,10 @@ internal sealed partial class LabWindow : AC.Window
     private int _scroll;
     private int _contentHeight;
 
-    private readonly Surface _surface;
-    private readonly AC.Canvas _overlay = new();
-    private readonly AC.TextBox _count = new(), _seed = new(), _rate = new(), _seconds = new();
+    private readonly TextBox _count = new(), _seed = new(), _rate = new(), _seconds = new();
     private readonly PillButton _runAll = new(), _runOne = new(), _stop = new(), _open = new(), _copyJson = new(), _export = new(),
         _compareButton = new(), _back = new();
-    private readonly (PillButton Button, string Name)[] _fileButtons;
-    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(250) };
-    private readonly DispatcherTimer _readyTimer = new() { Interval = TimeSpan.FromSeconds(2) };
-
-    // Sizes are in Avalonia's device-independent pixels: the desktop's scaling is applied for us.
-    private const float _scale = 1f;
-    private readonly Font _titleFont = Fonts.Px(Fonts.Display, 22, Weight.Bold), _cardTitleFont = Fonts.Px(Fonts.Display, 15, Weight.Bold),
-        _bodyFont = Fonts.Px(Fonts.Body, 13), _strongFont = Fonts.Px(Fonts.Body, 13, Weight.Bold), _captionFont = Fonts.Px(Fonts.Body, 11.5f, Weight.Bold),
-        _smallFont = Fonts.Px(Fonts.Body, 11.5f), _monoFont = Fonts.Px(Fonts.Mono, 12.5f), _bigFont = Fonts.Px(Fonts.Display, 40, Weight.Bold),
-        _pillFont = Fonts.Px(Fonts.Body, 13, Weight.Bold);
-
+    private (PillButton Button, string Name)[] _fileButtons = [];
     private Size _client;
     /// <summary>Not enough width for the two cards side by side: one over the other, and the summary's cards stand for the list of tests.</summary>
     private bool _narrow;
@@ -82,46 +68,11 @@ internal sealed partial class LabWindow : AC.Window
     private readonly record struct Hit(Rectangle Rect, Action? Click, bool InContent);
     private readonly List<Hit> _hits = [];
 
-    /// <summary>False once the window has really closed (it only hides while a run is going on).</summary>
-    public bool IsAlive { get; private set; } = true;
-
     private static string T(string it, string en, string zhs, string zht, string ja) => L.T(it, en, zhs, zht, ja, LabPortuguese.Find(en));
 
-    public LabWindow(CompanionServer server, AdbBridge adb)
+    /// <summary>What both systems do once their window and controls exist.</summary>
+    private void Begin()
     {
-        _server = server;
-        _adb = adb;
-        _engine = new LabEngine(new LabHost
-        {
-            AdbPath = adb.AdbPath,
-            CompanionVersion = _version,
-            CreateObserver = LinuxLab.CreateObserver,
-            CheckLink = link => LinuxLab.CheckLink(server, link),
-        });
-
-        Title = $"Mobilepad Lab {_version}";
-        Icon = App.WindowIcon();
-        Background = new Avalonia.Media.SolidColorBrush(Gdi.C(Palette.Background));
-        Width = 1240;
-        Height = 820;
-        // A tiling desktop gives whatever it has: below 860 the two cards are stacked.
-        MinWidth = 480;
-        MinHeight = 480;
-
-        _surface = new Surface(this);
-        Content = new AC.Panel { Children = { _surface, _overlay } };
-
-        foreach (var box in new[] { _count, _seed, _rate, _seconds })
-        {
-            App.StyleField(box);
-            box.FontFamily = new Avalonia.Media.FontFamily(Fonts.Mono);
-            box.FontSize = 12.5;
-            box.PropertyChanged += (_, e) =>
-            {
-                if (e.Property == InputElement.IsEnabledProperty) Invalidate();
-            };
-        }
-
         Setup(_runAll, "", Glyph.Play, primary: true, () => RunQueue(FullTest()));
         Setup(_runOne, "", "", primary: false, RunSelected);
         Setup(_stop, T("Ferma", "Stop", "停止", "停止", "停止"), Glyph.Stop, primary: false, () => _stopCts?.Cancel());
@@ -130,77 +81,24 @@ internal sealed partial class LabWindow : AC.Window
         Setup(_export, T("Esporta…", "Export…", "导出…", "匯出…", "エクスポート…"), Glyph.Save, primary: false, Export);
         Setup(_compareButton, T("Confronta", "Compare", "比较", "比較", "比較"), Glyph.Compare, primary: true, CompareSelected);
         Setup(_back, T("Torna all'elenco", "Back to the list", "返回列表", "返回列表", "一覧に戻る"), "", primary: false, () => { _compare = null; _scroll = 0; DoLayout(); });
-
         _fileButtons = [(_open, _open.Text), (_copyJson, _copyJson.Text), (_export, _export.Text)];
-        _overlay.Children.AddRange([_count, _seed, _rate, _seconds, _runAll, _runOne, _stop, _open, _copyJson, _export, _compareButton, _back]);
 
         _link = _server.Sessions.Any(s => s.IsUsb) ? LabLinks.Usb : _server.Sessions.Count > 0 ? LabLinks.Wifi : LabLinks.Usb;
         ApplyTestParams();
-
         _timer.Tick += (_, _) => Invalidate();
         _readyTimer.Tick += (_, _) => CheckReady();
         ReloadHistory();
         ShowLatest();
-        Opened += (_, _) => { CheckReady(); _readyTimer.Start(); };
-
-        SizeChanged += (_, e) =>
-        {
-            _client = new Size((int)e.NewSize.Width, (int)e.NewSize.Height);
-            DoLayout();
-        };
-        _surface.PointerReleased += (_, e) =>
-        {
-            if (e.InitialPressMouseButton != MouseButton.Left) return;
-            var p = e.GetPosition(_surface);
-            FindHit(new Point((int)p.X, (int)p.Y))?.Click?.Invoke();
-        };
-        _surface.PointerMoved += (_, e) =>
-        {
-            var p = e.GetPosition(_surface);
-            _surface.Cursor = FindHit(new Point((int)p.X, (int)p.Y)) is { Click: not null } ? new Cursor(StandardCursorType.Hand) : Cursor.Default;
-        };
-        _surface.PointerWheelChanged += (_, e) =>
-        {
-            var p = e.GetPosition(_surface);
-            if (!_rightCard.Contains((int)p.X, (int)p.Y)) return;
-            _scroll -= (int)Math.Round(e.Delta.Y * 60);
-            ClampScroll();
-            Invalidate();
-        };
     }
 
-    private void Setup(PillButton b, string text, string glyph, bool primary, Action click)
+    private void ClickAt(Point p) => FindHit(p)?.Click?.Invoke();
+
+    private void Wheel(Point p, int pixels)
     {
-        b.Text = text;
-        b.Glyph = glyph;
-        b.Primary = primary;
-        b.Font = _pillFont;
-        b.IconSize = 13;
-        b.Click += click;
-    }
-
-    private static int S(float v) => (int)Math.Round(v);
-
-    private void Invalidate() => _surface.InvalidateVisual();
-
-    /// <summary>A run keeps going when the window is closed: it only hides, and reopening shows it.</summary>
-    protected override void OnClosing(AC.WindowClosingEventArgs e)
-    {
-        if (Busy && !e.IsProgrammatic)
-        {
-            e.Cancel = true;
-            Hide();
-            return;
-        }
-        base.OnClosing(e);
-    }
-
-    protected override void OnClosed(EventArgs e)
-    {
-        IsAlive = false;
-        _timer.Stop();
-        _readyTimer.Stop();
-        base.OnClosed(e);
+        if (!_rightCard.Contains(p)) return;
+        _scroll -= pixels;
+        ClampScroll();
+        Invalidate();
     }
 
     // ------------------------------------------------------------------ layout
@@ -232,10 +130,10 @@ internal sealed partial class LabWindow : AC.Window
 
         // From the bottom up: buttons, then the note about the chosen test, then the list takes the rest.
         int by = _leftCard.Bottom - pad, bigH = S(40), oneH = S(34);
-        PaintedControl.Place(_stop, new Rectangle(x, by - bigH, inner, bigH));
-        PaintedControl.Place(_runOne, new Rectangle(x, by - oneH, inner, oneH));
+        Place(_stop, new Rectangle(x, by - bigH, inner, bigH));
+        Place(_runOne, new Rectangle(x, by - oneH, inner, oneH));
         by -= oneH + S(8);
-        PaintedControl.Place(_runAll, new Rectangle(x, by - bigH, inner, bigH));
+        Place(_runAll, new Rectangle(x, by - bigH, inner, bigH));
         by -= bigH + S(10);
         _noteRect = new Rectangle(x, by - 3 * smallH, inner, 3 * smallH);
         by = _noteRect.Y - S(6);
@@ -246,9 +144,9 @@ internal sealed partial class LabWindow : AC.Window
             // Under the links: both buttons on one line, then a line for messages.
             y = _linkChips[0].Bottom + S(10);
             int half = (inner - S(8)) / 2;
-            PaintedControl.Place(_runAll, new Rectangle(x, y, half, bigH));
-            PaintedControl.Place(_runOne, new Rectangle(x + half + S(8), y, inner - half - S(8), bigH));
-            PaintedControl.Place(_stop, new Rectangle(x, y, inner, bigH));
+            Place(_runAll, new Rectangle(x, y, half, bigH));
+            Place(_runOne, new Rectangle(x + half + S(8), y, inner - half - S(8), bigH));
+            Place(_stop, new Rectangle(x, y, inner, bigH));
             y += bigH;
             _noteRect = new Rectangle(x, y + S(8), inner, _message.Length > 0 ? 2 * smallH : 0);
             if (_message.Length > 0) y = _noteRect.Bottom;
@@ -262,8 +160,8 @@ internal sealed partial class LabWindow : AC.Window
             int ry = _list.Y + i * (rowH + S(6));
             _paramLabels[i] = new Rectangle(x, ry, labelW, rowH);
             _paramWells[i] = new Rectangle(x + labelW, ry, inner - labelW, rowH);
-            PaintedControl.Place(boxes[i], Rectangle.FromLTRB(_paramWells[i].X + S(4), ry + 1, _paramWells[i].Right - S(4), ry + rowH - 1));
-            boxes[i].IsVisible = _settings;
+            Place(boxes[i], Rectangle.FromLTRB(_paramWells[i].X + S(4), ry + 1, _paramWells[i].Right - S(4), ry + rowH - 1));
+            Show(boxes[i], _settings);
         }
 
         // ---- Right card: tabs + actions, content ----
@@ -282,7 +180,7 @@ internal sealed partial class LabWindow : AC.Window
             View.History => _compare is null ? [_compareButton] : [_back],
             _ => [],
         };
-        foreach (var b in new[] { _open, _copyJson, _export, _compareButton, _back }) b.IsVisible = actions.Contains(b);
+        foreach (var b in new[] { _open, _copyJson, _export, _compareButton, _back }) Show(b, actions.Contains(b));
         int bx = _rightCard.Right - pad;
         // The names of the files' buttons give way to their icons.
         foreach (var (b, name) in _fileButtons) b.Text = _narrow ? "" : name;
@@ -290,7 +188,7 @@ internal sealed partial class LabWindow : AC.Window
         {
             int bh = S(30), bw = b.PreferredWidth(bh);
             bx -= bw;
-            PaintedControl.Place(b, new Rectangle(bx, _tabs[0].Y + (tabH - bh) / 2, bw, bh));
+            Place(b, new Rectangle(bx, _tabs[0].Y + (tabH - bh) / 2, bw, bh));
             bx -= S(8);
         }
         _content = Rectangle.FromLTRB(_rightCard.X + pad, _tabs[0].Bottom + S(14), _rightCard.Right - pad, _rightCard.Bottom - S(12));
@@ -301,15 +199,9 @@ internal sealed partial class LabWindow : AC.Window
 
     // ------------------------------------------------------------------ paint
 
-    private sealed class Surface(LabWindow owner) : PaintedControl
-    {
-        protected override void Paint(Graphics g) => owner.Paint(g);
-    }
-
-    private void Paint(Graphics g)
+    private void PaintScreen(Graphics g)
     {
         if (_client.Width <= 0) return;
-        Draw.Backdrop(g, _client);
         _hits.Clear();
         PaintLeft(g);
         PaintRight(g);
@@ -457,7 +349,7 @@ internal sealed partial class LabWindow : AC.Window
         var boxes = new[] { _count, _seed, _rate, _seconds };
         for (int i = 0; i < 4; i++)
         {
-            Draw.Text(g, labels[i], _bodyFont, _paramLabels[i], boxes[i].IsEnabled ? Palette.Text : Palette.Faint, TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
+            Draw.Text(g, labels[i], _bodyFont, _paramLabels[i], IsOn(boxes[i]) ? Palette.Text : Palette.Faint, TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
             Draw.Well(g, _paramWells[i], S(10));
         }
     }
@@ -519,7 +411,7 @@ internal sealed partial class LabWindow : AC.Window
         }
 
         int y0 = _content.Y - _scroll;
-        using (g.Clip(_content))
+        using (g.ClipTo(_content))
         {
             int end = _view switch
             {
@@ -606,7 +498,7 @@ internal sealed partial class LabWindow : AC.Window
     /// <summary>Is there a phone over ADB, and is it connected the way that will be tested?</summary>
     private async void CheckReady()
     {
-        if (_checking || Busy || !IsVisible) return;
+        if (_checking || Busy || !OnScreen) return;
         _checking = true;
         var link = _link;
         try
@@ -621,10 +513,10 @@ internal sealed partial class LabWindow : AC.Window
                 {
                     LabLinks.Usb => _server.Sessions.Any(s => s.IsUsb),
                     LabLinks.Wifi => _server.Sessions.Any(s => !s.IsUsb),
-                    _ => EvdevObserver.FindBluetooth() is not null,
+                    _ => BluetoothPadSeen(),
                 };
                 var state = LabReadiness.Of(_adb.AdbPath is not null, phones, connected);
-                return (state, state == LabReady.Ready && link != LabLinks.Bluetooth ? EvdevObserver.VirtualPadProblem() : null);
+                return (state, state == LabReady.Ready && link != LabLinks.Bluetooth ? PadProblem() : null);
             });
             if (link != _link) return;
             if (ready == _ready && pad == _padProblem) return;
@@ -645,24 +537,24 @@ internal sealed partial class LabWindow : AC.Window
         bool count = _test is not (LabTests.Analog or LabTests.Throughput);
         bool rate = _test is LabTests.Analog or LabTests.Throughput or LabTests.Reliability;
         bool seconds = _test is LabTests.Analog or LabTests.Throughput;
-        _count.IsEnabled = count;
-        _rate.IsEnabled = rate;
-        _seconds.IsEnabled = seconds;
-        _count.Watermark = count ? LabEngine.DefaultCount(_test).ToString(CultureInfo.InvariantCulture) : "";
-        _rate.Watermark = _test switch { LabTests.Analog => "250", LabTests.Reliability => "500", LabTests.Throughput => T("ciclo chiuso", "closed loop", "闭环", "閉環", "クローズドループ"), _ => "" };
-        _seconds.Watermark = _test switch { LabTests.Analog => "8", LabTests.Throughput => "10", _ => "" };
-        _seed.Watermark = T("casuale", "random", "随机", "隨機", "ランダム");
+        Enable(_count, count);
+        Enable(_rate, rate);
+        Enable(_seconds, seconds);
+        Hint(_count, count ? LabEngine.DefaultCount(_test).ToString(CultureInfo.InvariantCulture) : "");
+        Hint(_rate, _test switch { LabTests.Analog => "250", LabTests.Reliability => "500", LabTests.Throughput => T("ciclo chiuso", "closed loop", "闭环", "閉環", "クローズドループ"), _ => "" });
+        Hint(_seconds, _test switch { LabTests.Analog => "8", LabTests.Throughput => "10", _ => "" });
+        Hint(_seed, T("casuale", "random", "随机", "隨機", "ランダム"));
     }
 
     private bool TryReadRequest(out LabRequest request, out string error)
     {
         request = new LabRequest { Test = _test, Link = _link };
         error = "";
-        bool Int(AC.TextBox box, string name, int min, int max, out int? value)
+        bool Int(TextBox box, string name, int min, int max, out int? value)
         {
             value = null;
             var text = (box.Text ?? "").Trim();
-            if (!box.IsEnabled || text.Length == 0) return true;
+            if (!IsOn(box) || text.Length == 0) return true;
             if (int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var v) && v >= min && v <= max)
             {
                 value = v;
@@ -722,7 +614,7 @@ internal sealed partial class LabWindow : AC.Window
             await Task.Run(() => LabBattery.RunAsync(_engine, _link, requests, (request, result) =>
             {
                 var entry = result.Folder.Length > 0 ? LabHistory.ReadEntry(result.Folder) : null;
-                Dispatcher.UIThread.Post(() =>
+                Post(() =>
                 {
                     _queueLevels[request.Test] = entry is null ? LabLevel.Bad : LabReport.Level(entry, result.Summary);
                     if (result.Error is { Length: > 0 } && result.Status != "stopped") problem = $"{LabTexts.Label(request.Test)}: {result.Error}";
@@ -736,7 +628,7 @@ internal sealed partial class LabWindow : AC.Window
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException) { problem = e.Message; }
         // After the results posted above.
-        Dispatcher.UIThread.Post(() =>
+        Post(() =>
         {
             _queue = [];
             _timer.Stop();
@@ -762,43 +654,26 @@ internal sealed partial class LabWindow : AC.Window
         bool can = !Busy && _ready == LabReady.Ready && _padProblem is null;
         _runAll.Text = $"{LabTexts.Battery} · {Duration(LabReport.Seconds(FullTest()))}";
         _runOne.Text = string.Format(T("Solo {0}", "Only {0}", "仅 {0}", "僅 {0}", "{0} のみ"), LabTexts.Label(_test));
-        _runAll.IsEnabled = _runOne.IsEnabled = can;
-        _runAll.IsVisible = _runOne.IsVisible = !Busy;
-        _stop.IsVisible = Busy;
-        _open.IsEnabled = _copyJson.IsEnabled = _export.IsEnabled = _run is not null;
-        _compareButton.IsEnabled = _selected.Count == 2;
+        foreach (var b in new[] { _runAll, _runOne })
+        {
+            Enable(b, can);
+            Show(b, !Busy);
+        }
+        Show(_stop, Busy);
+        foreach (var b in new[] { _open, _copyJson, _export }) Enable(b, _run is not null);
+        Enable(_compareButton, _selected.Count == 2);
     }
 
     /// <summary>"~3 min" or "~20 s".</summary>
     private static string Duration(double seconds) => seconds >= 90 ? $"~{Math.Ceiling(seconds / 60):0} min" : $"~{Math.Max(5, Math.Ceiling(seconds / 5) * 5):0} s";
 
-    private void OpenFolder()
+    /// <summary>Copies the run on screen to a folder of the user's.</summary>
+    private void ExportTo(string folder)
     {
         if (_run is null) return;
-        if (Desktop.Open(_run.Folder) is { } error) SetMessage(error, true);
-    }
-
-    private async void CopyJson()
-    {
-        if (_run is null || Clipboard is null) return;
-        var path = Path.Combine(_run.Folder, "summary.json");
         try
         {
-            await Clipboard.SetTextAsync(await File.ReadAllTextAsync(path));
-            SetMessage(T("summary.json copiato", "summary.json copied", "已复制 summary.json", "已複製 summary.json", "summary.json をコピーしました"), false);
-        }
-        catch (IOException e) { SetMessage(e.Message, true); }
-    }
-
-    private async void Export()
-    {
-        if (_run is null) return;
-        // The desktop's own folder picker (xdg-desktop-portal when there is one).
-        var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Mobilepad Lab", AllowMultiple = false });
-        if (folders.Count == 0 || folders[0].TryGetLocalPath() is not { } selected) return;
-        try
-        {
-            var target = Path.Combine(selected, Path.GetFileName(_run.Folder));
+            var target = Path.Combine(folder, Path.GetFileName(_run.Folder));
             Directory.CreateDirectory(target);
             foreach (var file in Directory.GetFiles(_run.Folder))
                 File.Copy(file, Path.Combine(target, Path.GetFileName(file)), overwrite: true);
@@ -806,4 +681,6 @@ internal sealed partial class LabWindow : AC.Window
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { SetMessage(e.Message, true); }
     }
+
+    private static string JsonCopied => T("summary.json copiato", "summary.json copied", "已复制 summary.json", "已複製 summary.json", "summary.json をコピーしました");
 }

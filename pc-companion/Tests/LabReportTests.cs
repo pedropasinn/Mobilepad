@@ -123,8 +123,8 @@ public class LabReportTests
     public void Every_text_of_the_Linux_Lab_has_its_Portuguese()
     {
         var root = AppContext.BaseDirectory;
-        while (!File.Exists(Path.Combine(root, "Linux", "Gui", "LabWindow.cs"))) root = Path.GetDirectoryName(root) ?? throw new DirectoryNotFoundException();
-        var files = Directory.GetFiles(Path.Combine(root, "Linux", "Gui"), "LabWindow*.cs").Concat([Path.Combine(root, "Core", "Lab", "LabTexts.cs"), Path.Combine(root, "Linux", "Lab", "LinuxLab.cs")]);
+        while (!File.Exists(Path.Combine(root, "Gui", "Lab", "LabWindow.cs"))) root = Path.GetDirectoryName(root) ?? throw new DirectoryNotFoundException();
+        var files = Directory.GetFiles(Path.Combine(root, "Gui", "Lab"), "*.cs").Concat([Path.Combine(root, "Windows", "Lab", "LabWindow.Windows.cs"), Path.Combine(root, "Core", "Lab", "LabTexts.cs"), Path.Combine(root, "Linux", "Lab", "LinuxLab.cs")]);
         const string text = "\"((?:[^\"\\\\]|\\\\.)*)\"";
         var missing = files.SelectMany(f => System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(f), $@"\bT\(\s*{text},\s*{text},"))
             .Select(m => m.Groups[2].Value.Replace("\\\"", "\"")).Distinct().Where(en => LabPortuguese.Find(en) is null).ToList();

@@ -19,7 +19,7 @@ public sealed class MainForm : Form
     private readonly PillButton _clear = new();
     private readonly PillButton _labButton = new();
     private readonly PillButton _guideButton = new();
-    private LabForm? _labForm;
+    private Gui.LabWindow? _labForm;
     private GuideForm? _guideForm;
     private readonly System.Windows.Forms.Timer _copiedTimer = new() { Interval = 1600 };
 
@@ -438,7 +438,7 @@ public sealed class MainForm : Form
 
     private void OpenLab()
     {
-        if (_labForm is null || _labForm.IsDisposed) _labForm = new LabForm(_server, _adb);
+        if (_labForm is null || _labForm.IsDisposed) _labForm = new Gui.LabWindow(_server, _adb);
         _labForm.Show();
         if (_labForm.WindowState == FormWindowState.Minimized) _labForm.WindowState = FormWindowState.Normal;
         _labForm.Activate();

@@ -13,7 +13,7 @@ jobs:
   pad:
     # Windows 11: the Windows Server machines have no Xbox 360 driver, so no pad can start there.
     runs-on: windows-11-arm
-    timeout-minutes: 15
+    timeout-minutes: 20
     defaults:
       run:
         shell: pwsh
@@ -36,6 +36,10 @@ jobs:
       - name: Smoke test with a real virtual controller
         timeout-minutes: 4
         run: ./smoke_test.ps1 -Exe ../publish/win-x64/MobilepadCompanion.exe -Shot companion
+      - name: The Lab's window, tab by tab
+        if: always()
+        timeout-minutes: 5
+        run: ./lab_shots.ps1 -Exe ../publish/win-x64/MobilepadCompanion.exe
       - name: Drivers and devices
         if: always()
         run: |
@@ -46,5 +50,7 @@ jobs:
         if: always()
         with:
           name: companion-windows-screen
-          path: pc-companion/Windows/companion-*.png
+          path: |
+            pc-companion/Windows/companion-*.png
+            pc-companion/Windows/lab-*.png
           if-no-files-found: ignore

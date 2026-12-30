@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <Compile Include="..\Core\**\*.cs" />
+    <Compile Include="..\Gui\**\*.cs" />
     <None Include="70-mobilepad-uinput.rules" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <AvaloniaResource Include="Gui\Assets\**" />
   </ItemGroup>

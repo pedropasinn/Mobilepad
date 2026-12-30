@@ -46,6 +46,11 @@ internal static class Glyph
     public const string Check = "";
     public const string Clear = "";
     public const string Help = "\uE897";
+    public const string Play = "\uE768";
+    public const string Stop = "\uE71A";
+    public const string Folder = "\uE8B7";
+    public const string Save = "\uE74E";
+    public const string Compare = "\uE8AB";
 }
 
 internal static class Fonts

@@ -264,6 +264,8 @@ public sealed class Graphics(AM.DrawingContext context)
 
     public IDisposable Clip(Rectangle r) => context.PushClip(new A.Rect(r.X, r.Y, Math.Max(0, r.Width), Math.Max(0, r.Height)));
 
+    public IDisposable ClipTo(Rectangle r) => Clip(r);
+
     /// <summary>Radial glow, fading from the centre with GDI+'s soft blend curve of the Windows backdrop.</summary>
     public void Glow(PointF center, float radius, Color color, int alpha)
     {
