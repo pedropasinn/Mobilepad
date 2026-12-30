@@ -13,7 +13,7 @@ public static class Win {
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr w, out Rect r);
   [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr w, IntPtr hdc, uint flags);
-  [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr w, int x, int y, int cx, int cy, bool paint);
+  [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr w, IntPtr after, int x, int y, int cx, int cy, uint flags);
   [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr w);
   [DllImport("user32.dll")] public static extern IntPtr SendMessageTimeout(IntPtr w, uint m, IntPtr wp, IntPtr lp, uint flags, uint ms, out IntPtr result);
   [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr w, StringBuilder s, int n);
@@ -39,6 +39,13 @@ function Wait-Lab($app) {
   }
   throw "the Lab window did not open"
 }
+# In front of everything (a click only counts there) and always of the same size.
+function Put($window, [int]$w, [int]$h) {
+  $k = [Win]::GetDpiForWindow($window) / 96
+  [Win]::SetWindowPos($window, [IntPtr](-1), 0, 0, [int]($w * $k), [int]($h * $k), 0x40) | Out-Null
+  Start-Sleep -Milliseconds 500
+}
+$script:last = ""
 function Shot($window, [string]$name) {
   Start-Sleep -Milliseconds 700
   $r = New-Object Win+Rect; [Win]::GetWindowRect($window, [ref]$r) | Out-Null
@@ -50,6 +57,9 @@ function Shot($window, [string]$name) {
   # A window that failed to paint is one flat colour (or WinForms' red cross on white).
   $colours = @{}; for ($x = 5; $x -lt $picture.Width; $x += 23) { for ($y = 45; $y -lt $picture.Height; $y += 17) { $colours[$picture.GetPixel($x, $y).ToArgb()] = 1 } }
   if ($colours.Count -lt 40) { throw "the Lab looks empty in '$name': $($colours.Count) colours" }
+  $now = (Get-FileHash "lab-$name.png").Hash
+  if ($now -eq $script:last) { throw "'$name' looks exactly like the picture before it: the click did nothing" }
+  $script:last = $now
   Write-Host "ok: $name ($($picture.Width)x$($picture.Height), $($colours.Count) colours)"
 }
 function Click($window, [int]$x, [int]$y) {
@@ -66,15 +76,15 @@ $app = Start-Process -FilePath $Exe -ArgumentList "--show-lab" -PassThru
 try {
   $lab = Wait-Lab $app
   Start-Sleep -Seconds 3
+  Put $lab 1008 712
   Shot $lab "1-summary"
-  Click $lab 505 55; Shot $lab "2-details"
-  Click $lab 590 55; Shot $lab "3-history"
-  Click $lab 415 55
-  Click $lab 175 161; Shot $lab "4-wifi"
-  Click $lab 275 161; Shot $lab "5-bluetooth"
-  Click $lab 290 203; Shot $lab "6-adjust"
-  $k = [Win]::GetDpiForWindow($lab) / 96
-  [Win]::MoveWindow($lab, 0, 0, [int](640 * $k), [int](740 * $k), $true) | Out-Null
+  Click $lab 489 43; Shot $lab "2-details"
+  Click $lab 571 43; Shot $lab "3-history"
+  Click $lab 400 43
+  Click $lab 171 140; Shot $lab "4-wifi"
+  Click $lab 270 140; Shot $lab "5-bluetooth"
+  Click $lab 290 174; Shot $lab "6-adjust"
+  Put $lab 640 740
   Shot $lab "7-narrow"
 }
 finally { if (-not $app.HasExited) { $app.CloseMainWindow() | Out-Null; if (-not $app.WaitForExit(5000)) { $app.Kill(); $app.WaitForExit() } } }

@@ -583,6 +583,7 @@ internal sealed partial class LabWindow
         _test = request.Test;
         _link = request.Link;
         ApplyTestParams();
+        ShowLatest();
         RunQueue([request]);
     }
 

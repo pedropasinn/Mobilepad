@@ -27,6 +27,6 @@ internal static class Icons
     {
         using var font = Fonts.Px(Fonts.Icons, Math.Min(box.Width, box.Height));
         var r = Rectangle.Round(RectangleF.Inflate(box, 2, 2));
-        Companion.Draw.Text(g, glyph, font, r, color, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
+        Companion.Draw.Text(g, glyph, font, r, color, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.PreserveGraphicsClipping);
     }
 }

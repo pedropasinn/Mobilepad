@@ -252,10 +252,10 @@ Measures the controller end to end: latency per stage, several buttons at once, 
 throughput, reliability and reconnection, over USB, Wi‑Fi or Bluetooth. The phone stays on the USB
 cable (ADB) for clock sync and triggering whatever link is tested.
 
-- In the companion click **Lab**. On Linux it says what is missing until the phone is ready; then **Full
-  test** (about 3 minutes) runs every test on the chosen link and answers whether it is good to play
-  with. *Details* has the charts and every number, *History* the evolution per version and the
-  comparison of two runs. On Windows, pick test and link and press Run.
+- In the companion click **Lab**. It says what is missing until the phone is ready; then **Full test** (about
+  3 minutes) runs every test on the chosen link and answers whether it is good to play with. *Details* has the
+  charts and every number, *History* the evolution per version and the comparison of two runs. (On Windows this
+  screen comes with the version after 0.4.2.)
 - Results are kept per app version under `%LOCALAPPDATA%\Mobilepad\lab\runs\`
   (Linux: `~/.local/share/Mobilepad/lab/runs/`).
 - Scripted runs on Linux: `mobilepad-companion --battery usb|wifi|bt [test[:count] …]`; on Windows: `MobilepadCompanion.exe --lab <test> <link> [count]`, with `<test>` one of
@@ -288,6 +288,9 @@ clock sync (±0.2 ms on Linux, ±5 ms on Windows); times inside one device are m
 
 What failed over Wi‑Fi and Bluetooth is mostly the slowest 5% of the commands, not lost presses: the network
 stalled for about 30 ms and then delivered everything at once. For a fast game, use the cable.
+
+The Bluetooth row was measured while an earbud auto-switching program on the PC kept scanning for Bluetooth devices. With
+it paused, a *Latency* run on the same day had a median of 7.3 ms and a P95 of 12.5 ms: close such programs to play.
 
 **Windows** – Galaxy S25 → laptop, first version, November 2026, 2,000 presses per link:
 

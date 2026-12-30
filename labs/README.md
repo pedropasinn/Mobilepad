@@ -10,8 +10,8 @@ Laboratório de medição do Mobilepad: latência por etapa, variação, perdas,
 
 1. Celular ligado ao notebook pelo **cabo** (depuração USB): o cabo é usado para sincronizar relógios e disparar os testes, mesmo quando o link testado é Wi-Fi ou Bluetooth.
 2. Conecte o controle pelo link que quer testar (USB, Wi-Fi ou Bluetooth) e deixe o Mobilepad aberto no controle.
-3. No companion, abra a tela **Lab**. No Linux, ela diz o que falta até o celular estar pronto; clique em **Teste completo** (cerca de 3 minutos) ou escolha um teste e rode só ele. No Windows, escolha o teste e clique em **Rodar**.
-4. No Linux, **Resumo** responde se a conexão está boa para jogar, **Detalhes** traz gráficos, etapas e métricas, e **Histórico** mostra a evolução e compara duas execuções. No Windows, tudo aparece na mesma tela.
+3. No companion, abra a tela **Lab**. Ela diz o que falta até o celular estar pronto; clique em **Teste completo** (cerca de 3 minutos) ou escolha um teste e rode só ele.
+4. **Resumo** responde se a conexão está boa para jogar, **Detalhes** traz gráficos, etapas e métricas, e **Histórico** mostra a evolução e compara duas execuções. Windows e Linux usam a mesma tela (`pc-companion/Gui/Lab`).
 5. Com os dois Mobilepads instalados, é testado o que está na tela do celular; depois, o que mantém a conexão; por fim, o `.dev`. Cada execução fica no histórico (`%LOCALAPPDATA%\Mobilepad\lab\runs\`) com a versão e o commit do app.
 
 ## Testes

@@ -89,8 +89,8 @@ public static class LabTexts
             "如有可能，用网线连接电脑和路由器，手机使用 5 GHz 网络。想要最低延迟，请用 USB。", "如有可能，用網路線連接電腦和路由器，手機使用 5 GHz 網路。想要最低延遲，請用 USB。", "できれば PC を有線でルーターにつなぎ、スマホは 5 GHz 帯に。遅延を最小にするなら USB を使ってください。"),
         ("p50" or "p95" or "rate" or "lost" or "missed_presses" or "intact", LabLinks.Usb) => T("Ripeti il test; se resta così, prova un altro cavo o un'altra porta.", "Run it again; if it stays, try another cable or port.",
             "请重新测试；若仍如此，请更换数据线或接口。", "請重新測試；若仍如此，請更換傳輸線或連接埠。", "もう一度実行し、変わらなければ別のケーブルかポートを試してください。"),
-        ("p50" or "p95" or "rate", LabLinks.Bluetooth) => T("Avvicina il telefono al PC e spegni gli altri dispositivi Bluetooth.", "Bring the phone closer and turn other Bluetooth devices off.",
-            "让手机靠近电脑，并关闭其他蓝牙设备。", "讓手機靠近電腦，並關閉其他藍牙裝置。", "スマホを PC に近づけ、ほかの Bluetooth 機器を切ってください。"),
+        ("p50" or "p95" or "rate", LabLinks.Bluetooth) => T("Chiudi i programmi che cercano di continuo dispositivi Bluetooth (come il cambio automatico degli auricolari) e avvicina il telefono.", "Close programs that keep looking for Bluetooth devices (such as earbud auto-switching) and bring the phone closer.",
+            "关闭持续搜索蓝牙设备的程序（例如耳机自动切换），并让手机靠近电脑。", "關閉持續搜尋藍牙裝置的程式（例如耳機自動切換），並讓手機靠近電腦。", "Bluetooth 機器を探し続けるソフト（イヤホンの自動切り替えなど）を閉じ、スマホを PC に近づけてください。"),
         _ => null,
     };
 }

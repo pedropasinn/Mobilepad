@@ -200,6 +200,6 @@ public static class LabPortuguese
         ["Total"] = "Total",
         ["If you can, wire the PC to the router and keep the phone on the 5 GHz network. For the least delay, use USB."] = "Se puder, ligue o PC ao roteador por cabo e deixe o celular na rede de 5 GHz. Para o menor atraso, use o USB.",
         ["Run it again; if it stays, try another cable or port."] = "Repita o teste; se continuar, tente outro cabo ou outra porta.",
-        ["Bring the phone closer and turn other Bluetooth devices off."] = "Aproxime o celular e desligue outros aparelhos Bluetooth.",
+        ["Close programs that keep looking for Bluetooth devices (such as earbud auto-switching) and bring the phone closer."] = "Feche programas que ficam procurando aparelhos Bluetooth (como a troca automática de fones) e aproxime o celular.",
     };
 }

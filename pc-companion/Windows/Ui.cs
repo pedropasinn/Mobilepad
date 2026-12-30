@@ -225,7 +225,9 @@ internal sealed class PillButton : Button
         if (_pressed) r.Inflate(-1, -1);
         using var path = Draw.Rounded(r, r.Height / 2);
 
-        if (Primary)
+        // Turned off, a primary button is a plain one: its violet would hide the faint text.
+        bool primary = Primary && Enabled;
+        if (primary)
         {
             var top = _hover ? ControlPaint.Light(Theme.PrimaryTop, 0.2f) : Theme.PrimaryTop;
             var bottom = _pressed ? ControlPaint.Dark(Theme.PrimaryBottom, 0.1f) : Theme.PrimaryBottom;
@@ -236,7 +238,7 @@ internal sealed class PillButton : Button
         }
         else
         {
-            var alpha = _pressed ? 14 : _hover ? 38 : 23;
+            var alpha = !Enabled ? 12 : _pressed ? 14 : _hover ? 38 : 23;
             using var fill = new SolidBrush(Color.FromArgb(alpha, Color.White));
             g.FillPath(fill, path);
             using var pen = new Pen(Color.FromArgb(_hover ? 70 : 44, Color.White));
@@ -259,7 +261,7 @@ internal sealed class PillButton : Button
         var x = (Width - (textSize.Width + iconSize.Width + gap)) / 2;
         if (hasIcon)
         {
-            Draw.Text(g, Glyph, IconFont!, new Rectangle(x, 0, iconSize.Width, Height), Primary ? Color.White : Theme.AccentLight,
+            Draw.Text(g, Glyph, IconFont!, new Rectangle(x, 0, iconSize.Width, Height), !Enabled ? Theme.Faint : Primary ? Color.White : Theme.AccentLight,
                 TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
             x += iconSize.Width + gap;
         }
