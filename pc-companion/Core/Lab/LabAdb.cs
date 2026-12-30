@@ -30,14 +30,28 @@ public sealed class LabAdb(string adbPath, string serial)
     public async Task<string> ShellAsync(string command, CancellationToken ct = default) =>
         (await RunAsync(ct, "shell", command)).Out;
 
-    /// <summary>Development build first (it is what the lab is used with), then release; null when neither is installed.</summary>
+    /// <summary>The Mobilepad to test, when the phone has both: the one in use (see <see cref="PickPackage"/>); null when neither is installed.</summary>
     public async Task<string?> InstalledPackageAsync(CancellationToken ct = default)
     {
-        var list = await ShellAsync("pm list packages io.github.pedropasinn.mobilepad", ct);
+        var list = await ShellAsync("pm list packages " + PackageRelease, ct);
         var packages = list.Split('\n').Select(l => l.Trim()).Where(l => l.StartsWith("package:")).Select(l => l[8..]).ToHashSet();
-        if (packages.Contains(PackageDev)) return PackageDev;
-        if (packages.Contains(PackageRelease)) return PackageRelease;
-        return null;
+        if (packages.Count(p => p is PackageDev or PackageRelease) < 2) return PickPackage(packages, "", "");
+        var resumed = await ShellAsync("dumpsys activity activities | grep ResumedActivity", ct);
+        var services = await ShellAsync($"dumpsys activity services {PackageRelease} | grep ServiceRecord", ct);
+        return PickPackage(packages, resumed, services);
+    }
+
+    /// <summary>
+    /// On screen first, then holding a connection in the background, then the development build. Always
+    /// taking the development build opened it over the app being played with, and the run tested nothing.
+    /// </summary>
+    public static string? PickPackage(IReadOnlySet<string> installed, string resumed, string services)
+    {
+        string[] known = [PackageDev, PackageRelease];
+        // "package/": the development build's name starts with the release's.
+        foreach (var where in new[] { resumed, services })
+            if (known.FirstOrDefault(p => installed.Contains(p) && where.Contains(p + "/", StringComparison.Ordinal)) is { } used) return used;
+        return known.FirstOrDefault(installed.Contains);
     }
 
     /// <summary>Remote folder of one run: &lt;external files&gt;/lab/&lt;run&gt; (SPEC §4).</summary>

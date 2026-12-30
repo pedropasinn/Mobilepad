@@ -4,7 +4,7 @@ using Mobilepad.Companion.Lab;
 
 namespace Mobilepad.Companion.Gui;
 
-/// <summary>Hand-drawn charts for the Lab screen, in the companion's palette (same code as on Windows).</summary>
+/// <summary>Hand-drawn charts for the Lab screen, in the companion's palette (as on Windows, with the stages in words).</summary>
 internal static class LabCharts
 {
     public static readonly Color Measured = Palette.AccentLight;
@@ -183,8 +183,8 @@ internal static class LabCharts
             Empty(g, plot, small);
             return;
         }
-        // Wide enough for the longest stage name (e.g. "submit_start→submit").
-        int labelW = Math.Max((int)(84 * scale), stages.Max(s => Draw.Measure(s.Name, small).Width) + (int)(10 * scale));
+        // Wide enough for the longest stage name .
+        int labelW = Math.Max((int)(84 * scale), stages.Max(s => Draw.Measure(LabTexts.StageName(s.Name), small).Width) + (int)(10 * scale));
         int valueW = (int)(64 * scale);
         var area = Rectangle.FromLTRB(plot.X - (int)(32 * scale) + labelW, plot.Y, plot.Right - valueW, plot.Bottom + Draw.Measure("0", small).Height);
         double max = Math.Max(1e-3, stages.Max(s => s.P99Ms));
@@ -196,7 +196,7 @@ internal static class LabCharts
             var s = stages[i];
             float cy = area.Y + rowH * (i + 0.5f);
             var color = KindColor(s.Kind);
-            Text(g, s.Name, small, new Rectangle(area.X - labelW, (int)(cy - th / 2f), labelW - (int)(6 * scale), th), Palette.Muted, TextFormatFlags.Right);
+            Text(g, LabTexts.StageName(s.Name), small, new Rectangle(area.X - labelW, (int)(cy - th / 2f), labelW - (int)(6 * scale), th), Palette.Muted, TextFormatFlags.Right);
             float W(double v) => (float)(Math.Max(0, v) / max * area.Width);
             using (var track = new SolidBrush(Color.FromArgb(14, Color.White)))
             using (var trackPath = Draw.Rounded(new RectangleF(area.X, cy - barH / 2, area.Width, barH), barH / 2))

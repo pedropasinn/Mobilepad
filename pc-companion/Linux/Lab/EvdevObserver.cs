@@ -274,6 +274,12 @@ public sealed record EvdevNode(string Path, string Name, ushort Bus, ushort Vend
         }
     }
 
+    /// <summary>
+    /// Made by a program of this PC (uinput). BlueZ also puts Bluetooth controllers under
+    /// /devices/virtual, through uhid, and those are real.
+    /// </summary>
+    public static bool MadeHere(string sysPath) => sysPath.Contains("/virtual/") && !sysPath.Contains("/uhid/");
+
     private static EvdevNode? TryRead(string dir)
     {
         try
@@ -289,7 +295,7 @@ public sealed record EvdevNode(string Path, string Name, ushort Bus, ushort Vend
             var udev = $"/run/udev/data/c{dev}";
             if (File.Exists(udev)) joystick = File.ReadAllText(udev).Contains("ID_INPUT_JOYSTICK=1");
             return new EvdevNode($"/dev/input/{evName}", name, Hex("id/bustype"), Hex("id/vendor"), Hex("id/product"),
-                real.Contains("/virtual/"), joystick);
+                MadeHere(real), joystick);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or FormatException)
         {
