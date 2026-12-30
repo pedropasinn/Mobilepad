@@ -171,9 +171,10 @@ internal sealed partial class LabWindow : Form
         PaintScreen(e.Graphics);
     }
 
-    protected override void OnMouseClick(MouseEventArgs e)
+    /// <summary>On release, as on Linux: MouseClick skips the second of two quick clicks.</summary>
+    protected override void OnMouseUp(MouseEventArgs e)
     {
-        base.OnMouseClick(e);
+        base.OnMouseUp(e);
         if (e.Button == MouseButtons.Left) ClickAt(e.Location);
     }
 
