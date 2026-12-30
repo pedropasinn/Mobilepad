@@ -254,8 +254,7 @@ cable (ADB) for clock sync and triggering whatever link is tested.
 
 - In the companion click **Lab**. It says what is missing until the phone is ready; then **Full test** (about
   3 minutes) runs every test on the chosen link and answers whether it is good to play with. *Details* has the
-  charts and every number, *History* the evolution per version and the comparison of two runs. (On Windows this
-  screen comes with the version after 0.4.2.)
+  charts and every number, *History* the evolution per version and the comparison of two runs.
 - Results are kept per app version under `%LOCALAPPDATA%\Mobilepad\lab\runs\`
   (Linux: `~/.local/share/Mobilepad/lab/runs/`).
 - Scripted runs on Linux: `mobilepad-companion --battery usb|wifi|bt [test[:count] …]`; on Windows: `MobilepadCompanion.exe --lab <test> <link> [count]`, with `<test>` one of

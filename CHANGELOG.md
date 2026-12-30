@@ -1,8 +1,12 @@
 # Changelog
 
-## Próxima versão
+## 0.4.3 – 2026-12-30
 
 - Lab (Windows): a mesma tela do Linux, com o celular pronto ou não, teste completo, Resumo, Detalhes e Histórico. As duas agora usam o mesmo código.
+- Lab (Windows): o segundo de dois cliques rápidos não se perde mais.
+- Companion (Windows): botão desligado fica legível.
+- Lab: a dica para o Bluetooth com atraso agora sugere fechar programas que ficam procurando aparelhos, como a troca automática de fones; e as dicas aparecem inteiras, sem corte.
+- O app do celular não muda nesta versão, fora o número.
 
 ## 0.4.2 – 2026-12-30
 

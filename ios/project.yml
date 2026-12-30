@@ -13,7 +13,7 @@ targets:
       path: Mobilepad/Info.plist
       properties:
         CFBundleDisplayName: Mobilepad
-        CFBundleShortVersionString: "0.4.2"
+        CFBundleShortVersionString: "0.4.3"
         CFBundleVersion: "3"
         UILaunchScreen: {}
         UIRequiresFullScreen: true
@@ -36,8 +36,8 @@ targets:
         SWIFT_VERSION: "5.0"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: NO
-        MARKETING_VERSION: "0.4.2"
-        CURRENT_PROJECT_VERSION: "7"
+        MARKETING_VERSION: "0.4.3"
+        CURRENT_PROJECT_VERSION: "8"
   # Unit tests of the app's plain logic (no simulator screen needed, but run with the UI tests).
   MobilepadTests:
     type: bundle.unit-test
