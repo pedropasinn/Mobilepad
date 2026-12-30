@@ -1,10 +1,10 @@
 # Changelog
 
-## 0.4.2 – 2026-12-30
 ## Próxima versão
 
 - Lab (Windows): a mesma tela do Linux, com o celular pronto ou não, teste completo, Resumo, Detalhes e Histórico. As duas agora usam o mesmo código.
 
+## 0.4.2 – 2026-12-30
 
 - Lab (Linux) refeito: diz o que falta até o celular estar pronto, roda o teste completo com um botão e responde primeiro se a conexão está boa para jogar. Os gráficos e números continuam em Detalhes; o Histórico mostra a evolução e compara duas execuções.
 - Lab: diferença que cabe na margem da medição aparece como "igual", e não como melhora ou piora.
