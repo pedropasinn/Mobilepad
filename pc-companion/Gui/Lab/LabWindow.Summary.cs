@@ -64,8 +64,9 @@ internal sealed partial class LabWindow
         var advice = group.Runs.Select(Summary).OfType<LabSummary>().SelectMany(s => s.Checks.Where(k => !k.Ok).Select(k => LabTexts.Advice(k.Key, group.Link))).FirstOrDefault(a => a is not null);
         if (advice is not null)
         {
-            LabCharts.Text(g, advice, _bodyFont, new Rectangle(c.X + S(4), y, c.Width - S(8), S(20)), Palette.Text, TextFormatFlags.EndEllipsis);
-            y += S(26);
+            int ah = Draw.Measure(advice, _bodyFont, c.Width - S(8), TextFormatFlags.WordBreak).Height;
+            Draw.Text(g, advice, _bodyFont, new Rectangle(c.X + S(4), y, c.Width - S(8), ah + S(2)), Palette.Text, TextFormatFlags.WordBreak | TextFormatFlags.PreserveGraphicsClipping);
+            y += ah + S(8);
         }
         y += gap - S(8);
 
