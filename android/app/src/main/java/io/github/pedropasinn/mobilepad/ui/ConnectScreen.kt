@@ -46,6 +46,8 @@ import androidx.compose.material.icons.rounded.Computer
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.FileDownload
+import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material.icons.rounded.Gamepad
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Language
@@ -155,6 +157,9 @@ class ControllerPanel(
     val portraitLayout: PadLayout = PadLayout(),
     /** Applies a ready-made layout to both orientations. */
     val onLayoutPreset: (landscape: PadLayout, portrait: PadLayout) -> Unit = { _, _ -> },
+    /** The controller's setup, to and from a file. */
+    val onExportSetup: () -> Unit = {},
+    val onImportSetup: () -> Unit = {},
 )
 
 /** State and actions of the Settings page. */
@@ -526,6 +531,12 @@ private fun LayoutPane(c: ControllerPanel) {
     Note(str(R.string.controller_orientation_note))
     SectionLabel(str(R.string.remap_functions))
     RemapEditor(c.remap, c.onRemap)
+    SectionLabel(str(R.string.setup_file))
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Chip(Icons.Rounded.FileUpload, str(R.string.setup_export), onClick = c.onExportSetup)
+        Chip(Icons.Rounded.FileDownload, str(R.string.setup_import), onClick = c.onImportSetup)
+    }
+    Note(str(R.string.setup_file_note))
 }
 
 /** Every skin as a miniature of the real controller. */
