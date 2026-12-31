@@ -171,6 +171,21 @@ class Prefs(context: Context) {
         get() = prefs.getBoolean(KEY_ONBOARDING, false)
         set(value) = prefs.edit().putBoolean(KEY_ONBOARDING, value).apply()
 
+    /** The controller's setup as a file's text (see [SetupFile]). */
+    fun exportSetup(): String = SetupFile.encode(prefs.all)
+
+    /** Puts a setup file's values over the ones here; false when it is not one. */
+    fun importSetup(text: String): Boolean {
+        val values = SetupFile.decode(text) ?: return false
+        val edit = prefs.edit()
+        // The layout in use no longer is the profile's, unless the file says so.
+        if ("layout_land" in values || "layout_port" in values) edit.remove(KEY_ACTIVE_PROFILE)
+        values.forEach { (key, value) ->
+            edit.putString(key, if (key == KEY_PROFILES) SetupFile.mergeProfiles(prefs.getString(KEY_PROFILES, null), value) else value)
+        }
+        return edit.commit()
+    }
+
     private companion object {
         const val KEY_ONBOARDING = "onboarding_done"
         const val KEY_ORIENTATION = "orientation"

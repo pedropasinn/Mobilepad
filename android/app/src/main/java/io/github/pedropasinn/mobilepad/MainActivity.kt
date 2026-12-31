@@ -156,6 +156,36 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val setupExport = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) lifecycleScope.launch {
+            val text = prefs.exportSetup()
+            val ok = withContext(Dispatchers.IO) {
+                runCatching { contentResolver.openOutputStream(uri, "wt")!!.use { it.write(text.toByteArray()) } }.isSuccess
+            }
+            toast(str(if (ok) R.string.setup_exported else R.string.setup_export_failed))
+        }
+    }
+
+    private val setupImport = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) lifecycleScope.launch {
+            val text = withContext(Dispatchers.IO) {
+                runCatching {
+                    contentResolver.openInputStream(uri)!!.bufferedReader().use { r ->
+                        // One more than allowed is enough for the file to be refused.
+                        val out = StringBuilder(); val part = CharArray(8192)
+                        while (out.length <= SetupFile.MAX_CHARS) { val n = r.read(part); if (n < 0) break; out.append(part, 0, n) }
+                        out.toString()
+                    }
+                }.getOrNull()
+            }
+            if (text != null && prefs.importSetup(text)) {
+                toast(str(R.string.setup_imported))
+                // Everything on screen was read from the preferences at the start: read it again.
+                recreate()
+            } else toast(str(R.string.setup_invalid))
+        }
+    }
+
     private val scanner = registerForActivityResult(ScanContract()) { result ->
         result.contents?.let(::connectTo)
     }
@@ -735,6 +765,8 @@ class MainActivity : ComponentActivity() {
                         },
                         onDetachProfile = { activeProfile = ""; prefs.activeProfile = "" },
                         onEditLayout = { editLayout = true; editFromHome = true; showPad = true },
+                        onExportSetup = { setupExport.launch("mobilepad-controle.json") },
+                        onImportSetup = { setupImport.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) },
                         onResetLayout = {
                             layoutLand = io.github.pedropasinn.mobilepad.ui.PadLayout(); prefs.layoutLandscape = layoutLand
                             layoutPort = io.github.pedropasinn.mobilepad.ui.PadLayout(); prefs.layoutPortrait = layoutPort

@@ -256,6 +256,14 @@
     <string name="layout_count">Peças alteradas: %1$d</string>
     <string name="layout_edit">Editar layout</string>
     <string name="layout_reset_all">Restaurar tudo</string>
+    <string name="setup_file">Levar para outro celular</string>
+    <string name="setup_export">Exportar</string>
+    <string name="setup_import">Importar</string>
+    <string name="setup_file_note">Um arquivo com seus arranjos, predefinições editadas, perfis de jogo, macros, movimento e aparência. Importar substitui os daqui.</string>
+    <string name="setup_exported">Ajustes do controle salvos</string>
+    <string name="setup_export_failed">Não foi possível salvar o arquivo</string>
+    <string name="setup_imported">Ajustes do controle importados</string>
+    <string name="setup_invalid">Este não é um arquivo de ajustes do Mobilepad</string>
     <string name="layout_done">Concluir</string>
     <string name="layout_hint">Toque numa peça para escolher, arraste para mover</string>
     <string name="layout_size">Tamanho</string>

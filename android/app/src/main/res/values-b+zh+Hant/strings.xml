@@ -256,6 +256,14 @@
     <string name="layout_count">已變更 %1$d 項</string>
     <string name="layout_edit">編輯配置</string>
     <string name="layout_reset_all">全部還原</string>
+    <string name="setup_file">轉移到另一部手機</string>
+    <string name="setup_export">匯出</string>
+    <string name="setup_import">匯入</string>
+    <string name="setup_file_note">一個檔案，包含你的佈局、編輯過的預設、遊戲設定檔、巨集、體感和外觀。匯入會取代本機的設定。</string>
+    <string name="setup_exported">控制器設定已儲存</string>
+    <string name="setup_export_failed">無法儲存檔案</string>
+    <string name="setup_imported">控制器設定已匯入</string>
+    <string name="setup_invalid">這不是 Mobilepad 設定檔</string>
     <string name="layout_done">完成</string>
     <string name="layout_hint">輕觸部件以選取，拖曳以移動</string>
     <string name="layout_size">大小</string>

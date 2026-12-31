@@ -1,5 +1,9 @@
 # Changelog
 
+## Próxima versão
+
+- App: Exportar e Importar os ajustes do controle (arranjos, predefinições editadas, perfis de jogo, macros, movimento e aparência), para levar a outro celular. Fica em Controle, junto dos arranjos.
+
 ## 0.4.3 – 2026-12-30
 
 - Lab (Windows): a mesma tela do Linux, com o celular pronto ou não, teste completo, Resumo, Detalhes e Histórico. As duas agora usam o mesmo código.
