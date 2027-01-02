@@ -361,7 +361,7 @@
     <string name="play_on">Jogar em %1$s</string>
     <string name="auto_play">Entrar direto</string>
     <string name="away">Ao sair do app</string>
-    <string name="away_after">Desconecta depois de %1$s</string>
+    <string name="away_after">Cai após %1$s</string>
     <string name="away_seconds">%1$d s</string>
     <string name="away_minutes">%1$d min</string>
     <string name="away_hours">%1$d h</string>

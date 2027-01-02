@@ -360,8 +360,8 @@
     <string name="link_cable">Cavo</string>
     <string name="play_on">Gioca su %1$s</string>
     <string name="auto_play">Entra subito</string>
-    <string name="away">Quando esci dall\'app</string>
-    <string name="away_after">Si disconnette dopo %1$s</string>
+    <string name="away">Uscendo dall\'app</string>
+    <string name="away_after">Cade dopo %1$s</string>
     <string name="away_seconds">%1$d s</string>
     <string name="away_minutes">%1$d min</string>
     <string name="away_hours">%1$d h</string>

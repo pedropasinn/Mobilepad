@@ -126,6 +126,7 @@ class InicioCapturas : BaseInicio(Deitado) {
     @Test fun conectado_oled() = tela(painel(StatusKind.CONNECTED), AppTheme.OLED)
     @Test fun controle() = tela(painel(StatusKind.CONNECTED), secao = Section.CONTROLLER)
     @Test fun ajustes() = tela(painel(StatusKind.CONNECTED), secao = Section.SETTINGS)
+    @Test fun ajustes_sair() = tela(painel(StatusKind.CONNECTED), secao = Section.SETTINGS, aberto = "away")
 }
 
 class InicioEmPeCapturas : BaseInicio(Deitado.copy(orientation = ScreenOrientation.PORTRAIT, screenWidth = 1080, screenHeight = 2340)) {
@@ -142,6 +143,7 @@ class InicioEmPeCapturas : BaseInicio(Deitado.copy(orientation = ScreenOrientati
     @Test fun pronto() = tela(painel(StatusKind.IDLE, listOf(cabo, rede, mudo)))
     @Test fun conectado() = tela(painel(StatusKind.CONNECTED), AppTheme.DARK)
     @Test fun ajustes() = tela(painel(StatusKind.IDLE), secao = Section.SETTINGS)
+    @Test fun ajustes_sair() = tela(painel(StatusKind.IDLE), secao = Section.SETTINGS, aberto = "away")
     @Test fun controle() = tela(painel(StatusKind.IDLE), secao = Section.CONTROLLER)
     @Test fun wifi() = tela(painel(StatusKind.IDLE), aberto = "wifi")
     @Test fun vazio() = tela(painel(StatusKind.IDLE))

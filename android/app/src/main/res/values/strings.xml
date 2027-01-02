@@ -360,8 +360,8 @@
     <string name="link_cable">Cable</string>
     <string name="play_on">Play on %1$s</string>
     <string name="auto_play">Open straight away</string>
-    <string name="away">When leaving the app</string>
-    <string name="away_after">Disconnects after %1$s</string>
+    <string name="away">Leaving the app</string>
+    <string name="away_after">Drops after %1$s</string>
     <string name="away_seconds">%1$d s</string>
     <string name="away_minutes">%1$d min</string>
     <string name="away_hours">%1$d h</string>

@@ -360,7 +360,7 @@
     <string name="link_cable">ケーブル</string>
     <string name="play_on">%1$s でプレイ</string>
     <string name="auto_play">すぐに開く</string>
-    <string name="away">アプリを離れたとき</string>
+    <string name="away">離れたとき</string>
     <string name="away_after">%1$s後に切断</string>
     <string name="away_seconds">%1$d 秒</string>
     <string name="away_minutes">%1$d 分</string>

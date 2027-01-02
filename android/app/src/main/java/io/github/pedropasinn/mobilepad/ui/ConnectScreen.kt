@@ -250,7 +250,7 @@ fun HomeScreen(
                     item != null -> PaneDetail(item)
                     shown == Section.CONNECT -> PlayHome(wide, play, controller, items, onScan) { open = it }
                     shown == Section.CONTROLLER -> ControllerHome(wide, controller, items) { open = it }
-                    else -> PaneBlocks(items, if (wide && items.size > 4) 3 else 2, { open = it }, Modifier.fillMaxSize())
+                    else -> PaneBlocks(items, if (wide && items.size > 6) 4 else if (wide && items.size > 4) 3 else 2, { open = it }, Modifier.fillMaxSize())
                 }
             }
             // An open page gets the whole height; its way out is the arrow on top.
