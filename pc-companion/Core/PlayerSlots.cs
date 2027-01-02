@@ -23,6 +23,7 @@ public sealed class PlayerSlots
     {
         _path = path;
         if (path is null || !File.Exists(path)) return;
+        PrivateFile.Restrict(path);
         try
         {
             var saved = JsonSerializer.Deserialize<Dictionary<string, long[]>>(File.ReadAllText(path)) ?? new();

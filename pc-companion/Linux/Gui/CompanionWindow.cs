@@ -25,7 +25,8 @@ internal sealed partial class CompanionWindow : AC.Window
     private readonly Surface _surface;
     private readonly AC.Canvas _overlay = new();
     private readonly AC.TextBox _log = new();
-    private readonly PillButton _copy = new(), _clear = new(), _labButton = new(), _guideButton = new(), _languageButton = new(), _addGame = new(), _editGames = new(), _allowKeys = new();
+    private readonly PillButton _copy = new(), _clear = new(), _labButton = new(), _guideButton = new(), _languageButton = new(), _addGame = new(), _editGames = new(), _allowKeys = new(), _refuseKeys = new();
+    private readonly KeyboardQuestion _question;
     private LabWindow? _labWindow;
     private GuideWindow? _guideWindow;
     private readonly DispatcherTimer _copiedTimer = new() { Interval = TimeSpan.FromMilliseconds(1600) };
@@ -66,6 +67,7 @@ internal sealed partial class CompanionWindow : AC.Window
     public CompanionWindow(CompanionServer server, AdbBridge adb, string[]? args = null)
     {
         _server = server;
+        _question = new KeyboardQuestion(server);
         _adb = adb;
         _addresses = CompanionServer.LocalAddresses();
         _qr = Qr.Modules($"mobilepad://connect?c={string.Join("_", _addresses)}_{server.Port}");
@@ -107,9 +109,9 @@ internal sealed partial class CompanionWindow : AC.Window
             if (File.Exists(Launchers.FilePath)) Desktop.Open(Launchers.FilePath);
         });
         // A phone not seen before wants to press keys here (KeyboardAccess).
-        Setup(_allowKeys, "", Glyph.Check, primary: true, () => { if (_server.AskingForKeyboard is { } phone) _server.AllowKeyboard(phone); },
-            L.T("Le macro di questo telefono vogliono premere tasti su questo PC", "This phone's macros want to press keys on this PC", "这部手机的宏想在这台电脑上按键", "這支手機的巨集想在這台電腦上按鍵", "このスマホのマクロがこの PC のキーを押そうとしています", "As macros deste celular querem apertar teclas neste PC"));
-        _overlay.Children.AddRange([.. _views, _log, _copy, _clear, _labButton, _guideButton, _languageButton, _addGame, _editGames, _allowKeys]);
+        Setup(_allowKeys, "", Glyph.Check, primary: true, () => _question.Allow(Environment.TickCount64));
+        Setup(_refuseKeys, "", Glyph.Clear, primary: false, () => _question.Refuse(Environment.TickCount64), L.T("Rifiuta", "Refuse", "拒绝", "拒絕", "拒否", "Recusar"));
+        _overlay.Children.AddRange([.. _views, _log, _copy, _clear, _labButton, _guideButton, _languageButton, _addGame, _editGames, _allowKeys, _refuseKeys]);
         // Back from the text editor: the list may have changed.
         Activated += (_, _) => { if (_tab == Tab.Games) LoadGames(); };
 
@@ -230,13 +232,15 @@ internal sealed partial class CompanionWindow : AC.Window
         var pillWidth = 40 + Draw.Measure(StatusText(), _pillFont).Width + 18;
         _pill = new Rectangle(right - 4 - pillWidth, buttonsY, pillWidth, round);
 
-        var asking = _server.AskingForKeyboard;
-        _allowKeys.IsVisible = asking is not null;
+        var asking = _question.Refresh(Environment.TickCount64);
+        _allowKeys.IsVisible = _refuseKeys.IsVisible = asking is not null;
         if (asking is not null)
         {
             _allowKeys.Text = L.T("Consenti tastiera", "Allow keyboard", "允许键盘", "允許鍵盤", "キーボードを許可", "Liberar teclado") + $" · {Label(asking)}";
+            AC.ToolTip.SetTip(_allowKeys, L.T($"Le macro di {KeyboardQuestion.Who(asking)} vogliono premere tasti su questo PC", $"The macros of {KeyboardQuestion.Who(asking)} want to press keys on this PC", $"{KeyboardQuestion.Who(asking)} 的宏想在这台电脑上按键", $"{KeyboardQuestion.Who(asking)} 的巨集想在這台電腦上按鍵", $"{KeyboardQuestion.Who(asking)} のマクロがこの PC のキーを押そうとしています", $"As macros de {KeyboardQuestion.Who(asking)} querem apertar teclas neste PC"));
+            PaintedControl.Place(_refuseKeys, new Rectangle(_pill.X - 8 - round, buttonsY, round, round));
             var allowWidth = _allowKeys.PreferredWidth(round);
-            PaintedControl.Place(_allowKeys, new Rectangle(_pill.X - 10 - allowWidth, buttonsY, allowWidth, round));
+            PaintedControl.Place(_allowKeys, new Rectangle(_pill.X - 16 - round - allowWidth, buttonsY, allowWidth, round));
         }
 
         var top = _headerTile.Bottom + 20;

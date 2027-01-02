@@ -11,7 +11,7 @@ internal sealed partial class CompanionWindow
     private Rectangle _next;
     private readonly string _name = L.T("Nome", "Name", "名字", "名字", "名前", "Nome");
     private static string Label(PhoneSession p) => L.T("G", "P", "P", "P", "P", "J") + (p.Slot + 1);
-    private static string NamePath(PhoneSession p) => Path.Combine(Launchers.ConfigDir, $"player-{p.DeviceId:X16}.txt");
+    private readonly PlayerNames _savedNames = new(Launchers.ConfigDir);
 
     private void LayoutPlayers(List<PhoneSession> sessions)
     {
@@ -40,11 +40,7 @@ internal sealed partial class CompanionWindow
             {
                 body.Y += 36;
                 body.Height -= 36;
-                if (_names.TryAdd(p, "") && p.DeviceId != 0 && File.Exists(NamePath(p)))
-                {
-                    try { _names[p] = File.ReadAllText(NamePath(p)).Trim(); }
-                    catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Log.Write(e.Message); }
-                }
+                _names.TryAdd(p, p.DeviceId == 0 ? "" : _savedNames[p.DeviceId]);
             }
             PaintedControl.Place(view, body);
             view.InvalidateVisual();
@@ -104,16 +100,8 @@ internal sealed partial class CompanionWindow
         string value = field.Text?.Trim() ?? "";
         if (_names.ContainsKey(p)) _names[p] = value;
         _surface.InvalidateVisual();
-        if (p.DeviceId == 0) return;
-        try
-        {
-            Directory.CreateDirectory(Launchers.ConfigDir);
-            File.WriteAllText(NamePath(p), value);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            new MessageWindow("Mobilepad", L.T("Nome non salvato", "Name not saved", "名字未保存", "名字未儲存", "保存できません", "Nome não salvo"), e.Message).Show(this);
-        }
+        if (p.DeviceId != 0 && !_savedNames.Set(p.DeviceId, value))
+            new MessageWindow("Mobilepad", L.T("Nome non salvato", "Name not saved", "名字未保存", "名字未儲存", "保存できません", "Nome não salvo"), PlayerNames.FileName).Show(this);
     }
 
     private sealed class LiveView(CompanionWindow owner) : PaintedControl

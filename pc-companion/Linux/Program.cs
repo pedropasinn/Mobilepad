@@ -113,7 +113,7 @@ internal static class Program
         if (i >= 0 && i + 1 < args.Length && int.TryParse(args[i + 1], out int seconds) && seconds is >= 0 and <= 3600)
             hold = TimeSpan.FromSeconds(seconds);
         var slots = new PlayerSlots(Path.Combine(Launchers.ConfigDir, "slots.json"));
-        return new CompanionServer(new LinuxPlatform(), reconnectHold: hold, slots: slots, keyboard: KeyboardAccess.FromArgs(args, slots.Known));
+        return new CompanionServer(new LinuxPlatform(), reconnectHold: hold, slots: slots, keyboard: KeyboardAccess.FromArgs(args, slots));
     }
 
     private static int RunTerminal(string[] args, string? accessError)

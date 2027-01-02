@@ -63,7 +63,7 @@ public sealed class PhoneSession : IDisposable
     public IPEndPoint Remote { get; }
     private volatile MotionPreview? _motion;
     public MotionPreview? Motion => _motion;
-    public bool IsUsb => IPAddress.IsLoopback(Remote.Address);
+    public bool IsUsb { get; }
     public ulong DeviceId { get; private set; }
     public bool IsMobilepad { get; private set; }
     public int PlayerIndex { get; private set; } = -1;
@@ -85,14 +85,14 @@ public sealed class PhoneSession : IDisposable
     /// A known port, so that a firewall rule can let it through; any free port only when all of
     /// them are taken (more phones than ports), which a strict firewall will then block.
     /// </summary>
-    private static UdpClient BindInputUdp()
+    private UdpClient BindInputUdp()
     {
         for (int port = InputPortFirst; port < InputPortFirst + InputPortCount; port++)
         {
-            try { return new UdpClient(new IPEndPoint(IPAddress.Any, port)); }
+            try { return new UdpClient(new IPEndPoint(_listenOn, port)); }
             catch (System.Net.Sockets.SocketException) { }
         }
-        return new UdpClient(new IPEndPoint(IPAddress.Any, 0));
+        return new UdpClient(new IPEndPoint(_listenOn, 0));
     }
 
     public event Action<PhoneSession>? Closed;
@@ -103,6 +103,7 @@ public sealed class PhoneSession : IDisposable
     private readonly Func<PhoneSession, int>? _slotFor;
     private readonly KeyboardAccess _keyboardAccess;
     private volatile bool _keyRefused;
+    private readonly IPAddress _listenOn;
 
     /// <summary>A macro of this phone tried to press a key here and nobody has allowed it yet.</summary>
     public bool AsksForKeyboard => _keyRefused && _keyboardAccess.CanAllow(DeviceId) && !_keyboardAccess.Allows(DeviceId, IsUsb);
@@ -122,7 +123,7 @@ public sealed class PhoneSession : IDisposable
     }
 
     /// <param name="slotFor">Gives the phone its player slot once its id is known; null puts every phone in slot 0.</param>
-    public PhoneSession(TcpClient tcp, IPlatform platform, PadParking? parking = null, Func<PhoneSession, int>? slotFor = null, KeyboardAccess? keyboard = null)
+    public PhoneSession(TcpClient tcp, IPlatform platform, PadParking? parking = null, Func<PhoneSession, int>? slotFor = null, KeyboardAccess? keyboard = null, CompanionNetwork? network = null)
     {
         _keyboardAccess = keyboard ?? new KeyboardAccess();
         _parking = parking;
@@ -136,6 +137,9 @@ public sealed class PhoneSession : IDisposable
         var remote = (IPEndPoint)tcp.Client.RemoteEndPoint!;
         // The listener is dual-stack: IPv4 peers show up as ::ffff:a.b.c.d.
         Remote = remote.Address.IsIPv4MappedToIPv6 ? new IPEndPoint(remote.Address.MapToIPv4(), remote.Port) : remote;
+        network ??= new CompanionNetwork();
+        IsUsb = network.IsCable(Remote.Address);
+        _listenOn = network.ListenOn ?? IPAddress.Any;
     }
 
     /// <summary>
@@ -413,7 +417,9 @@ public sealed class PhoneSession : IDisposable
     private void RefuseKey()
     {
         _keyRefused = true;
-        Log.Write(L.T($"Tasti da {Describe()} bloccati. Se è il tuo telefono: pulsante \"Consenti tastiera\" nella finestra, una connessione via cavo, oppure --keyboard all", $"Keys from {Describe()} blocked. If it is your phone: the \"Allow keyboard\" button in the window, one connection by cable, or --keyboard all", $"已阻止来自 {Describe()} 的按键。如果这是你的手机：点窗口中的“允许键盘”、用数据线连接一次，或使用 --keyboard all", $"已封鎖來自 {Describe()} 的按鍵。如果這是你的手機：點視窗中的「允許鍵盤」、用傳輸線連接一次，或使用 --keyboard all", $"{Describe()} からのキー入力をブロックしました。自分のスマホなら：ウィンドウの「キーボードを許可」、ケーブルで一度接続、または --keyboard all", $"Teclas de {Describe()} bloqueadas. Se o celular é seu: botão \"Liberar teclado\" na janela, uma conexão pelo cabo ou --keyboard all"));
+        Log.Write(_keyboardAccess.CanAllow(DeviceId)
+            ? L.T($"Tasti da {Describe()} bloccati. Se è il tuo telefono: pulsante \"Consenti tastiera\" nella finestra, una connessione via cavo, oppure --keyboard all", $"Keys from {Describe()} blocked. If it is your phone: the \"Allow keyboard\" button in the window, one connection by cable, or --keyboard all", $"已阻止来自 {Describe()} 的按键。如果这是你的手机：点窗口中的“允许键盘”、用数据线连接一次，或使用 --keyboard all", $"已封鎖來自 {Describe()} 的按鍵。如果這是你的手機：點視窗中的「允許鍵盤」、用傳輸線連接一次，或使用 --keyboard all", $"{Describe()} からのキー入力をブロックしました。自分のスマホなら：ウィンドウの「キーボードを許可」、ケーブルで一度接続、または --keyboard all", $"Teclas de {Describe()} bloqueadas. Se o celular é seu: botão \"Liberar teclado\" na janela, uma conexão pelo cabo ou --keyboard all")
+            : L.T($"Tasti da {Describe()} bloccati: qui sono accettati solo via cavo", $"Keys from {Describe()} blocked: here they are accepted by cable only", $"已阻止来自 {Describe()} 的按键：此处仅接受数据线连接", $"已封鎖來自 {Describe()} 的按鍵：此處僅接受傳輸線連接", $"{Describe()} からのキー入力をブロックしました：ケーブル接続のみ受け付けます", $"Teclas de {Describe()} bloqueadas: aqui só valem pelo cabo"));
         Changed?.Invoke(this);
     }
 

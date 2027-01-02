@@ -16,6 +16,9 @@ public static class Log
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            // Logs of older versions have the phones' whole ids in them.
+            PrivateFile.Restrict(path);
+            PrivateFile.Restrict(path + ".1");
             _file = path;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
@@ -47,6 +50,7 @@ public static class Log
                 try
                 {
                     if (File.Exists(file) && new FileInfo(file).Length > MaxFileBytes) File.Move(file, file + ".1", overwrite: true);
+                    if (!File.Exists(file)) PrivateFile.Write(file, "");
                     File.AppendAllText(file, line + Environment.NewLine);
                 }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }

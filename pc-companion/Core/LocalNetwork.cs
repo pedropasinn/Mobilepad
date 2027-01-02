@@ -47,3 +47,19 @@ public static class LocalNetwork
         catch (NetworkInformationException) { return []; }
     }
 }
+
+/// <summary>Where the companion listens and how it tells one caller from another. Tests put everything on the loopback.</summary>
+public class CompanionNetwork
+{
+    /// <summary>Null is every address of the computer, IPv6 included.</summary>
+    public virtual IPAddress? ListenOn => null;
+
+    public virtual int DiscoveryPort => CompanionServer.DiscoveryPort;
+
+    /// <summary>Through the cable: adb and the accessory bridge both arrive as this computer itself.</summary>
+    public virtual bool IsCable(IPAddress address) => IPAddress.IsLoopback(address);
+
+    public virtual bool IsLocal(IPAddress address) => LocalNetwork.Contains(address);
+
+    public virtual ValueTask<TcpClient> AcceptAsync(TcpListener listener, CancellationToken token) => listener.AcceptTcpClientAsync(token);
+}

@@ -20,7 +20,10 @@ public sealed class MainForm : Form
     private readonly PillButton _labButton = new();
     private readonly PillButton _guideButton = new();
     private readonly PillButton _allowKeys = new();
+    private readonly PillButton _refuseKeys = new();
+    private readonly KeyboardQuestion _question;
     private bool _allowShown;
+    private Rectangle _askingRect;
     private Gui.LabWindow? _labForm;
     private GuideForm? _guideForm;
     private readonly System.Windows.Forms.Timer _copiedTimer = new() { Interval = 1600 };
@@ -51,6 +54,7 @@ public sealed class MainForm : Form
     public MainForm(CompanionServer server, AdbBridge adb, string[]? args = null)
     {
         _server = server;
+        _question = new KeyboardQuestion(server);
         _adb = adb;
         if (args is not null) AutoLab(args);
         _addresses = CompanionServer.LocalAddresses();
@@ -101,12 +105,16 @@ public sealed class MainForm : Form
         _guideButton.Click += (_, _) => OpenGuide();
 
         // A phone not seen before wants to press keys here (KeyboardAccess).
+        _allowKeys.Text = L.T("Consenti tastiera", "Allow keyboard", "允许键盘", "允許鍵盤", "キーボードを許可", "Liberar teclado");
         _allowKeys.Glyph = Glyph.Check;
         _allowKeys.Primary = true;
         _allowKeys.Visible = false;
-        _allowKeys.Click += (_, _) => { if (_server.AskingForKeyboard is { } phone) _server.AllowKeyboard(phone); };
+        _allowKeys.Click += (_, _) => _question.Allow(Environment.TickCount64);
+        _refuseKeys.Text = L.T("Rifiuta", "Refuse", "拒绝", "拒絕", "拒否", "Recusar");
+        _refuseKeys.Visible = false;
+        _refuseKeys.Click += (_, _) => _question.Refuse(Environment.TickCount64);
 
-        Controls.AddRange([_allowKeys, _log, _copy, _clear, _labButton, _guideButton]);
+        Controls.AddRange([_allowKeys, _refuseKeys, _log, _copy, _clear, _labButton, _guideButton]);
 
         ApplyScale();
         ClientSize = new Size(S(940), S(640));
@@ -143,7 +151,7 @@ public sealed class MainForm : Form
         _smallIconFont = Fonts.Px(Fonts.Icons, S(13));
 
         _log.Font = _monoFont;
-        foreach (var button in new[] { _copy, _clear, _labButton, _guideButton, _allowKeys })
+        foreach (var button in new[] { _copy, _clear, _labButton, _guideButton, _allowKeys, _refuseKeys })
         {
             button.Font = _pillFont;
             button.IconFont = _smallIconFont;
@@ -248,37 +256,43 @@ public sealed class MainForm : Form
         var sessions = _server.Sessions.Count;
         var rowHeight = S(34);
         var rowGap = S(6);
+        // A phone not seen before wants to press keys: one more line, with the answers.
+        var asking = _question.Refresh(Environment.TickCount64);
+        // Only on a change: a button of a window not shown yet always reads as hidden, and setting it lays out again.
+        if (_allowShown != (asking is not null))
+        {
+            _allowShown = asking is not null;
+            _allowKeys.Visible = _refuseKeys.Visible = _allowShown;
+        }
+        var askingHeight = asking is null ? 0 : S(14) + buttonHeight;
         var devicesTop = _usbCard.Bottom + gap;
         var headerHeight = tile;
         var minLog = S(150);
-        var maxRows = Math.Max(1, (bottom - minLog - gap - devicesTop - 2 * pad - headerHeight - S(14) + rowGap) / (rowHeight + rowGap));
+        var maxRows = Math.Max(1, (bottom - minLog - gap - devicesTop - 2 * pad - headerHeight - askingHeight - S(14) + rowGap) / (rowHeight + rowGap));
         var rows = Math.Min(sessions, maxRows);
         var rowsHeight = rows == 0 ? 0 : S(14) + rows * rowHeight + (rows - 1) * rowGap;
-        _devicesCard = new Rectangle(x, devicesTop, width, 2 * pad + headerHeight + rowsHeight);
+        _devicesCard = new Rectangle(x, devicesTop, width, 2 * pad + headerHeight + askingHeight + rowsHeight);
         _devicesTile = new Rectangle(x + pad, devicesTop + pad, tile, tile);
         var devicesTitleHeight = Draw.Measure(_devicesTitle, _cardTitleFont).Height;
         var countHeight = Draw.Measure(CountText(), _bodyFont).Height;
         var devicesTextTop = _devicesTile.Y + (tile - devicesTitleHeight - countHeight - S(2)) / 2;
         _devicesTitleRect = new Rectangle(textX, devicesTextTop, textWidth, devicesTitleHeight);
         _countRect = new Rectangle(textX, _devicesTitleRect.Bottom + S(2), textWidth, countHeight);
-        var asking = _server.AskingForKeyboard;
-        // Only on a change: a button of a window not shown yet always reads as hidden, and setting it lays out again.
-        if (_allowShown != (asking is not null))
-        {
-            _allowShown = asking is not null;
-            _allowKeys.Visible = _allowShown;
-        }
         if (asking is not null)
         {
-            _allowKeys.Text = L.T("Consenti tastiera", "Allow keyboard", "允许键盘", "允許鍵盤", "キーボードを許可", "Liberar teclado") + $" · …{asking.DeviceId & 0xFFFF:X4}";
-            _allowKeys.Height = buttonHeight;
-            _allowKeys.Width = _allowKeys.PreferredWidth(buttonHeight);
-            _allowKeys.Location = new Point(_devicesCard.Right - pad - _allowKeys.Width, _devicesTile.Y + (tile - buttonHeight) / 2);
-            _devicesTitleRect.Width = _countRect.Width = Math.Max(0, _allowKeys.Left - S(10) - textX);
+            var right = _devicesCard.Right - pad;
+            foreach (var button in new[] { _refuseKeys, _allowKeys })
+            {
+                button.Height = buttonHeight;
+                button.Width = button.PreferredWidth(buttonHeight);
+                button.Location = new Point(right - button.Width, _devicesTile.Bottom + S(14));
+                right = button.Left - S(8);
+            }
+            _askingRect = Rectangle.FromLTRB(x + pad, _allowKeys.Top, right, _allowKeys.Bottom);
         }
         _rows.Clear();
         for (var i = 0; i < rows; i++)
-            _rows.Add(new Rectangle(x + pad, _devicesTile.Bottom + S(14) + i * (rowHeight + rowGap), width - 2 * pad, rowHeight));
+            _rows.Add(new Rectangle(x + pad, _devicesTile.Bottom + askingHeight + S(14) + i * (rowHeight + rowGap), width - 2 * pad, rowHeight));
 
         _logCard = new Rectangle(x, _devicesCard.Bottom + gap, width, Math.Max(S(80), bottom - _devicesCard.Bottom - gap));
         _logTile = new Rectangle(x + pad, _logCard.Y + pad, S(30), S(30));
@@ -365,6 +379,8 @@ public sealed class MainForm : Form
         Draw.IconTile(g, _devicesTile, Theme.Blue, Glyph.Devices, _iconFont);
         Draw.Text(g, _devicesTitle, _cardTitleFont, _devicesTitleRect, Theme.Text, single);
         Draw.Text(g, CountText(), _bodyFont, _countRect, connected ? Theme.Success : Theme.Muted, single);
+        if (_question.Phone is { } asking)
+            Draw.Text(g, L.T($"Posto {KeyboardQuestion.Who(asking)}", $"Slot {KeyboardQuestion.Who(asking)}", $"位置 {KeyboardQuestion.Who(asking)}", $"位置 {KeyboardQuestion.Who(asking)}", $"スロット {KeyboardQuestion.Who(asking)}", $"Lugar {KeyboardQuestion.Who(asking)}"), _strongFont, _askingRect, Theme.Text, single | TextFormatFlags.VerticalCenter);
         var sessions = _server.Sessions.ToList();
         for (var i = 0; i < _rows.Count && i < sessions.Count; i++)
         {

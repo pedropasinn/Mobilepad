@@ -63,11 +63,91 @@ public sealed class AccessTests : IDisposable
     }
 
     [Fact]
-    public void ABrokenFileAllowsNobody()
+    public void TheRealCompanionCarriesThePhonesOverFromTheSlots()
+    {
+        var slots = new PlayerSlots(null);
+        slots.Assign(0xAB01, []);
+        var access = KeyboardAccess.FromArgs([], slots);
+        Assert.True(access.Allows(0xAB01, usb: false));
+        Assert.False(access.Allows(0xAB02, usb: false));
+        // Options: a misspelt one opens no more than none at all.
+        Assert.False(KeyboardAccess.FromArgs(["--keyboard", "al"], null).Allows(0xAB02, usb: false));
+        Assert.False(KeyboardAccess.FromArgs(["--keyboard"], null).Allows(0xAB02, usb: false));
+        Assert.True(KeyboardAccess.FromArgs(["--keyboard", "ALL"], null).Allows(0xAB02, usb: false));
+        Assert.False(KeyboardAccess.FromArgs(["--keyboard", "usb"], null).Allows(0xAB01, usb: false));
+    }
+
+    [Fact]
+    public void DeletingTheListTakesThePermissionsBack()
+    {
+        new KeyboardAccess(path: Saved, known: [0xAB]).Allow(0xAC);
+        File.Delete(Saved);
+        var next = new KeyboardAccess(path: Saved, known: [0xAB, 0xAC]);
+        Assert.False(next.Allows(0xAB, usb: false));
+        Assert.False(next.Allows(0xAC, usb: false));
+    }
+
+    [Fact]
+    public void WithoutAWayToRememberTheCarryingOverNobodyIsCarriedOver()
+    {
+        // The folder's name is taken by a file, so nothing can be written.
+        File.WriteAllText(Path.GetDirectoryName(Saved)!, "");
+        Assert.False(new KeyboardAccess(path: Saved, known: [0xAB]).Allows(0xAB, usb: false));
+    }
+
+    [Theory]
+    [InlineData("{ nope")]
+    [InlineData("")]
+    [InlineData("[\"00000000000000AB\", 7]")]
+    public void ABrokenListAllowsNobody(string text)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(Saved)!);
-        File.WriteAllText(Saved, "{ nope");
+        File.WriteAllText(Saved, text);
         Assert.False(new KeyboardAccess(path: Saved, known: [0xAB]).Allows(0xAB, usb: false));
+        Assert.False(new KeyboardAccess(path: Saved, known: [0xAB]).Allows(0xAB, usb: false));
+    }
+
+    [Fact]
+    public void OnePhonePerLineSoThatOneCanBeTakenOut()
+    {
+        var access = new KeyboardAccess(path: Saved);
+        access.Allow(0xAB);
+        access.Allow(0xCD);
+        var lines = File.ReadAllLines(Saved);
+        Assert.Single(lines, l => l.Contains("00000000000000AB"));
+        File.WriteAllLines(Saved, lines.Where(l => !l.Contains("00000000000000CD")).Select(l => l.Replace(",", "")));
+        var next = new KeyboardAccess(path: Saved);
+        Assert.True(next.Allows(0xAB, usb: false));
+        Assert.False(next.Allows(0xCD, usb: false));
+    }
+
+    [Fact]
+    public void PlayerNamesMoveOutOfFilesNamedAfterTheId()
+    {
+        var old = Path.Combine(_folder, "player-1234567890ABCDEF.txt");
+        var other = Path.Combine(_folder, "player-notes.txt");
+        File.WriteAllText(old, "Ana\n");
+        File.WriteAllText(other, "mine");
+        var names = new PlayerNames(_folder);
+        Assert.Equal("Ana", names[0x1234567890ABCDEF]);
+        Assert.False(File.Exists(old));
+        Assert.True(File.Exists(other));
+        Assert.True(names.Set(0xAB, "Bia"));
+        var again = new PlayerNames(_folder);
+        Assert.Equal(("Ana", "Bia", ""), (again[0x1234567890ABCDEF], again[0xAB], again[0xCD]));
+        if (!OperatingSystem.IsWindows())
+            Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(Path.Combine(_folder, PlayerNames.FileName)));
+    }
+
+    [Fact]
+    public void FilesOfOlderVersionsStopBeingReadableByOthers()
+    {
+        if (OperatingSystem.IsWindows()) return;
+        var path = Path.Combine(_folder, "slots.json");
+        File.WriteAllText(path, "{\"00000000000000AB\":[3,1]}");
+        File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.OtherRead);
+        Assert.Equal(3, new PlayerSlots(path).Assign(0xAB, []));
+        Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(path));
     }
 
     [Fact]
