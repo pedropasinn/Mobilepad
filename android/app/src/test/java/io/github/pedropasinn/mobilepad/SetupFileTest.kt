@@ -31,4 +31,22 @@ class SetupFileTest {
         assertEquals(listOf("Kart", "Zelda novo", "Pokémon"),
             GameProfile.listFromJson(SetupFile.mergeProfiles(here, file)).map { it.name })
     }
+
+    @Test fun `macros that do not parse are left out, the rest comes in`() {
+        fun file(macros: String) = org.json.JSONObject().put("mobilepad_setup", 1)
+            .put("values", org.json.JSONObject().put("skin", "VIOLET").put("macros_v2", macros)).toString()
+        assertEquals(mapOf("skin" to "VIOLET"), SetupFile.decode(file("{ nada")))
+        assertEquals(mapOf("skin" to "VIOLET"), SetupFile.decode(file("""{"macros":[{"name":"x"}]}""")))
+        val example = io.github.pedropasinn.mobilepad.macro.MacroConfig.EXAMPLE
+        assertEquals(mapOf("skin" to "VIOLET", "macros_v2" to example), SetupFile.decode(file(example)))
+    }
+
+    @Test fun `a layout with impossible numbers keeps only what can be drawn`() {
+        val read = io.github.pedropasinn.mobilepad.ui.PadLayout.decode(
+            "lt=NaN,0,1,1,0;rt=5,0,Infinity,1,0;face=5,2,1.2,1,0\n" +
+                """[{"id":"a","fx":1e999},{"id":"b","fx":0.2}]""",
+        )
+        assertEquals(setOf("face"), read.tweaks.keys)
+        assertEquals(listOf("b"), read.buttons.map { it.id })
+    }
 }

@@ -1,5 +1,6 @@
 package io.github.pedropasinn.mobilepad
 
+import io.github.pedropasinn.mobilepad.macro.MacroConfig
 import org.json.JSONObject
 
 /**
@@ -26,6 +27,10 @@ object SetupFile {
         return JSONObject().put(MARK, 1).put("values", values).toString(1)
     }
 
+    /** Macros that do not parse would leave the phone without any: the ones here stay. */
+    private fun usable(key: String, value: String) =
+        key != "macros_v2" || runCatching { MacroConfig.parse(value) }.isSuccess
+
     /** The values to store, or null when the text is not a setup file. */
     fun decode(text: String): Map<String, String>? = runCatching {
         if (text.length > MAX_CHARS) return null
@@ -33,7 +38,7 @@ object SetupFile {
         if (root.optInt(MARK) != 1) return null
         val values = root.getJSONObject("values")
         values.keys().asSequence().filter(::travels)
-            .mapNotNull { key -> (values.get(key) as? String)?.let { key to it } }.toMap()
+            .mapNotNull { key -> (values.get(key) as? String)?.takeIf { usable(key, it) }?.let { key to it } }.toMap()
             .takeIf { it.isNotEmpty() }
     }.getOrNull()
 

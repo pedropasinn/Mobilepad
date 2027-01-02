@@ -81,6 +81,8 @@ data class PadLayout(
                 val (k, v) = entry.split('=').takeIf { it.size == 2 } ?: return@mapNotNull null
                 val f = v.split(',')
                 if (f.size !in 5..7) return@mapNotNull null
+                // "NaN" and "Infinity" are floats too, and no layout can place them.
+                if (f.take(4).any { it.toFloatOrNull()?.isFinite() != true }) return@mapNotNull null
                 runCatching {
                     k to ElementTweak(f[0].toFloat(), f[1].toFloat(), f[2].toFloat(), f[3].toFloat(), f[4] == "1", f.getOrNull(5) == "1", f.getOrNull(6) == "1")
                 }.getOrNull()

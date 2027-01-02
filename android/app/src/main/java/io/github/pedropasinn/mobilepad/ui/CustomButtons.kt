@@ -101,7 +101,8 @@ data class CustomButton(
 
         fun listFromJson(s: String): List<CustomButton> = runCatching {
             val a = JSONArray(s)
-            (0 until a.length()).map { fromJson(a.getJSONObject(it)) }.filter { it.id.isNotEmpty() }
+            (0 until a.length()).map { fromJson(a.getJSONObject(it)) }
+                .filter { it.id.isNotEmpty() && it.fx.isFinite() && it.fy.isFinite() && it.size.isFinite() }
         }.getOrDefault(emptyList())
 
         fun newId() = System.currentTimeMillis().toString(36)

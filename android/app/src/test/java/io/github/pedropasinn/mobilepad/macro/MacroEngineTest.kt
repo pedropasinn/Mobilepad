@@ -110,6 +110,14 @@ class MacroEngineTest {
         assertTrue(!engine.has(Buttons.A))
     }
 
+    @Test(timeout = 20_000)
+    fun `a repeated macro that waits for nothing does not hang the app`() = runTest {
+        val engine = engine(MacroConfig.parse("""{"macros":[{"name":"x","trigger":{"buttons":["LB"]},"repeat":true,"actions":[{"wait":0}]}]}"""))
+        engine.onInput(pressed(Buttons.LEFT_SHOULDER)); runCurrent()
+        advanceTimeBy(1_000); runCurrent()
+        engine.onInput(ControllerState.NEUTRAL); runCurrent()
+    }
+
     @Test
     fun `configuration survives a JSON round trip`() {
         val config = MacroConfig.parse(MacroConfig.EXAMPLE)
