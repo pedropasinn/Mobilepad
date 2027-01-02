@@ -44,6 +44,7 @@ import com.journeyapps.barcodescanner.ScanOptions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -131,6 +132,7 @@ class MainActivity : ComponentActivity() {
     /** Entry of the Connect page the guide asked to unfold. */
     private var connectCard by mutableStateOf<String?>(null)
     private var autoPlay by mutableStateOf(false)
+    private var awayLimit by mutableStateOf(AwayLimit.DEFAULT)
     private var showMacros by mutableStateOf(false)
     private var showJson by mutableStateOf(false)
     private var foundHosts by mutableStateOf(emptyList<io.github.pedropasinn.mobilepad.net.FoundHost>())
@@ -179,9 +181,8 @@ class MainActivity : ComponentActivity() {
                 }.getOrNull()
             }
             if (text != null && prefs.importSetup(text)) {
+                useImportedSetup()
                 toast(str(R.string.setup_imported))
-                // Everything on screen was read from the preferences at the start: read it again.
-                recreate()
             } else toast(str(R.string.setup_invalid))
         }
     }
@@ -297,7 +298,7 @@ class MainActivity : ComponentActivity() {
         bluetooth = (application as MobilepadApp).bluetooth
         useBluetoothProfile(prefs.bluetoothProfile)
         phoneBluetoothOn = bluetooth.isPhoneOn
-        (application as MobilepadApp).disconnect = ::disconnectAll
+        (application as MobilepadApp).links = links
         macros = MacroEngine(lifecycleScope)
         macros.openedByTouch = { input.touchHeld() }
         applyMacros(
@@ -322,31 +323,7 @@ class MainActivity : ComponentActivity() {
         }
 
         // The screen stays on only on the controller; elsewhere the phone locks as usual.
-        rumbleOn = prefs.rumble
-        orientation = prefs.orientation
-        theme = prefs.theme
-        autoPlay = prefs.autoPlay
-        skin = prefs.skin
-        deltaSkinId = prefs.deltaSkin
-        remap = prefs.remap
-        layoutLand = prefs.layoutLandscape
-        altLand = prefs.altLandscape
-        altPort = prefs.altPortrait
-        profiles = prefs.profiles
-        activeProfile = prefs.activeProfile
-        buttonNames = prefs.buttonNames
-        layoutPort = prefs.layoutPortrait
-        // Layouts saved before the second screen had a place of its own: a screen preset keeps it.
-        fun screenPreset(name: String) = io.github.pedropasinn.mobilepad.ui.LayoutPreset.entries.any { it.name == name && it.hasScreen }
-        if (screenPreset(prefs.presetName)) {
-            layoutLand = layoutLand.withScreenSlot(); prefs.layoutLandscape = layoutLand
-            layoutPort = layoutPort.withScreenSlot(); prefs.layoutPortrait = layoutPort
-        }
-        if (screenPreset(prefs.altPresetName)) {
-            altLand = altLand.withScreenSlot(); prefs.altLandscape = altLand
-            altPort = altPort.withScreenSlot(); prefs.altPortrait = altPort
-        }
-        input.remap = remap
+        readSetup()
         lifecycleScope.launch { skinLibrary.load() }
         language = prefs.language
         lifecycleScope.launch {
@@ -410,8 +387,12 @@ class MainActivity : ComponentActivity() {
                     b is BluetoothGamepad.State.Connected -> str(R.string.connected_to, b.name)
                     else -> str(R.string.bt_active)
                 }
-            }.collect {
+            }.collectLatest {
+                // A link that drops shows as failed for an instant before it starts reconnecting. Ended in
+                // that instant, the service could not start again with the app in the background.
+                if (it == null && connection.status.value is ConnectionStatus.Failed) delay(SERVICE_LINGER_MS)
                 LinkService.show(this@MainActivity, it)
+                (application as MobilepadApp).away.check()
                 if (it != null) askNotifications()
             }
         }
@@ -524,6 +505,45 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    /** The preferences into what is on screen: at the start and after a setup file came in. */
+    private fun readSetup() {
+        rumbleOn = prefs.rumble
+        orientation = prefs.orientation
+        theme = prefs.theme
+        autoPlay = prefs.autoPlay
+        awayLimit = prefs.awayLimit
+        skin = prefs.skin
+        deltaSkinId = prefs.deltaSkin
+        remap = prefs.remap
+        layoutLand = prefs.layoutLandscape
+        altLand = prefs.altLandscape
+        altPort = prefs.altPortrait
+        profiles = prefs.profiles
+        activeProfile = prefs.activeProfile
+        buttonNames = prefs.buttonNames
+        layoutPort = prefs.layoutPortrait
+        // Layouts saved before the second screen had a place of its own: a screen preset keeps it.
+        fun screenPreset(name: String) = io.github.pedropasinn.mobilepad.ui.LayoutPreset.entries.any { it.name == name && it.hasScreen }
+        if (screenPreset(prefs.presetName)) {
+            layoutLand = layoutLand.withScreenSlot(); prefs.layoutLandscape = layoutLand
+            layoutPort = layoutPort.withScreenSlot(); prefs.layoutPortrait = layoutPort
+        }
+        if (screenPreset(prefs.altPresetName)) {
+            altLand = altLand.withScreenSlot(); prefs.altLandscape = altLand
+            altPort = altPort.withScreenSlot(); prefs.altPortrait = altPort
+        }
+        input.remap = remap
+    }
+
+    /** An imported setup, put to use without rebuilding the activity: that would end the link. */
+    private fun useImportedSetup() {
+        readSetup()
+        input.resetTouch()
+        applyMacros(runCatching { MacroConfig.parse(prefs.macroJson) }.getOrDefault(MacroConfig.EMPTY), save = false)
+        val imported = MotionSettings.parse(prefs.motionJson)
+        motion.update { imported }
     }
 
     @androidx.compose.runtime.Composable
@@ -789,6 +809,8 @@ class MainActivity : ComponentActivity() {
                         onIntro = { guide = io.github.pedropasinn.mobilepad.ui.GuideStart.WELCOME },
                         autoPlay = autoPlay,
                         onAutoPlay = { autoPlay = it; prefs.autoPlay = it },
+                        awayLimit = awayLimit,
+                        onAwayLimit = { awayLimit = it; prefs.awayLimit = it },
                         phoneBluetooth = phoneBluetoothOn,
                         onPhoneBluetooth = ::switchPhoneBluetooth,
                         update = updatePanel(),
@@ -831,11 +853,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        LinkService.away(false)
+        (application as MobilepadApp).links = links
     }
 
     override fun onStop() {
-        if (!isChangingConfigurations) LinkService.away(true)
         LabRunner.cancel("app left the foreground")
         super.onStop()
     }
@@ -864,11 +885,15 @@ class MainActivity : ComponentActivity() {
         if (wifiLock.isHeld) wifiLock.release()
         unregisterReceiver(pairingReceiver)
         val app = application as MobilepadApp
-        if (isFinishing) { disconnectAll(); io.github.pedropasinn.mobilepad.net.AccessoryLink.close() }
+        // Opened again at once after closing, the new activity is created before this one goes: what
+        // the two share (Bluetooth, the service, the cable) is already the new one's.
+        if (app.links === links) {
+            if (isFinishing) { disconnectAll(); io.github.pedropasinn.mobilepad.net.AccessoryLink.close() }
+            // Rebuilt by the system with Bluetooth mode on: the registration stays alive in the service.
+            if (!prefs.bluetoothEnabled) { bluetooth.stop(); LinkService.show(this, null) }
+            app.links = null
+        }
         connection.release()
-        // Rebuilt by the system with Bluetooth mode on: the registration stays alive in the service.
-        if (!prefs.bluetoothEnabled) { bluetooth.stop(); LinkService.show(this, null) }
-        app.disconnect = null
         shizuku.release()
         motion.release()
         super.onDestroy()
@@ -1155,6 +1180,13 @@ class MainActivity : ComponentActivity() {
             } ?: return@launch
             if (connection.status.value !is ConnectionStatus.Connected && trying == null) play(listOf(io.github.pedropasinn.mobilepad.net.PlayTarget.Cable(prefs.cableName)))
         }
+    }
+
+    private val links = object : MobilepadApp.Links {
+        override val active
+            get() = trying != null || connection.status.value is ConnectionStatus.Connecting ||
+                LinkService.isUp(connection.status.value, bluetooth.state.value)
+        override fun disconnect() = disconnectAll()
     }
 
     private fun disconnectAll() {
@@ -1528,6 +1560,8 @@ class MainActivity : ComponentActivity() {
         private const val ACTION_ENCRYPTION_CHANGE = "android.bluetooth.device.action.ENCRYPTION_CHANGE"
         private const val EXTRA_ENCRYPTION_ENABLED = "android.bluetooth.device.extra.ENCRYPTION_ENABLED"
         private const val PRESENCE_MS = 3_000L
+        /** Longer than the wait before the first try to reconnect (WifiConnection.reconnectDelayMs). */
+        private const val SERVICE_LINGER_MS = 1_000L
         private const val RUMBLE_MAX_MS = 10_000L
         private const val GAMEPAD_DEVICE_CLASS = 0x002508 // peripheral, gamepad
     }

@@ -360,6 +360,12 @@
     <string name="link_cable">数据线</string>
     <string name="play_on">在 %1$s 上玩</string>
     <string name="auto_play">直接进入</string>
+    <string name="away">离开应用时</string>
+    <string name="away_after">%1$s后断开</string>
+    <string name="away_seconds">%1$d 秒</string>
+    <string name="away_minutes">%1$d 分钟</string>
+    <string name="away_hours">%1$d 小时</string>
+    <string name="away_sub">从离开应用或锁定屏幕时开始计时，适用于数据线、Wi‑Fi 和蓝牙。关闭应用会立即断开。</string>
     <string name="menu_layouts">布局</string>
     <string name="menu_home">主页</string>
     <string name="menu_macros_edit">编辑宏</string>

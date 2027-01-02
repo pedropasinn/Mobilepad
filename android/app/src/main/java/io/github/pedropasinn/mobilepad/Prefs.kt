@@ -52,6 +52,11 @@ class Prefs(context: Context) {
         get() = prefs.getBoolean("auto_play", false)
         set(value) = prefs.edit().putBoolean("auto_play", value).apply()
 
+    /** How long the link stays up after leaving the app. */
+    var awayLimit: AwayLimit
+        get() = AwayLimit.of(prefs.getString("away_limit", null))
+        set(value) = prefs.edit().putString("away_limit", value.name).apply()
+
     /** See [io.github.pedropasinn.mobilepad.net.KnownHosts]. */
     var knownHosts: String
         get() = prefs.getString(KEY_KNOWN_HOSTS, "") ?: ""

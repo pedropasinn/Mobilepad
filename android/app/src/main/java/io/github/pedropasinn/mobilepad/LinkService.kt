@@ -1,6 +1,5 @@
 package io.github.pedropasinn.mobilepad
 
-import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -9,10 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
-import android.os.Handler
 import android.os.IBinder
-import android.os.Looper
-import android.os.SystemClock
 import android.util.Log
 import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
@@ -26,11 +22,9 @@ import io.github.pedropasinn.mobilepad.net.ConnectionStatus
  * a way to disconnect, and keeps the link up for a moment away from the app (Android's HID Device
  * service also unregisters apps that leave the foreground, which would break pairing).
  *
- * The link ends with the app: at once when it is closed, after [AWAY_MS] when it is only left.
+ * The link ends with the app: at once when it is closed, after a while when it is only left ([AwayTimer]).
  */
 class LinkService : Service() {
-    private val main = Handler(Looper.getMainLooper())
-    private val leave = Runnable { close("away for ${AWAY_MS / 60_000} min") }
     private var text = ""
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -38,7 +32,6 @@ class LinkService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_DISCONNECT -> close("notification")
-            ACTION_AWAY -> close("away, by alarm")
             else -> {
                 running = this
                 text = intent?.getStringExtra(EXTRA_TEXT).orEmpty()
@@ -56,7 +49,6 @@ class LinkService : Service() {
     override fun onTaskRemoved(rootIntent: Intent?) = close("app closed")
 
     override fun onDestroy() {
-        setAway(false)
         if (running === this) running = null
         super.onDestroy()
     }
@@ -65,17 +57,6 @@ class LinkService : Service() {
         Log.i(TAG, "disconnecting: $why")
         (application as MobilepadApp).closeLinks()
         stopSelf()
-    }
-
-    /** The handler is on time while the phone is awake, the alarm covers a phone asleep. */
-    private fun setAway(away: Boolean) {
-        main.removeCallbacks(leave)
-        val alarms = getSystemService(AlarmManager::class.java)
-        val alarm = command(ACTION_AWAY)
-        alarms.cancel(alarm)
-        if (!away) return
-        main.postDelayed(leave, AWAY_MS)
-        alarms.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + AWAY_MS, alarm)
     }
 
     private fun command(action: String) =
@@ -111,10 +92,6 @@ class LinkService : Service() {
         private const val NOTIFICATION_ID = 1
         private const val EXTRA_TEXT = "text"
         private const val ACTION_DISCONNECT = "disconnect"
-        private const val ACTION_AWAY = "away"
-
-        /** Long enough to answer a message and come back to the game. */
-        const val AWAY_MS = 5 * 60_000L
 
         private var running: LinkService? = null
 
@@ -137,9 +114,6 @@ class LinkService : Service() {
         fun refresh() {
             running?.let { it.getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, it.notification()) }
         }
-
-        /** The app left the screen, or came back to it. */
-        fun away(away: Boolean) { running?.setAway(away) }
 
         /** Is the phone a controller, or about to be one again? A first attempt does not count yet. */
         internal fun isUp(link: ConnectionStatus, bluetooth: BluetoothGamepad.State): Boolean =

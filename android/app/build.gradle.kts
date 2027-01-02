@@ -32,9 +32,9 @@ android {
         applicationId = "io.github.pedropasinn.mobilepad"
         minSdk = 28
         targetSdk = 36
-        versionCode = 9
+        versionCode = 8
         // -PappVersion=9.9.9: a pretend version, to try the updater.
-        versionName = (project.findProperty("appVersion") as String?) ?: "0.4.4"
+        versionName = (project.findProperty("appVersion") as String?) ?: "0.4.3"
         // Commit the app was built from, written by the Lab into done.json.
         buildConfigField("String", "GIT_COMMIT", "\"$gitCommit\"")
     }
@@ -83,6 +83,7 @@ android {
     testOptions {
         // android.util.Log and friends return defaults in JVM unit tests
         unitTests.isReturnDefaultValues = true
+        unitTests.isIncludeAndroidResources = true // for Robolectric
     }
 
     compileOptions {
@@ -119,4 +120,6 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
     testImplementation("org.json:json:20240303")
+    // Activities, handler and alarms of Android on the JVM (AwayLinkTest).
+    testImplementation("org.robolectric:robolectric:4.16")
 }

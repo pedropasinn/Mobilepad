@@ -72,6 +72,11 @@
             android:exported="false"
             android:foregroundServiceType="connectedDevice" />
 
+        <!-- Ends the link some time after leaving the app (MobilepadApp.away). -->
+        <receiver
+            android:name=".AwayAlarm"
+            android:exported="false" />
+
         <provider
             android:name="rikka.shizuku.ShizukuProvider"
             android:authorities="${applicationId}.shizuku"

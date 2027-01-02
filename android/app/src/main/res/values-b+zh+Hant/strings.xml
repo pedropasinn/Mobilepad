@@ -360,6 +360,12 @@
     <string name="link_cable">傳輸線</string>
     <string name="play_on">在 %1$s 上玩</string>
     <string name="auto_play">直接進入</string>
+    <string name="away">離開 App 時</string>
+    <string name="away_after">%1$s後中斷</string>
+    <string name="away_seconds">%1$d 秒</string>
+    <string name="away_minutes">%1$d 分鐘</string>
+    <string name="away_hours">%1$d 小時</string>
+    <string name="away_sub">從離開 App 或鎖定螢幕時開始計時，適用於傳輸線、Wi‑Fi 和藍牙。關閉 App 會立即中斷。</string>
     <string name="menu_layouts">版面</string>
     <string name="menu_home">主頁</string>
     <string name="menu_macros_edit">編輯巨集</string>

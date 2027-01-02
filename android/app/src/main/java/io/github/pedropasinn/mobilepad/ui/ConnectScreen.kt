@@ -51,6 +51,7 @@ import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material.icons.rounded.Gamepad
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.LinkOff
 import androidx.compose.material.icons.rounded.OpenWith
 import androidx.compose.material.icons.rounded.Palette
@@ -97,6 +98,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import io.github.pedropasinn.mobilepad.BuildConfig
+import io.github.pedropasinn.mobilepad.AwayLimit
 import io.github.pedropasinn.mobilepad.R
 import io.github.pedropasinn.mobilepad.ScreenOrientation
 import io.github.pedropasinn.mobilepad.bt.GenericGamepadProfile
@@ -174,6 +176,8 @@ class SettingsPanel(
     val onIntro: () -> Unit = {},
     val autoPlay: Boolean = false,
     val onAutoPlay: (Boolean) -> Unit = {},
+    val awayLimit: AwayLimit = AwayLimit.DEFAULT,
+    val onAwayLimit: (AwayLimit) -> Unit = {},
     /** The phone's own Bluetooth. */
     val phoneBluetooth: Boolean = false,
     val onPhoneBluetooth: (Boolean) -> Unit = {},
@@ -647,6 +651,11 @@ private fun SkinPreviewDialog(skin: DeltaSkin, onDone: (Boolean) -> Unit) {
 
 // ---------------------------------------------------------------- Settings
 
+private fun awayWords(limit: AwayLimit): String =
+    if (limit.ms < 60_000) str(R.string.away_seconds, limit.ms / 1000)
+    else if (limit.ms < 3_600_000) str(R.string.away_minutes, limit.ms / 60_000)
+    else str(R.string.away_hours, limit.ms / 3_600_000)
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun settingsItems(s: SettingsPanel): List<PaneItem> {
@@ -654,6 +663,12 @@ private fun settingsItems(s: SettingsPanel): List<PaneItem> {
     val uri = LocalUriHandler.current
     return listOf(
             PaneItem("start", Icons.Rounded.Bolt, Hue.VIOLET, str(R.string.auto_play), str(R.string.home_auto), on = s.autoPlay, onSwitch = s.onAutoPlay),
+            PaneItem("away", Icons.Rounded.Timer, Hue.GREEN, str(R.string.away), str(R.string.away_after, awayWords(s.awayLimit))) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AwayLimit.entries.forEach { FilterChip(selected = s.awayLimit == it, onClick = { s.onAwayLimit(it) }, label = { Text(awayWords(it)) }) }
+                }
+                Note(str(R.string.away_sub))
+            },
             PaneItem("bluetooth", Icons.Rounded.Bluetooth, Hue.BLUE, str(R.string.bt_phone), on = s.phoneBluetooth, onSwitch = s.onPhoneBluetooth),
             PaneItem("oled", Icons.Rounded.Palette, Hue.ROSE, str(R.string.theme_oled), str(R.string.home_oled),
                 on = s.theme == AppTheme.OLED, onSwitch = { s.onTheme(if (it) AppTheme.OLED else AppTheme.DARK) }),
