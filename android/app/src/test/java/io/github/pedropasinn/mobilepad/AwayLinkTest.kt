@@ -28,7 +28,7 @@ class AwayLinkTest {
         override fun disconnect() { ended++; active = false }
     }
 
-    @Before fun link() { app.links = links }
+    @Before fun link() { app.links += links }
 
     private fun open() = Robolectric.buildActivity(Activity::class.java).create().start().resume()
     private fun pass(seconds: Long) = shadowOf(Looper.getMainLooper()).idleFor(seconds, TimeUnit.SECONDS)
@@ -76,6 +76,27 @@ class AwayLinkTest {
         assertEquals(0, ended)
         scanner.pause().stop()
         pass(300)
+        assertEquals(1, ended)
+    }
+
+    @Test fun `a second activity does not save the link of the first`() {
+        var other = 0
+        app.links += object : MobilepadApp.Links {
+            override val active = false
+            override fun disconnect() { other++ }
+        }
+        open().pause().stop()
+        pass(300)
+        assertEquals(1, ended)
+        assertEquals(1, other)
+    }
+
+    @Test fun `the service gone with a drop does not take the count with it`() {
+        val service = Robolectric.buildService(LinkService::class.java).create().startCommand(0, 1)
+        open().pause().stop()
+        pass(60)
+        service.destroy() // what Android did when the link dropped, refusing a new one from the background
+        pass(240)
         assertEquals(1, ended)
     }
 

@@ -15,6 +15,8 @@ All integers are **little‑endian**, except the 64‑bit device id in the hello
 The Mobilepad Companion listens on TCP port **47800** (or a random port if busy). Controller
 states over Wi‑Fi arrive on UDP **47802–47805**, one port per connected phone (a random port only
 if all four are taken), so a firewall can open a fixed range. UDP **47801** is discovery.
+Connections and discovery from outside the local network are refused, a connection that sends no hello
+within 5 s is closed, and only messages 1 and 17 are read from UDP: everything else must come over TCP.
 
 ### QR code
 
@@ -118,6 +120,9 @@ like a USB HID keyboard report:
 
 The companion presses and releases keys according to the difference with the previous report
 (`SendInput` scan codes on Windows, a uinput keyboard on Linux). The Switch sysmodule ignores it.
+The companion applies it for phones on the cable and for the device ids allowed on that computer
+(`keyboard-phones.json`); for any other it drops the report and asks the person at the computer. Nothing
+about it goes back to the phone.
 
 ### 17 – Motion (Mobilepad extension)
 
@@ -206,7 +211,7 @@ Rules (state contract for the UI: [ESTADO-CONEXAO.md](ESTADO-CONEXAO.md)):
 - **PC, order**: a state that arrives over UDP with a sequence 1–1024 behind the last one applied
   (modulo 65535) is dropped: reordered or repeated datagrams cannot undo a newer press or release.
 - **PC, reconnection**: when a session ends without a goodbye, its pad stays plugged in, neutral, for
-  60 s by default (`--reconnect-hold <seconds>`); a phone with the same device id that connects in that
+  60 s by default (`--reconnect-hold <seconds>`, eight pads at most); a phone with the same device id that connects in that
   time gets the same pad (same player slot, the game does not see the controller leave) and its player
   LED again. A hello with the device id of a session that is still open closes that older (half‑open)
   session first.

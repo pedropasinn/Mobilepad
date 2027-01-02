@@ -79,8 +79,9 @@ its window. Em português: [docs/COMO-CONFIGURAR.md](docs/COMO-CONFIGURAR.md).
   [Measured results](#measured-results).
 - **Home** with a bottom dock (Play, Controller, Motion, Settings). *Play* finds the cable and the
   computers on the Wi‑Fi by itself and connects with one tap; QR code and `IP:port` still work.
-- **Disconnects when you are done**: closing the app disconnects at once, and while connected the
-  notification has a red **Disconnect** button.
+- **Disconnects when you are done**: closing the app disconnects at once, leaving it open in the background
+  disconnects after a time you choose (30 s to 1 h, 5 minutes at first; *Settings → Leaving the app*),
+  and while connected the notification has a red **Disconnect** button.
 - **Several phones at once** on one PC, each with its own controller (tested with four simulated phones on Linux, where
   each phone also keeps its player number after a reconnection).
 - **Update notice**: the app tells you when there is a new release, checks the download and opens the
@@ -227,7 +228,8 @@ Xbox, PlayStation and Switch controllers, and macOS has no virtual Xbox driver f
 
 While the phone is connected (cable, Wi‑Fi or Bluetooth) the app shows a notification with a
 **Disconnect** button. Closing the app disconnects at once; leaving it open in the background
-disconnects after 5 minutes. If the phone was paired before with
+or locking the screen disconnects after the time chosen in *Settings → Leaving the app* (5 minutes at
+first). If the phone was paired before with
 another gamepad app, remove it from the PC and pair again: hosts cache the HID descriptor at pairing.
 
 ### Switch over Bluetooth
@@ -241,6 +243,22 @@ Android 13 the app changes it through [Shizuku](https://shizuku.rikka.app/) (sta
 Over Bluetooth LE the phone can be an Xbox Wireless Controller or a DualSense for a PC, phone or TV.
 The consoles themselves do not take it: the Xbox has no Bluetooth for controllers, and the PlayStation
 asks for a proof only Sony's controllers can give. Play them through Remote Play on a PC.
+
+## Security
+
+The link between the phone and the companion has no password and no encryption: use it on a network you
+trust, not on a café's Wi‑Fi. What the companion does about it:
+
+- It answers only the local network (private addresses, VPNs such as Tailscale, and addresses of the
+  computer's own network), even when the computer has a public address.
+- **PC keys from macros** can do anything a keyboard can, so a phone that arrives over Wi‑Fi for the first
+  time needs a yes at the computer: the *Allow keyboard* button that appears in the window. A phone that
+  was once connected by cable is already allowed, and the controller itself never asks.
+  `--keyboard usb` refuses keys over the network, `--keyboard all` accepts them from anyone.
+- A phone can only start the programs listed in `launchers.json`, and any phone on the network can: list
+  only what you would let a guest open.
+
+Found a security problem? Open an issue without the details and ask for a private way to send them.
 
 ## Mobilepad Lab
 

@@ -89,3 +89,13 @@ Veja [quais perfis existem e o que já foi testado](ARQUITETURA-MULTIPROTOCOLO.m
   pareie de novo.
 
 Os detalhes de cada caminho estão no [README](../README.md#getting-started).
+
+## Ao sair do app
+
+Fechar o app desconecta na hora. Se você só sair dele ou bloquear a tela, a conexão dura mais o tempo
+escolhido em *Ajustes → Ao sair do app*: de 30 segundos a 1 hora, 5 minutos no início.
+
+## Macros que apertam teclas do PC
+
+Na primeira vez que um celular tenta isso pelo Wi‑Fi, o companion mostra o botão *Liberar teclado*. Clique
+nele se o celular for seu. Quem já ligou o celular pelo cabo não precisa fazer nada.

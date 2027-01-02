@@ -82,6 +82,19 @@ so list only what you would let a guest on your network open. `layout` is option
 A script can also set the layout of every connected phone, with or without a cable:
 `echo NINTENDO_3DS > ~/.config/mobilepad/layout-request`.
 
+## Keys from macros
+
+Macros can press PC keys. A phone may do it when it is on the cable, or was once, or after someone clicked
+*Allow keyboard* in the window (it appears when a new phone tries). The allowed phones are in
+`keyboard-phones.json` in the configuration folder: delete a line to take the permission back, with the
+companion closed. The phones in `slots.json` at the first start with this file are allowed already.
+
+`--keyboard ask` is the default; `--keyboard usb` refuses keys over the network; `--keyboard all` accepts
+them from anyone who reaches the port. Without a window (`--terminal`), use the cable once or `all`.
+
+The file is a JSON list of device ids. An id travels unencrypted over Wi‑Fi and is what identifies the phone:
+it keeps out whoever just finds the port, not someone who can listen to the network.
+
 ## Lab
 
 The **Lab** button in the header opens the measurement screen: pick a test, the link and its

@@ -20,6 +20,7 @@ public sealed class MainForm : Form
     private readonly PillButton _labButton = new();
     private readonly PillButton _guideButton = new();
     private readonly PillButton _allowKeys = new();
+    private bool _allowShown;
     private Gui.LabWindow? _labForm;
     private GuideForm? _guideForm;
     private readonly System.Windows.Forms.Timer _copiedTimer = new() { Interval = 1600 };
@@ -261,7 +262,12 @@ public sealed class MainForm : Form
         _devicesTitleRect = new Rectangle(textX, devicesTextTop, textWidth, devicesTitleHeight);
         _countRect = new Rectangle(textX, _devicesTitleRect.Bottom + S(2), textWidth, countHeight);
         var asking = _server.AskingForKeyboard;
-        _allowKeys.Visible = asking is not null;
+        // Only on a change: a button of a window not shown yet always reads as hidden, and setting it lays out again.
+        if (_allowShown != (asking is not null))
+        {
+            _allowShown = asking is not null;
+            _allowKeys.Visible = _allowShown;
+        }
         if (asking is not null)
         {
             _allowKeys.Text = L.T("Consenti tastiera", "Allow keyboard", "允许键盘", "允許鍵盤", "キーボードを許可", "Liberar teclado") + $" · …{asking.DeviceId & 0xFFFF:X4}";

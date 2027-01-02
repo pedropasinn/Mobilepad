@@ -2,7 +2,13 @@
 
 ## Próxima versão
 
-- App: Exportar e Importar os ajustes do controle (arranjos, predefinições editadas, perfis de jogo, macros, movimento e aparência), para levar a outro celular. Fica em Controle, junto dos arranjos.
+- App: Exportar e Importar os ajustes do controle (arranjos, predefinições editadas, perfis de jogo, macros, movimento e aparência), para levar a outro celular. Fica em Controle, junto dos arranjos. Importar não derruba a conexão, e um arquivo com defeito não estraga os ajustes do celular.
+- App: em Ajustes → Ao sair do app, você escolhe quanto tempo a conexão dura depois de sair: de 30 segundos a 1 hora (5 minutos no início).
+- App: a conexão já não fica aberta por horas quando o Wi‑Fi ou o cabo oscila com o app em segundo plano. A oscilação cancelava a contagem dos 5 minutos.
+- App: Ajustes, com o celular deitado, em duas fileiras; as chaves não cobrem mais o texto.
+- Companion: um celular novo no Wi‑Fi só aperta teclas do PC (macros) depois de um clique em "Liberar teclado" na janela. Quem já usou o cabo não precisa. `--keyboard ask|usb|all` muda a regra.
+- Companion: só atende a rede local, mesmo que o PC tenha endereço público; fecha conexões que não se identificam e limita quantas aceita.
+- Companion: o registro e o `--doctor` mostram só o fim da identificação do celular.
 
 ## 0.4.3 – 2026-12-30
 

@@ -92,6 +92,14 @@ o `adb` precisa estar no `PATH` ou em `C:\platform-tools`.
 Se o Windows SmartScreen bloquear o `.exe` (não é assinado), use *Mais informações › Executar assim
 mesmo* e anote isso.
 
+Teclado pela rede (com um celular que nunca usou o cabo neste PC):
+
+| Passo | Esperado |
+|---|---|
+| Conectar pelo Wi‑Fi e usar uma macro com tecla do PC | A tecla não sai. Aparece o botão *Liberar teclado* no cartão dos dispositivos, sem cobrir o texto |
+| Clicar no botão e repetir a macro | O botão some e a tecla sai |
+| Fechar e abrir o companion, repetir a macro | A tecla sai sem perguntar |
+
 ## 4. Quatro controles no Dolphin (Linux)
 
 **O que é preciso:** dois celulares com o app desta versão, dois controles Bluetooth (PS4, GameSir),
@@ -108,3 +116,18 @@ começar, rode `tools/coletar-caso.sh inicio` e, no fim, `tools/coletar-caso.sh 
 | Fechar e reabrir o app do celular 1 | Volta como jogador 3 |
 | Repetir com os celulares no Bluetooth, com "Áudio" do PC ligado | O app avisa para desligar o áudio |
 | Desligar o áudio e repetir | Conecta uma vez só por celular; sem rajadas |
+
+## 5. Desconexão ao sair (Android)
+
+Os testes automáticos simulam o Android; a economia de bateria de cada fabricante só se vê no aparelho.
+Em *Ajustes → Ao sair do app*, escolha 1 min. Repita no cabo, no Wi‑Fi e no Bluetooth.
+
+| Passo | Esperado |
+|---|---|
+| Conectar, ir para a tela inicial e voltar em 30 s | Continua conectado |
+| Conectar, ir para a tela inicial e esperar 1 min | O companion registra que o celular encerrou a conexão; a notificação some |
+| Conectar, bloquear a tela e esperar 10 min sem tocar | Desconectado. Anote o atraso: com a tela apagada o Android pode adiar o alarme |
+| Conectar por Wi‑Fi, sair do app, desligar o roteador por 10 s e religar | Desconecta 1 min depois de sair, não mais tarde |
+| Abrir o leitor de QR e ficar 2 min nele | Não desconecta |
+| Jogar 10 min sem sair | Não desconecta |
+| Exportar os ajustes, mudar a skin e importar o arquivo, conectado | A skin volta e a conexão continua |

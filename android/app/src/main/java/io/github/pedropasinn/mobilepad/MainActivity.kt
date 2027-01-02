@@ -298,7 +298,7 @@ class MainActivity : ComponentActivity() {
         bluetooth = (application as MobilepadApp).bluetooth
         useBluetoothProfile(prefs.bluetoothProfile)
         phoneBluetoothOn = bluetooth.isPhoneOn
-        (application as MobilepadApp).links = links
+        (application as MobilepadApp).links += links
         macros = MacroEngine(lifecycleScope)
         macros.openedByTouch = { input.touchHeld() }
         applyMacros(
@@ -851,11 +851,6 @@ class MainActivity : ComponentActivity() {
         motion.resume()
     }
 
-    override fun onStart() {
-        super.onStart()
-        (application as MobilepadApp).links = links
-    }
-
     override fun onStop() {
         LabRunner.cancel("app left the foreground")
         super.onStop()
@@ -887,11 +882,11 @@ class MainActivity : ComponentActivity() {
         val app = application as MobilepadApp
         // Opened again at once after closing, the new activity is created before this one goes: what
         // the two share (Bluetooth, the service, the cable) is already the new one's.
-        if (app.links === links) {
+        app.links -= links
+        if (app.links.isEmpty()) {
             if (isFinishing) { disconnectAll(); io.github.pedropasinn.mobilepad.net.AccessoryLink.close() }
             // Rebuilt by the system with Bluetooth mode on: the registration stays alive in the service.
             if (!prefs.bluetoothEnabled) { bluetooth.stop(); LinkService.show(this, null) }
-            app.links = null
         }
         connection.release()
         shizuku.release()

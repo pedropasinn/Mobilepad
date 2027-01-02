@@ -30,14 +30,15 @@ class MobilepadApp : Application() {
 
     val updater by lazy { io.github.pedropasinn.mobilepad.update.Updater(this) }
 
-    /** The links an activity holds. The last activity created owns them, until it is destroyed. */
+    /** The links an activity holds, from when it is created until it is destroyed. */
     interface Links {
         /** Up, coming back or being tried. */
         val active: Boolean
         fun disconnect()
     }
 
-    var links: Links? = null
+    /** Usually one. Two when the app is opened again right after closing, or by the cable over another screen. */
+    val links = mutableSetOf<Links>()
 
     /** On screen or not, whatever the activity: the QR scanner is still the app. */
     private inner class Presence : ActivityLifecycleCallbacks {
@@ -70,7 +71,7 @@ class MobilepadApp : Application() {
             now = SystemClock::elapsedRealtime,
             limitMs = { Prefs(this).awayLimit.ms },
             schedule = ::scheduleAwayCheck,
-            isLinked = { links?.active ?: LinkService.isUp(ConnectionStatus.Idle, bluetooth.state.value) },
+            isLinked = { links.any { it.active } || LinkService.isUp(ConnectionStatus.Idle, bluetooth.state.value) },
             close = {
                 Log.i("MobilepadApp", "disconnecting: away for ${Prefs(this).awayLimit}")
                 closeLinks()
@@ -93,7 +94,7 @@ class MobilepadApp : Application() {
 
     /** The app was closed, left for long, or told to disconnect from its notification. */
     fun closeLinks() {
-        links?.disconnect()
+        links.toList().forEach { it.disconnect() }
         // Without an activity only Bluetooth can still be up.
         Prefs(this).bluetoothEnabled = false
         bluetooth.stop()

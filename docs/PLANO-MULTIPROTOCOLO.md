@@ -81,6 +81,8 @@ flowchart TD
 
 Antes de uma distribuição ampla, separar o pareamento de rede do ID usado para reservar lugar. Um ID de jogador não deve autorizar por si só teclado ou abertura de programas. Prever aprovação local, permissões por aparelho e revogação.
 
+Feito em janeiro de 2027: o teclado pela rede pede aprovação local por aparelho (`KeyboardAccess`). Ainda falta uma chave de pareamento separada do ID, que continua passando sem cifra no Wi‑Fi, a mesma aprovação para abrir programas e a revogação pela janela.
+
 ## O que a conversa de referência acrescentou
 
 A proposta inicial considerou aplicar uma biblioteca comum, um receptor e um adaptador. Depois de examinar a estrutura Kotlin, a recomendação passou a aproveitar `HidProfile`. Esta revisão adota essa conclusão e antecipa a validação dos perfis Xbox e DualSense já implementados. Entre os projetos sugeridos para estudo estão ESPP, GP2040-CE, JoyCon Droid e phone-gamepad. Conferir a licença e o transporte de cada implementação antes de reutilizar material. Nenhuma dessas bibliotecas é dependência nova.
