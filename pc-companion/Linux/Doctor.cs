@@ -61,7 +61,8 @@ internal static class Doctor
 
         Head(L.T("Posti dei giocatori", "Player slots", "玩家位置", "玩家位置", "プレイヤースロット", "Lugares dos jogadores"));
         string slotsFile = Path.Combine(Launchers.ConfigDir, "slots.json");
-        Info(File.Exists(slotsFile) ? File.ReadAllText(slotsFile) : L.T("nessuno ancora", "none yet", "暂无", "尚無", "まだありません", "nenhum ainda"));
+        // The ends of the ids only: this output is what people paste in a bug report.
+        Info(File.Exists(slotsFile) ? System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(slotsFile), "\"[0-9A-Fa-f]{12}([0-9A-Fa-f]{4})\"", "\"…$1\"") : L.T("nessuno ancora", "none yet", "暂无", "尚無", "まだありません", "nenhum ainda"));
 
         Head(L.T("Registro", "Log", "日志", "記錄", "ログ", "Registro"));
         Info(Log.DefaultFilePath);

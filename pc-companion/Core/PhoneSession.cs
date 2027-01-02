@@ -42,6 +42,9 @@ public sealed class PhoneSession : IDisposable
     /// <summary>With no message at all for this long the session is closed (as the Switch sysmodule does).</summary>
     public const int DeadMs = 10_000;
 
+    /// <summary>How long a new connection may take to say who it is.</summary>
+    public const int HelloMs = 5000;
+
     /// <summary>The pad is neutral because no state arrived for <see cref="StallMs"/>.</summary>
     public bool Stalled => _stalled;
 
@@ -98,6 +101,11 @@ public sealed class PhoneSession : IDisposable
     public event Action<PhoneSession>? Ready;
 
     private readonly Func<PhoneSession, int>? _slotFor;
+    private readonly KeyboardAccess _keyboardAccess;
+    private volatile bool _keyRefused;
+
+    /// <summary>A macro of this phone tried to press a key here and nobody has allowed it yet.</summary>
+    public bool AsksForKeyboard => _keyRefused && _keyboardAccess.CanAllow(DeviceId) && !_keyboardAccess.Allows(DeviceId, IsUsb);
     private string? _endReason;
 
     /// <summary>Player slot (0 first), fixed per phone (<see cref="PlayerSlots"/>); -1 before the hello.</summary>
@@ -114,8 +122,9 @@ public sealed class PhoneSession : IDisposable
     }
 
     /// <param name="slotFor">Gives the phone its player slot once its id is known; null puts every phone in slot 0.</param>
-    public PhoneSession(TcpClient tcp, IPlatform platform, PadParking? parking = null, Func<PhoneSession, int>? slotFor = null)
+    public PhoneSession(TcpClient tcp, IPlatform platform, PadParking? parking = null, Func<PhoneSession, int>? slotFor = null, KeyboardAccess? keyboard = null)
     {
+        _keyboardAccess = keyboard ?? new KeyboardAccess();
         _parking = parking;
         _slotFor = slotFor;
         _tcp = tcp;
@@ -143,8 +152,9 @@ public sealed class PhoneSession : IDisposable
         catch (Exception e) when (e is SocketException or PlatformNotSupportedException) { }
     }
 
+    /// <summary>For the log and the window. Only the end of the id: the whole of it is what lets a phone use the keyboard.</summary>
     public string Describe() =>
-        $"{(IsUsb ? "USB" : Remote.Address.ToString())} · id {DeviceId:X16}" +
+        $"{(IsUsb ? "USB" : Remote.Address.ToString())} · id …{DeviceId & 0xFFFF:X4}" +
         (Slot >= 0 ? L.T($" · posto {Slot + 1}", $" · slot {Slot + 1}", $" · 位置 {Slot + 1}", $" · 位置 {Slot + 1}", $" · スロット {Slot + 1}", $" · lugar {Slot + 1}") : "") +
         (PlayerIndex >= 0 ? L.T($" · giocatore {PlayerIndex + 1}", $" · player {PlayerIndex + 1}", $" · 玩家 {PlayerIndex + 1}", $" · 玩家 {PlayerIndex + 1}", $" · プレイヤー {PlayerIndex + 1}", $" · jogador {PlayerIndex + 1}") : "") +
         (IsMobilepad ? "" : L.T(" · app originale", " · original app", " · 原版应用", " · 原版 App", " · 元のアプリ", " · app original"));
@@ -153,13 +163,18 @@ public sealed class PhoneSession : IDisposable
     {
         try
         {
-            var hello = await ReadMessageAsync(_cts.Token);
+            // Whoever connects and says nothing (a port scan, a stuck phone) does not keep its place.
+            using var silence = CancellationTokenSource.CreateLinkedTokenSource(_cts.Token);
+            silence.CancelAfter(HelloMs);
+            var hello = await ReadMessageAsync(silence.Token);
             if (hello is not { Type: Protocol.TypeHello } || hello.Value.Payload.Length < 8)
                 throw new IOException(L.T("handshake non valido", "invalid handshake", "握手无效", "握手無效", "無効なハンドシェイク", "início de conexão inválido"));
             var payload = hello.Value.Payload;
             DeviceId = BinaryPrimitives.ReadUInt64BigEndian(payload);
             IsMobilepad = payload.Length >= 11 && payload.AsSpan(8, 3).SequenceEqual(Protocol.ExtensionMagic);
             IsIdentified = true;
+            // Someone plugged it into this computer: that is a yes.
+            if (IsUsb) _keyboardAccess.Allow(DeviceId);
             // An older connection of this phone still open is a dead one: it gives its pad back here.
             Identified?.Invoke(this);
 
@@ -293,6 +308,9 @@ public sealed class PhoneSession : IDisposable
                     var address = from.Address.IsIPv4MappedToIPv6 ? from.Address.MapToIPv4() : from.Address;
                     if (!address.Equals(Remote.Address)) continue;
                     if (!Protocol.TryParse(buffer, out var message)) continue;
+                    // Anyone can write a sender's address on a datagram: what opens programs, presses keys or
+                    // ends the session comes only over the connection.
+                    if (message.Type is not (Protocol.TypeState or Protocol.TypeMotion)) continue;
                     // Datagrams can arrive out of order or twice: an older state must not undo a newer one.
                     if (message.Type == Protocol.TypeState)
                     {
@@ -339,7 +357,9 @@ public sealed class PhoneSession : IDisposable
         }
         if (message.Type == Protocol.TypeKeyboard && IsMobilepad)
         {
-            _keyboard.Apply(message.Payload);
+            if (_keyboardAccess.Allows(DeviceId, IsUsb)) _keyboard.Apply(message.Payload);
+            // Modifiers or keys down; a release alone asks for nothing.
+            else if (!_keyRefused && message.Payload.Any(b => b != 0)) RefuseKey();
             return;
         }
         if (message.Type == Protocol.TypeLaunchListRequest && IsMobilepad)
@@ -388,6 +408,13 @@ public sealed class PhoneSession : IDisposable
         }
         if (Lab.LabLog.Records(IsUsb)) Lab.LabLog.Record(Lab.LabLog.StageSubmit, s);
         if (resumed) Changed?.Invoke(this);
+    }
+
+    private void RefuseKey()
+    {
+        _keyRefused = true;
+        Log.Write(L.T($"Tasti da {Describe()} bloccati. Se è il tuo telefono: pulsante \"Consenti tastiera\" nella finestra, una connessione via cavo, oppure --keyboard all", $"Keys from {Describe()} blocked. If it is your phone: the \"Allow keyboard\" button in the window, one connection by cable, or --keyboard all", $"已阻止来自 {Describe()} 的按键。如果这是你的手机：点窗口中的“允许键盘”、用数据线连接一次，或使用 --keyboard all", $"已封鎖來自 {Describe()} 的按鍵。如果這是你的手機：點視窗中的「允許鍵盤」、用傳輸線連接一次，或使用 --keyboard all", $"{Describe()} からのキー入力をブロックしました。自分のスマホなら：ウィンドウの「キーボードを許可」、ケーブルで一度接続、または --keyboard all", $"Teclas de {Describe()} bloqueadas. Se o celular é seu: botão \"Liberar teclado\" na janela, uma conexão pelo cabo ou --keyboard all"));
+        Changed?.Invoke(this);
     }
 
     private const int WatchTickMs = 100;

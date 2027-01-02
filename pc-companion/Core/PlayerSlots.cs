@@ -33,6 +33,9 @@ public sealed class PlayerSlots
         catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { }
     }
 
+    /// <summary>The phones that have a slot.</summary>
+    public IReadOnlyCollection<ulong> Known { get { lock (_known) return _known.Keys.ToList(); } }
+
     /// <summary>The pad name for <paramref name="slot"/>: the usual one for the first, numbered after.</summary>
     public static string PadName(int slot) => slot <= 0 ? BaseName : $"{BaseName} {slot + 1}";
 
@@ -81,12 +84,7 @@ public sealed class PlayerSlots
     private void Save()
     {
         if (_path is null) return;
-        try
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-            var data = _known.ToDictionary(p => p.Key.ToString("X16"), p => new[] { (long)p.Value.Slot, p.Value.LastSeen });
-            File.WriteAllText(_path, JsonSerializer.Serialize(data));
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        var data = _known.ToDictionary(p => p.Key.ToString("X16"), p => new[] { (long)p.Value.Slot, p.Value.LastSeen });
+        PrivateFile.Write(_path, JsonSerializer.Serialize(data));
     }
 }

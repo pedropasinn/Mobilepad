@@ -171,6 +171,91 @@ public class LinkTests
         Assert.Null(MotionPreview.Decode(new byte[17], true, 0));
     }
 
+    [Fact]
+    public void KeysFromANewPhoneOnTheNetworkWaitForAYes()
+    {
+        using var rig = new Rig();
+        using var phone = rig.NetworkPhone(0xC001);
+        phone.Keys(0x04);
+        Assert.True(rig.WaitFor(() => rig.Server.AskingForKeyboard is not null, 2000), "nobody was asked");
+        Assert.Equal(0, rig.Keyboard.Presses);
+        // The controller works all the same.
+        phone.SendUdp(Protocol.TypeState, [0, 0x10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+        Assert.True(rig.WaitFor(() => rig.Pads[0].Last.Buttons == 0x1000, 2000));
+
+        rig.Server.AllowKeyboard(rig.Server.AskingForKeyboard!);
+        Assert.Null(rig.Server.AskingForKeyboard);
+        phone.Keys(0x04);
+        Assert.True(rig.WaitFor(() => rig.Keyboard.Presses == 1, 2000), "still blocked after the yes");
+    }
+
+    [Fact]
+    public void APhoneThatCameByCableMayPressKeysOverTheNetworkToo()
+    {
+        using var rig = new Rig();
+        using (var cable = rig.Phone(0xC002))
+        {
+            cable.Keys(0x04);
+            Assert.True(rig.WaitFor(() => rig.Keyboard.Presses == 1, 2000));
+        }
+        using var phone = rig.NetworkPhone(0xC002);
+        phone.Keys(0x04);
+        Assert.True(rig.WaitFor(() => rig.Keyboard.Presses == 2, 2000));
+        using var other = rig.NetworkPhone(0xC003);
+        other.Keys(0x04);
+        Assert.True(rig.WaitFor(() => rig.Server.AskingForKeyboard is not null, 2000));
+        Assert.Equal(2, rig.Keyboard.Presses);
+    }
+
+    [Fact]
+    public void DatagramsCarryNothingButTheController()
+    {
+        using var rig = new Rig(new KeyboardAccess(KeyboardAccess.Mode.All));
+        using var phone = rig.NetworkPhone(0xC004);
+        phone.SendUdp(Protocol.TypeKeyboard, [8, 1, 0x15]); // Win+R
+        phone.SendUdp(Protocol.TypeGoodbye, []);
+        phone.SendUdp(Protocol.TypeState, [0, 0x20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+        Assert.True(rig.WaitFor(() => rig.Pads[0].Last.Buttons == 0x2000, 2000));
+        Assert.Equal(0, rig.Keyboard.Presses);
+        phone.Abort();
+        Assert.True(rig.WaitFor(() => rig.Server.ParkedPads == 1, 2000), "the goodbye by datagram was believed");
+    }
+
+    [Fact]
+    public void AConnectionThatSaysNothingIsClosed()
+    {
+        using var rig = new Rig();
+        using var silent = new TcpClient(AddressFamily.InterNetwork);
+        silent.Connect(IPAddress.Loopback, rig.Server.Port);
+        Assert.True(rig.WaitFor(() => rig.Server.Sessions.Count == 1, 2000));
+        Assert.True(rig.WaitFor(() => rig.Server.Sessions.Count == 0, PhoneSession.HelloMs + 2000), "still open");
+        Assert.Empty(rig.Pads);
+    }
+
+    [Fact]
+    public void MadeUpPhonesDoNotFillTheComputerWithPads()
+    {
+        using var rig = new Rig();
+        for (ulong id = 1; id <= PadParking.MaxParked + 3; id++)
+        {
+            rig.Phone(0xD000 + id).Abort();
+            Assert.True(rig.WaitFor(() => rig.Server.Sessions.Count == 0, 2000));
+        }
+        Assert.True(rig.WaitFor(() => rig.Pads.Count(p => !p.Disposed) == PadParking.MaxParked, 2000));
+        Assert.Equal(PadParking.MaxParked, rig.Server.ParkedPads);
+    }
+
+    [Fact]
+    public void TheLogDoesNotGiveTheIdAway()
+    {
+        using var rig = new Rig();
+        using var phone = rig.Phone(0x1234567890ABCDEF);
+        Assert.True(rig.WaitFor(() => rig.Server.Sessions.Any(s => s.Slot >= 0), 2000));
+        var text = rig.Server.Sessions.Single().Describe();
+        Assert.Contains("CDEF", text);
+        Assert.DoesNotContain("1234567890AB", text);
+    }
+
     // ---- rig ----
 
     private sealed class Rig : IDisposable
@@ -180,9 +265,17 @@ public class LinkTests
         public List<RecordingPad> Pads => Platform.Pads.ToList();
         public RecordingKeyboard Keyboard => Platform.Keyboard;
 
-        public Rig() => Server = new CompanionServer(Platform, preferredPort: 0, discovery: false);
+        public Rig(KeyboardAccess? keyboard = null) => Server = new CompanionServer(Platform, preferredPort: 0, discovery: false, keyboard: keyboard);
 
         public FakePhone Phone(ulong id, bool mobilepad = true, bool echo = false) => new(Server.Port, id, mobilepad, echo);
+
+        /// <summary>The same phone over the network: through this computer's own address, not the loopback of the cable.</summary>
+        public FakePhone NetworkPhone(ulong id) => new(Server.Port, id, true, false, OwnAddress());
+
+        private static IPAddress OwnAddress() => System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces()
+            .Where(n => n.OperationalStatus == System.Net.NetworkInformation.OperationalStatus.Up)
+            .SelectMany(n => n.GetIPProperties().UnicastAddresses).Select(a => a.Address)
+            .First(a => a.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(a));
 
         public bool WaitFor(Func<bool> condition, int ms)
         {
@@ -207,7 +300,8 @@ public class LinkTests
     private sealed class RecordingKeyboard : IKeyboardOutput
     {
         public volatile int Releases;
-        public void Apply(ReadOnlySpan<byte> payload) { }
+        public volatile int Presses;
+        public void Apply(ReadOnlySpan<byte> payload) => Interlocked.Increment(ref Presses);
         public void ReleaseAll() => Interlocked.Increment(ref Releases);
     }
 
@@ -231,21 +325,39 @@ public class LinkTests
         private ushort _seq = 1;
         public volatile int Heartbeats;
 
-        public FakePhone(int port, ulong id, bool mobilepad, bool echo)
+        public FakePhone(int port, ulong id, bool mobilepad, bool echo, IPAddress? address = null)
         {
             _echo = echo;
             _tcp = new TcpClient(AddressFamily.InterNetwork) { NoDelay = true };
-            _tcp.Connect(IPAddress.Loopback, port);
+            _tcp.Connect(address ?? IPAddress.Loopback, port);
             _stream = _tcp.GetStream();
             var hello = new byte[mobilepad ? 12 : 8];
             BinaryPrimitives.WriteUInt64BigEndian(hello, id);
             if (mobilepad) { Protocol.ExtensionMagic.CopyTo(hello, 8); hello[11] = Protocol.ExtensionVersion; }
             Send(Protocol.TypeHello, hello);
-            while (Read() != Protocol.TypeHello) { }
+            while (Read(out var reply) != Protocol.TypeHello || Keep(reply)) { }
             new Thread(ReadLoop) { IsBackground = true }.Start();
         }
 
-        private byte Read()
+        /// <summary>Where the companion takes this phone's states over the network; 0 over the cable.</summary>
+        public int UdpPort { get; private set; }
+
+        private bool Keep(byte[] reply)
+        {
+            UdpPort = BinaryPrimitives.ReadUInt16LittleEndian(reply);
+            return false;
+        }
+
+        public void SendUdp(byte type, byte[] payload)
+        {
+            var to = new IPEndPoint(((IPEndPoint)_tcp.Client.RemoteEndPoint!).Address, UdpPort);
+            using var udp = new UdpClient(new IPEndPoint(((IPEndPoint)_tcp.Client.LocalEndPoint!).Address, 0));
+            udp.Send(Frame(type, payload), to);
+        }
+
+        private byte Read() => Read(out _);
+
+        private byte Read(out byte[] payload)
         {
             var len = new byte[2];
             _stream.ReadExactly(len);
@@ -256,6 +368,7 @@ public class LinkTests
                 Heartbeats++;
                 if (_echo) Send(Protocol.TypeHeartbeatEcho, rest.AsSpan(3, 4).ToArray());
             }
+            payload = rest[3..];
             return rest[2];
         }
 
@@ -266,13 +379,19 @@ public class LinkTests
 
         public void Send(byte type, byte[] payload)
         {
+            var p = Frame(type, payload);
+            lock (_stream) _stream.Write(p);
+        }
+
+        private byte[] Frame(byte type, byte[] payload)
+        {
             var p = new byte[Protocol.RxHeaderSize + payload.Length];
             BinaryPrimitives.WriteUInt16LittleEndian(p, (ushort)p.Length);
             p[2] = 1; p[3] = 9;
             BinaryPrimitives.WriteUInt16LittleEndian(p.AsSpan(4), _seq++);
             p[6] = type;
             payload.CopyTo(p, Protocol.RxHeaderSize);
-            lock (_stream) _stream.Write(p);
+            return p;
         }
 
         public void State(ushort buttons, byte rt = 0)

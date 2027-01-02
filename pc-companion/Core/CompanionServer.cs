@@ -16,6 +16,10 @@ public sealed class CompanionServer : IDisposable
     private readonly CancellationTokenSource _cts = new();
     private readonly PadParking _parking;
     private readonly PlayerSlots _slots;
+    private readonly KeyboardAccess _keyboard;
+
+    /// <summary>Connections at a time, over the network: far above any party, and a limit for whoever floods the port.</summary>
+    public const int MaxSessions = 16;
 
     /// <summary>
     /// How long, by default, the pad of a phone that dropped without a goodbye waits for it to come back,
@@ -38,11 +42,13 @@ public sealed class CompanionServer : IDisposable
     /// <param name="discovery">Answer LAN discovery broadcasts.</param>
     /// <param name="reconnectHold">How long a dropped phone's pad waits for it; null is <see cref="ReconnectHoldSeconds"/>.</param>
     /// <param name="slots">Player slots per phone; null keeps them in memory (the bench, tests).</param>
-    public CompanionServer(IPlatform platform, int preferredPort = PreferredPort, bool discovery = true, TimeSpan? reconnectHold = null, PlayerSlots? slots = null)
+    /// <param name="keyboard">Phones that may press keys; null allows the cable and asks for the others.</param>
+    public CompanionServer(IPlatform platform, int preferredPort = PreferredPort, bool discovery = true, TimeSpan? reconnectHold = null, PlayerSlots? slots = null, KeyboardAccess? keyboard = null)
     {
         _platform = platform;
         _parking = new PadParking(reconnectHold ?? TimeSpan.FromSeconds(ReconnectHoldSeconds));
         _slots = slots ?? new PlayerSlots(null);
+        _keyboard = keyboard ?? new KeyboardAccess();
         _listener = Bind(preferredPort) ?? Bind(0)!;
         _parking.Changed += () => SessionsChanged?.Invoke();
         Port = ((IPEndPoint)_listener.LocalEndpoint).Port;
@@ -74,6 +80,7 @@ public sealed class CompanionServer : IDisposable
                 try
                 {
                     var request = await udp.ReceiveAsync(_cts.Token);
+                    if (!LocalNetwork.Contains(request.RemoteEndPoint.Address)) continue;
                     if (System.Text.Encoding.ASCII.GetString(request.Buffer).StartsWith("MBP-DISCOVER"))
                         await udp.SendAsync(answer, request.RemoteEndPoint, _cts.Token);
                 }
@@ -195,8 +202,15 @@ public sealed class CompanionServer : IDisposable
             try { client = await _listener.AcceptTcpClientAsync(_cts.Token); }
             catch (Exception e) when (e is OperationCanceledException or ObjectDisposedException or SocketException) { return; }
 
-            var session = new PhoneSession(client, _platform, _parking,
-                s => _slots.Assign(s.DeviceId, _sessions.Keys.Where(o => o != s && o.Slot >= 0 && !(o.DeviceId == s.DeviceId && s.DeviceId != 0)).Select(o => o.Slot).ToList()));
+            PhoneSession session;
+            try
+            {
+                if (!Accepts(client)) { client.Dispose(); continue; }
+                session = new PhoneSession(client, _platform, _parking,
+                s => _slots.Assign(s.DeviceId, _sessions.Keys.Where(o => o != s && o.Slot >= 0 && !(o.DeviceId == s.DeviceId && s.DeviceId != 0)).Select(o => o.Slot).ToList()), _keyboard);
+            }
+            // Gone between being accepted and being looked at.
+            catch (Exception e) when (e is SocketException or IOException or ObjectDisposedException or InvalidOperationException) { client.Dispose(); continue; }
             _sessions[session] = 0;
             // The same phone again while its old connection still looks open: that one is dead
             // (half-open after a Wi‑Fi drop) and must not keep its pad pressed. Closing it parks
@@ -225,6 +239,34 @@ public sealed class CompanionServer : IDisposable
             Lab.LabLog.Link("up", session.IsUsb ? "usb" : "wifi");
             _ = session.RunAsync();
         }
+    }
+
+    private string? _lastRefused;
+
+    private bool Accepts(TcpClient client)
+    {
+        var address = ((IPEndPoint)client.Client.RemoteEndPoint!).Address;
+        if (address.IsIPv4MappedToIPv6) address = address.MapToIPv4();
+        if (IPAddress.IsLoopback(address)) return true;
+        bool local = LocalNetwork.Contains(address);
+        if (local && _sessions.Count < MaxSessions) return true;
+        // Once per address in a row: a flood must not fill the log.
+        if (_lastRefused == address.ToString()) return false;
+        _lastRefused = address.ToString();
+        Log.Write(local
+            ? L.T($"Connessione da {address} rifiutata: troppi telefoni", $"Connection from {address} refused: too many phones", $"已拒绝来自 {address} 的连接：手机过多", $"已拒絕來自 {address} 的連線：手機過多", $"{address} からの接続を拒否しました：電話が多すぎます", $"Conexão de {address} recusada: celulares demais")
+            : L.T($"Connessione da {address} rifiutata: non è della rete locale", $"Connection from {address} refused: not on the local network", $"已拒绝来自 {address} 的连接：不在本地网络中", $"已拒絕來自 {address} 的連線：不在區域網路中", $"{address} からの接続を拒否しました：ローカルネットワークではありません", $"Conexão de {address} recusada: não é da rede local"));
+        return false;
+    }
+
+    /// <summary>The phone whose macro tried to press a key and waits for a yes at the computer; null when none does.</summary>
+    public PhoneSession? AskingForKeyboard => _sessions.Keys.Where(s => s.AsksForKeyboard).MinBy(s => s.Slot);
+
+    public void AllowKeyboard(PhoneSession session)
+    {
+        _keyboard.Allow(session.DeviceId);
+        Log.Write(L.T($"Tastiera consentita a {session.Describe()}", $"Keyboard allowed for {session.Describe()}", $"已允许 {session.Describe()} 使用键盘", $"已允許 {session.Describe()} 使用鍵盤", $"{session.Describe()} にキーボードを許可しました", $"Teclado liberado para {session.Describe()}"));
+        SessionsChanged?.Invoke();
     }
 
     /// <summary>Private IPv4 addresses of active network adapters, Wi-Fi/Ethernet first.</summary>

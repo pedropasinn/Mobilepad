@@ -19,6 +19,7 @@ public sealed class MainForm : Form
     private readonly PillButton _clear = new();
     private readonly PillButton _labButton = new();
     private readonly PillButton _guideButton = new();
+    private readonly PillButton _allowKeys = new();
     private Gui.LabWindow? _labForm;
     private GuideForm? _guideForm;
     private readonly System.Windows.Forms.Timer _copiedTimer = new() { Interval = 1600 };
@@ -98,7 +99,13 @@ public sealed class MainForm : Form
         _guideButton.Glyph = Glyph.Help;
         _guideButton.Click += (_, _) => OpenGuide();
 
-        Controls.AddRange([_log, _copy, _clear, _labButton, _guideButton]);
+        // A phone not seen before wants to press keys here (KeyboardAccess).
+        _allowKeys.Glyph = Glyph.Check;
+        _allowKeys.Primary = true;
+        _allowKeys.Visible = false;
+        _allowKeys.Click += (_, _) => { if (_server.AskingForKeyboard is { } phone) _server.AllowKeyboard(phone); };
+
+        Controls.AddRange([_allowKeys, _log, _copy, _clear, _labButton, _guideButton]);
 
         ApplyScale();
         ClientSize = new Size(S(940), S(640));
@@ -135,7 +142,7 @@ public sealed class MainForm : Form
         _smallIconFont = Fonts.Px(Fonts.Icons, S(13));
 
         _log.Font = _monoFont;
-        foreach (var button in new[] { _copy, _clear, _labButton, _guideButton })
+        foreach (var button in new[] { _copy, _clear, _labButton, _guideButton, _allowKeys })
         {
             button.Font = _pillFont;
             button.IconFont = _smallIconFont;
@@ -253,6 +260,16 @@ public sealed class MainForm : Form
         var devicesTextTop = _devicesTile.Y + (tile - devicesTitleHeight - countHeight - S(2)) / 2;
         _devicesTitleRect = new Rectangle(textX, devicesTextTop, textWidth, devicesTitleHeight);
         _countRect = new Rectangle(textX, _devicesTitleRect.Bottom + S(2), textWidth, countHeight);
+        var asking = _server.AskingForKeyboard;
+        _allowKeys.Visible = asking is not null;
+        if (asking is not null)
+        {
+            _allowKeys.Text = L.T("Consenti tastiera", "Allow keyboard", "允许键盘", "允許鍵盤", "キーボードを許可", "Liberar teclado") + $" · …{asking.DeviceId & 0xFFFF:X4}";
+            _allowKeys.Height = buttonHeight;
+            _allowKeys.Width = _allowKeys.PreferredWidth(buttonHeight);
+            _allowKeys.Location = new Point(_devicesCard.Right - pad - _allowKeys.Width, _devicesTile.Y + (tile - buttonHeight) / 2);
+            _devicesTitleRect.Width = _countRect.Width = Math.Max(0, _allowKeys.Left - S(10) - textX);
+        }
         _rows.Clear();
         for (var i = 0; i < rows; i++)
             _rows.Add(new Rectangle(x + pad, _devicesTile.Bottom + S(14) + i * (rowHeight + rowGap), width - 2 * pad, rowHeight));

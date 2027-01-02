@@ -48,6 +48,7 @@ internal static class Program
         $"  {Executable} --terminal   " + L.T("senza finestra: codice QR e registro nel terminale", "no window: QR code and log in the terminal", "无窗口：在终端中显示二维码和日志", "無視窗：在終端機中顯示 QR 碼和記錄", "ウィンドウなし：QR コードとログをターミナルに表示", "sem janela: código QR e registro no terminal"),
         $"  {Executable} --doctor     " + L.T("controlla telefoni, cavo, controller e posti dei giocatori", "check phones, cable, controllers and player slots", "检查手机、数据线、控制器和玩家位置", "檢查手機、傳輸線、控制器和玩家位置", "電話、ケーブル、コントローラー、プレイヤースロットを確認", "confere celulares, cabo, controles e lugares dos jogadores"),
         $"  {Executable} --reconnect-hold <s>  " + L.T($"quanto aspetta un telefono caduto (predefinito {CompanionServer.ReconnectHoldSeconds} s)", $"how long a dropped phone's controller waits for it (default {CompanionServer.ReconnectHoldSeconds} s)", $"掉线手机的控制器等待时间（默认 {CompanionServer.ReconnectHoldSeconds} 秒）", $"斷線手機的控制器等待時間（預設 {CompanionServer.ReconnectHoldSeconds} 秒）", $"切断された電話のコントローラーを待つ時間（既定 {CompanionServer.ReconnectHoldSeconds} 秒）", $"quanto o controle espera um celular que caiu (padrão {CompanionServer.ReconnectHoldSeconds} s)"),
+        $"  {Executable} --keyboard ask|usb|all  " + L.T("chi può premere tasti sul PC: chiede (predefinito), solo via cavo, tutti", "who may press keys on the PC: ask (default), cable only, everyone", "谁可以在电脑上按键：询问（默认）、仅数据线、所有人", "誰可以在電腦上按鍵：詢問（預設）、僅傳輸線、所有人", "PC のキー入力を許可する相手：確認（既定）、ケーブルのみ、全員", "quem pode apertar teclas no PC: pergunta (padrão), só pelo cabo, todos"),
         $"  {Executable} --guide      " + L.T("stampa la guida alla configurazione", "print the setup guide", "输出设置指南", "輸出設定指南", "セットアップ ガイドを表示", "mostra o guia de configuração"),
         SetupGuide.TerminalHint(Executable));
 
@@ -104,14 +105,15 @@ internal static class Program
         return 0;
     }
 
-    /// <summary>The server with the options given: <c>--reconnect-hold &lt;seconds&gt;</c>, fixed player slots.</summary>
+    /// <summary>The server with the options given: <c>--reconnect-hold &lt;seconds&gt;</c>, <c>--keyboard</c>, fixed player slots.</summary>
     private static CompanionServer NewServer(string[] args)
     {
         TimeSpan? hold = null;
         int i = Array.IndexOf(args, "--reconnect-hold");
         if (i >= 0 && i + 1 < args.Length && int.TryParse(args[i + 1], out int seconds) && seconds is >= 0 and <= 3600)
             hold = TimeSpan.FromSeconds(seconds);
-        return new CompanionServer(new LinuxPlatform(), reconnectHold: hold, slots: new PlayerSlots(Path.Combine(Launchers.ConfigDir, "slots.json")));
+        var slots = new PlayerSlots(Path.Combine(Launchers.ConfigDir, "slots.json"));
+        return new CompanionServer(new LinuxPlatform(), reconnectHold: hold, slots: slots, keyboard: KeyboardAccess.FromArgs(args, slots.Known));
     }
 
     private static int RunTerminal(string[] args, string? accessError)

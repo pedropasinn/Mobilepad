@@ -16,6 +16,9 @@ public sealed class PadParking : IDisposable
 
     public TimeSpan Hold { get; }
 
+    /// <summary>Pads kept at a time; one more sends the oldest away. Made-up phones must not fill the computer with pads.</summary>
+    public const int MaxParked = PlayerSlots.MaxSlots;
+
     /// <summary>Raised (on a timer thread) when a pad is parked, taken over or unplugged.</summary>
     public event Action? Changed;
 
@@ -31,6 +34,7 @@ public sealed class PadParking : IDisposable
     public void Park(ulong deviceId, IVirtualPad pad, byte led)
     {
         IVirtualPad? replaced = null;
+        Entry? pushedOut = null;
         lock (_parked)
         {
             if (_disposed) { replaced = pad; }
@@ -38,9 +42,16 @@ public sealed class PadParking : IDisposable
             {
                 if (_parked.TryGetValue(deviceId, out var old) && !ReferenceEquals(old.Pad, pad)) replaced = old.Pad;
                 _parked[deviceId] = new Entry(pad, led, Environment.TickCount64);
+                if (_parked.Count > MaxParked)
+                {
+                    var oldest = _parked.MinBy(p => p.Value.ParkedAt);
+                    _parked.Remove(oldest.Key);
+                    pushedOut = oldest.Value;
+                }
             }
         }
         DisposeQuietly(replaced);
+        if (pushedOut is not null) DisposeQuietly(pushedOut.Pad);
         Changed?.Invoke();
     }
 

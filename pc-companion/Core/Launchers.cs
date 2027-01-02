@@ -132,10 +132,11 @@ public static class Launchers
     /// <summary>Starts the entry called <paramref name="id"/>, detached from the companion; false when there is none or it did not start.</summary>
     public static bool Start(string id)
     {
+        string shown = ForLog(id);
         var launcher = Load().FirstOrDefault(l => l.Id == id);
         if (launcher is null)
         {
-            Log.Write($"launcher '{id}': not in launchers.json");
+            Log.Write($"launcher '{shown}': not in launchers.json");
             return false;
         }
         try
@@ -155,15 +156,18 @@ public static class Launchers
                 info.ArgumentList.Add(launcher.Command);
             }
             using var process = Process.Start(info);
-            Log.Write($"launcher '{id}': started");
+            Log.Write($"launcher '{shown}': started");
             return process is not null;
         }
         catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException or IOException)
         {
-            Log.Write($"launcher '{id}': {e.Message}");
+            Log.Write($"launcher '{shown}': {e.Message}");
             return false;
         }
     }
+
+    /// <summary>The id comes from the phone: no line breaks that would fake lines of the log, and not a page of it.</summary>
+    internal static string ForLog(string id) => string.Concat(id.Take(64).Select(c => char.IsControl(c) ? '?' : c));
 
     public static string Utf8(byte[] payload) => Encoding.UTF8.GetString(payload).Trim();
 }

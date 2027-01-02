@@ -38,7 +38,7 @@ internal static class Program
 
         Log.ToFile(Log.DefaultFilePath);
         using (vigem)
-        using (var server = new CompanionServer(new WindowsPlatform(vigem)))
+        using (var server = new CompanionServer(new WindowsPlatform(vigem), keyboard: KeyboardAccess.FromArgs(args)))
         using (var adb = new AdbBridge(server.Port, () => server.Sessions.Any(s => s.IsUsb)))
         {
             Application.Run(new MainForm(server, adb, args));

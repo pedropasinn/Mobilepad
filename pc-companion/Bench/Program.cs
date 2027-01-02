@@ -30,7 +30,7 @@ internal static class Program
         bool nagle = args.Contains("--nagle");
 
         var platform = new FakePlatform();
-        using var server = new CompanionServer(platform, preferredPort: 0, discovery: false);
+        using var server = new CompanionServer(platform, preferredPort: 0, discovery: false, keyboard: new KeyboardAccess(KeyboardAccess.Mode.All));
 
         using var stop = new CancellationTokenSource();
         var spinners = new List<Thread>();

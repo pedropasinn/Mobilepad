@@ -662,7 +662,7 @@ internal static class Soak
             try
             {
                 var pf = new SoakPlatform();
-                using var server = new CompanionServer(pf, preferredPort: 0, discovery: false);
+                using var server = new CompanionServer(pf, preferredPort: 0, discovery: false, keyboard: new KeyboardAccess(KeyboardAccess.Mode.All));
                 using var phone = new FakePhone(wifi ? _wifi! : IPAddress.Loopback, server.Port, DeviceId);
                 Dbg($"latência {(wifi ? "wifi" : "usb")} carga={load}: conectando");
                 if (!phone.Connect()) return Fail(r, "hello sem resposta");
@@ -730,7 +730,7 @@ internal static class Soak
         if (_wifi is null) return NotRunnable(r, "sem interface IPv4 não-loopback no ambiente");
         const int n = 500;
         var pf = new SoakPlatform();
-        using var server = new CompanionServer(pf, preferredPort: 0, discovery: false);
+        using var server = new CompanionServer(pf, preferredPort: 0, discovery: false, keyboard: new KeyboardAccess(KeyboardAccess.Mode.All));
         using var phone = new FakePhone(_wifi, server.Port, DeviceId);
         if (!phone.Connect() || !phone.ViaUdp) return Fail(r, "hello sem resposta ou sem porta UDP");
         using var proxy = new UdpImpairProxy(_wifi, new IPEndPoint(_wifi, phone.UdpPort), seed: 12, swap: 0.25, dup: 0.10, loss: 0.05);
@@ -794,7 +794,7 @@ internal static class Soak
     {
         var r = new ScenarioResult();
         var pf = new SoakPlatform();
-        using var server = new CompanionServer(pf, preferredPort: 0, discovery: false);
+        using var server = new CompanionServer(pf, preferredPort: 0, discovery: false, keyboard: new KeyboardAccess(KeyboardAccess.Mode.All));
         var runs = new List<(string name, FakePhone phone, int counter)>
         {
             ("usb", new FakePhone(IPAddress.Loopback, server.Port, DeviceId), 100),
@@ -845,7 +845,7 @@ internal static class Soak
     {
         var r = new ScenarioResult();
         var pf = new SoakPlatform();
-        using var server = new CompanionServer(pf, preferredPort: 0, discovery: false);
+        using var server = new CompanionServer(pf, preferredPort: 0, discovery: false, keyboard: new KeyboardAccess(KeyboardAccess.Mode.All));
         var runs = new List<(string name, FakePhone phone, int counter, byte key)>
         {
             ("usb", new FakePhone(IPAddress.Loopback, server.Port, DeviceId), 100, 0x04),
@@ -926,7 +926,7 @@ internal static class Soak
         foreach (var (name, addr) in transports)
         {
             var pf = new SoakPlatform();
-            using var server = new CompanionServer(pf, preferredPort: 0, discovery: false);
+            using var server = new CompanionServer(pf, preferredPort: 0, discovery: false, keyboard: new KeyboardAccess(KeyboardAccess.Mode.All));
             var first = new FakePhone(addr, server.Port, DeviceId);
             if (!first.Connect()) return Fail(r, $"{name}: hello sem resposta");
             first.SendState(Wire.State(Wire.ButtonA, 100));
@@ -982,7 +982,7 @@ internal static class Soak
         var addr = _wifi ?? IPAddress.Loopback;
         if (_wifi is null) r.Notas.Add("Wi-Fi não executável: zumbi exercitado via USB/TCP");
         var pf = new SoakPlatform();
-        using var server = new CompanionServer(pf, preferredPort: 0, discovery: false);
+        using var server = new CompanionServer(pf, preferredPort: 0, discovery: false, keyboard: new KeyboardAccess(KeyboardAccess.Mode.All));
         using var a = new FakePhone(addr, server.Port, DeviceId);
         if (!a.Connect()) return Fail(r, "sessão A: hello sem resposta");
         a.SendState(Wire.State(Wire.ButtonA, 100));
@@ -1022,7 +1022,7 @@ internal static class Soak
     {
         var r = new ScenarioResult { Resultado = "INFO" };
         var pf = new SoakPlatform();
-        using var server = new CompanionServer(pf, preferredPort: 0, discovery: false);
+        using var server = new CompanionServer(pf, preferredPort: 0, discovery: false, keyboard: new KeyboardAccess(KeyboardAccess.Mode.All));
         using var phone = new FakePhone(IPAddress.Loopback, server.Port, DeviceId);
         if (!phone.Connect()) return Fail(r, "hello sem resposta");
         phone.SendState(Wire.State(0, 1));
