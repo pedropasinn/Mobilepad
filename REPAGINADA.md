@@ -14,7 +14,7 @@ Agora a contagem é do app inteiro, começa quando ele sai da tela e não recome
 |---|---|---|
 | Sair do app sem fechar | 5 min fixos, que se perdiam numa oscilação | 30 s, 1, 5, 15, 30 min ou 1 h, em Ajustes → Ao sair do app |
 | Exportar e importar ajustes | Só no ramo `revisao/ui-e-ajustes` | Integrado. Importar não derruba a conexão; macros ou posições inválidas no arquivo são ignoradas |
-| Ajustes com o celular deitado | Chaves por cima do texto | Duas fileiras, sem sobreposição |
+| Ajustes com o celular deitado | Chaves por cima do texto | Duas fileiras, sem sobreposição; "Bluetooth do celular" ainda aparece cortado |
 | Teclas do PC por macros, no Wi‑Fi | Qualquer aparelho da rede podia digitar no PC | Celular novo precisa de um clique em "Liberar teclado" na janela do companion. Quem já usou o cabo está liberado |
 | Quem alcança o companion | Qualquer endereço, inclusive da internet se o PC tiver IP público | Só a rede local |
 
@@ -49,7 +49,7 @@ Procurei chaves, senhas, e-mails, endereços Bluetooth e pastas pessoais no cont
 
 Atraso dentro do companion (2.000 estados, três rodadas alternadas): mediana de 0,08 a 1,13 ms na `main` e de 0,08 a 0,12 ms neste ramo. A máquina estava carregada por outros trabalhos, então os números só mostram que não piorou.
 
-A janela do companion para Linux foi aberta em 1497×708 e no tamanho mínimo, com celulares e controle virtual simulados. Antes do clique em "Liberar teclado" a tecla não passou; depois passou.
+A janela do companion para Linux foi aberta em 1507×718 e no tamanho mínimo, com celulares e controle virtual simulados. Antes do clique em "Liberar teclado" a tecla não passou; depois passou.
 
 ## O que não foi testado
 
